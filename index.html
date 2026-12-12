@@ -214,6 +214,60 @@
           </div>
         </div>
       </div>
+
+      <!-- 체내 농도 계산 원리 & 실전 가이드 & FAQ (첫 화면 정보량 보강) -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">💡 마운자로 체내 농도 · 투약 주기 가이드 & FAQ</h2>
+            <p class="text-xs text-slate-500 mt-0.5">반감기(약 5일) 누적 원리, 주기 단축(5일·3.5일)과 주간 환산 농도, 체성분 해석, 자주 묻는 질문을 정리했습니다.</p>
+          </div>
+          <button type="button" onclick="openOnboardingModal()" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition-colors">
+            📖 첫 방문 사용법 보기
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+          <div class="rounded-xl bg-slate-50 border border-slate-200/70 p-3.5 space-y-1">
+            <div class="font-extrabold text-slate-900">1. 반감기 5일(120시간) 누적</div>
+            <p class="text-slate-600 leading-relaxed">티르제파타이드는 평균 반감기가 약 5일이라 5일 뒤 약 절반이 남고, 이전 잔여량 위에 새 용량이 겹치며 3~4회차부터 항정 상태(안정기)에 가까워집니다.</p>
+          </div>
+          <div class="rounded-xl bg-indigo-50/60 border border-indigo-100 p-3.5 space-y-1">
+            <div class="font-extrabold text-indigo-900">2. 주기 단축(5일·3.5일)과 주간 환산</div>
+            <p class="text-slate-600 leading-relaxed">5mg을 5일마다 맞으면 주간 환산 약 7.0mg(7.5mg 정품과 유사), 3.5일마다 맞으면 주간 10mg 수준으로 농도가 유지됩니다. 피크 충격을 줄이면서 최저 농도를 방어할 때 비교해 볼 수 있습니다.</p>
+          </div>
+          <div class="rounded-xl bg-emerald-50/60 border border-emerald-100 p-3.5 space-y-1">
+            <div class="font-extrabold text-emerald-900">3. 퀵펜(KwikPen) 클릭 계산</div>
+            <p class="text-slate-600 leading-relaxed">퀵펜 1개는 정량 4회분(1회 60클릭, 총 240클릭) 기준입니다. [재고·플랜] → [퀵펜] 탭에서 보유 펜 용량과 원하는 1회 투여량을 고르면 필요 클릭 수와 사용 가능 일수를 계산합니다.</p>
+          </div>
+          <div class="rounded-xl bg-amber-50/60 border border-amber-100 p-3.5 space-y-1">
+            <div class="font-extrabold text-amber-900">4. 체중보다 체성분·추세 중심</div>
+            <p class="text-slate-600 leading-relaxed">식사·염분·수분 변동으로 단기 체중이 출렁일 수 있습니다. 하루 숫자에 일희일비하기보다 체지방량·골격근량·기초대사량(BMR)과 1~4주 추세를 함께 확인하세요.</p>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-slate-100 space-y-2">
+          <div class="text-xs font-extrabold text-slate-800">❓ 자주 묻는 질문 (FAQ)</div>
+          <div id="dash-faq-list" class="space-y-1.5 text-xs">
+            <details open class="rounded-xl border border-slate-200/80 bg-slate-50/60 px-3.5 py-2.5">
+              <summary class="font-bold text-slate-800 cursor-pointer">투약 기록과 인바디는 어디에 저장되며 PC와 핸드폰에서 같이 볼 수 있나요?</summary>
+              <p class="text-slate-600 mt-1.5 leading-relaxed">비로그인 상태에서는 현재 기기 브라우저에만 저장되고, 상단 [로그인]으로 Google 계정을 연결하면 내 계정 전용 클라우드에 자동 저장되어 PC와 스마트폰에서 같은 기록을 이어볼 수 있습니다.</p>
+            </details>
+            <details class="rounded-xl border border-slate-200/80 bg-slate-50/60 px-3.5 py-2.5">
+              <summary class="font-bold text-slate-800 cursor-pointer">보유 펜 재고와 로드맵·농도 시뮬레이터는 어떻게 쓰나요?</summary>
+              <p class="text-slate-600 mt-1.5 leading-relaxed">[재고·플랜] 탭에서 보유 펜 개수를 입력하면 소진 예정일과 단계별 분배 로드맵이 자동 계산되며, [시뮬레이터] 탭에서 플랜 A와 플랜 B(단일 주기 또는 단계별 증량)의 예상 농도 곡선을 겹쳐 비교할 수 있습니다.</p>
+            </details>
+            <details class="rounded-xl border border-slate-200/80 bg-slate-50/60 px-3.5 py-2.5">
+              <summary class="font-bold text-slate-800 cursor-pointer">인바디 사진이나 Fitdays 엑셀 파일(.xlsx, .csv)도 불러올 수 있나요?</summary>
+              <p class="text-slate-600 mt-1.5 leading-relaxed">[인바디] 탭에서 사진 선택 시 내장 OCR 및 AI 인식으로 체중·체지방·골격근·BMR을 자동 입력해 주며, Fitdays 등에서 내보낸 엑셀/CSV 파일도 한 번에 불러와 일별·주간·월간 그래프로 확인할 수 있습니다.</p>
+            </details>
+            <details class="rounded-xl border border-slate-200/80 bg-slate-50/60 px-3.5 py-2.5">
+              <summary class="font-bold text-slate-800 cursor-pointer">이 계산기의 농도·로드맵 수치는 의학적 처방을 대신하나요?</summary>
+              <p class="text-slate-600 mt-1.5 leading-relaxed">아니요. 본 사이트는 평균 반감기(약 5일) 기반의 개인 기록 및 시뮬레이션 참고 도구이며, 실제 용량 증량이나 투약 주기 변경은 반드시 담당 의료진과 상의하시기 바랍니다.</p>
+            </details>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- ======================================================================
@@ -644,7 +698,7 @@
     </section>
 
     <!-- ======================================================================
-         TAB 4: 체중 · 인바디 (프로필/목표 + 그래프 최상단 + 인바디 사진/엑셀 통합)
+         TAB 5: 체중 · 인바디 (프로필/목표 + 그래프 최상단 + 인바디 사진/엑셀 통합)
          ====================================================================== -->
     <section id="tab-body" class="tab-panel hidden space-y-5">
       <!-- 내 신체 프로필 & 목표 체중 달성 카드 -->
@@ -861,7 +915,7 @@
           <div class="space-y-2">
             <div class="flex items-center justify-between">
               <label class="block text-xs font-bold text-slate-600">인바디 / 체중계 사진</label>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">🔍 무료 내장 OCR (키 불필요)</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">🔍 무료 내장 OCR (Fitdays·InBody 대응)</span>
             </div>
             <input id="photo-file-input" type="file" accept="image/*" onchange="handlePhotoSelect(event)" class="hidden" />
             <div id="photo-preview-box" class="hidden space-y-2">
@@ -969,7 +1023,7 @@
     <!-- 반응형 광고 배너 슬롯 #2 (하단 공통) -->
     <div id="ad-slot-bottom" class="ad-slot-container pt-1"></div>
 
-    <!-- 서비스 안내 · 개인정보처리방침 · 면책조항 푸터 (AdSense & OAuth 승인 필수 요소) -->
+    <!-- 서비스 안내 · 개인정보처리방침 · 면책조항 · 문의/개선의견 푸터 -->
     <footer class="pt-4 pb-2 border-t border-slate-200/80 text-center space-y-2">
       <p class="text-[11px] text-slate-400 leading-relaxed max-w-2xl mx-auto">
         맞은자로는 티르제파타이드 평균 반감기(약 5일) 기반의 참고용 개인 기록 도구이며, 의학적 진단·처방·투약 지시를 대체하지 않습니다. 용량 및 주기 변경은 반드시 담당 의료진과 상의하세요.
@@ -978,6 +1032,10 @@
         <button type="button" onclick="openPolicyModal('privacy')" class="hover:text-indigo-600 underline underline-offset-2">개인정보처리방침</button>
         <span class="text-slate-300">·</span>
         <button type="button" onclick="openPolicyModal('disclaimer')" class="hover:text-indigo-600 underline underline-offset-2">면책조항</button>
+        <span class="text-slate-300">·</span>
+        <button type="button" onclick="openOnboardingModal()" class="hover:text-indigo-600 underline underline-offset-2">사용 가이드</button>
+        <span class="text-slate-300">·</span>
+        <button type="button" onclick="openFeedbackModal()" class="hover:text-indigo-600 underline underline-offset-2">✉️ 문의 · 개선의견 보내기</button>
         <span class="text-slate-300">·</span>
         <button type="button" onclick="openAuthModal()" class="hover:text-indigo-600 underline underline-offset-2">클라우드 동기화 / 계정</button>
       </div>
@@ -1167,6 +1225,54 @@
     </div>
   </div>
 
+  <!-- 문의 · 개선의견 보내기 모달 -->
+  <div id="feedback-modal" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeFeedbackModal()">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4 max-h-[88vh] overflow-y-auto" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h4 class="font-bold text-slate-900 text-base">✉️ 문의 · 개선의견 보내기</h4>
+          <p class="text-xs text-slate-500 mt-0.5">버그 제보, 추가 기능 아이디어, 궁금한 점을 편하게 남겨주세요.</p>
+        </div>
+        <button type="button" onclick="closeFeedbackModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 font-bold">✕</button>
+      </div>
+
+      <form id="feedback-form" onsubmit="submitFeedback(event)" class="space-y-3 text-xs">
+        <div>
+          <label class="block font-bold text-slate-600 mb-1.5">유형 선택</label>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button type="button" data-fb-type="개선 제안" onclick="selectFeedbackType('개선 제안')" class="fb-type-btn py-2 rounded-xl font-bold border transition-all">💡 개선 제안</button>
+            <button type="button" data-fb-type="오류 제보" onclick="selectFeedbackType('오류 제보')" class="fb-type-btn py-2 rounded-xl font-bold border transition-all">🐛 오류 제보</button>
+            <button type="button" data-fb-type="일반 문의" onclick="selectFeedbackType('일반 문의')" class="fb-type-btn py-2 rounded-xl font-bold border transition-all">💬 일반 문의</button>
+          </div>
+          <input id="fb-type-input" type="hidden" value="개선 제안" />
+        </div>
+
+        <div>
+          <label for="fb-email-input" class="block font-bold text-slate-600 mb-1">회신 받을 이메일 (선택)</label>
+          <input id="fb-email-input" type="email" placeholder="예: name@example.com" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div>
+          <label for="fb-message-input" class="block font-bold text-slate-600 mb-1">내용 *</label>
+          <textarea id="fb-message-input" rows="4" required placeholder="원하시는 기능이나 불편했던 점을 자세히 적어주세요." class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" onclick="closeFeedbackModal()" class="px-4 py-2.5 rounded-xl font-bold text-slate-600 hover:bg-slate-100">닫기</button>
+          <button type="submit" class="px-4 py-2.5 rounded-xl font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm">의견 전송하기</button>
+        </div>
+      </form>
+
+      <div id="feedback-history-wrap" class="hidden pt-3 border-t border-slate-100 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold text-slate-500">내 기기에 저장된 최근 전송 내역</span>
+          <button type="button" onclick="clearFeedbackHistory()" class="text-[10px] font-semibold text-slate-400 hover:text-rose-600">내역 지우기</button>
+        </div>
+        <div id="feedback-history-list" class="space-y-1.5"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- Google 로그인 · 사용자별 클라우드 동기화 모달 -->
   <div id="auth-modal" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeAuthModal()">
     <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4 max-h-[88vh] overflow-y-auto" onclick="event.stopPropagation()">
@@ -1247,6 +1353,43 @@
     </div>
   </div>
 
+  <!-- 첫 접속 사용법 안내 모달 -->
+  <div id="onboarding-modal" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeOnboardingModal()">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4 max-h-[86vh] overflow-y-auto" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">빠른 시작 가이드</span>
+          <h4 class="font-bold text-slate-900 text-base mt-1">맞은자로 이렇게 쓰면 편해요</h4>
+        </div>
+        <button type="button" onclick="closeOnboardingModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 font-bold">✕</button>
+      </div>
+
+      <div class="space-y-2.5 text-xs text-slate-600 leading-relaxed">
+        <div class="rounded-xl bg-indigo-50/70 border border-indigo-100 p-3">
+          <div class="font-extrabold text-indigo-900 mb-0.5">1. 투약 기록 & 오늘의 체내 농도</div>
+          <p><strong>[투약기록]</strong>에서 날짜·용량·주사 부위를 남기면 반감기(5일) 기준으로 오늘과 미래 예상 농도가 <strong>[오늘농도]</strong>에 자동 반영됩니다.</p>
+        </div>
+        <div class="rounded-xl bg-emerald-50/70 border border-emerald-100 p-3">
+          <div class="font-extrabold text-emerald-900 mb-0.5">2. 보유 펜 재고 · 퀵펜 · 농도 시뮬레이터</div>
+          <p><strong>[재고·플랜]</strong>에 보유 펜 개수를 넣으면 소진일과 단계별 로드맵이 나오고, <strong>[시뮬레이터]</strong>에서 주기·증량 곡선을 비교할 수 있습니다.</p>
+        </div>
+        <div class="rounded-xl bg-amber-50/70 border border-amber-100 p-3">
+          <div class="font-extrabold text-amber-900 mb-0.5">3. 인바디 사진·엑셀 & 클라우드 동기화</div>
+          <p><strong>[인바디]</strong>에서 사진이나 엑셀(.xlsx/.csv)을 올리고, 상단 <strong>[로그인]</strong>으로 Google 계정을 연결하면 기기 간 자동 동기화됩니다.</p>
+        </div>
+      </div>
+
+      <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+        <button type="button" onclick="dismissOnboardingForever()" class="px-3 py-2 rounded-xl text-[11px] font-bold text-slate-500 hover:bg-slate-100">
+          다시 보지 않기
+        </button>
+        <button type="button" onclick="closeOnboardingModal()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs">
+          시작하기
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- 확인 모달 -->
   <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeConfirmModal()">
     <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4" onclick="event.stopPropagation()">
@@ -1291,7 +1434,8 @@
       PEN_STOCK: 'mj_apk_pen_stock_v1',
       STOCK_HISTORY: 'mj_apk_stock_hist_v1',
       KWIKPEN: 'mj_apk_kwikpen_v1',
-      APPETITE: 'mj_apk_appetite_v1'
+      APPETITE: 'mj_apk_appetite_v1',
+      FEEDBACK: 'mj_apk_feedback_v1'
     };
     const KWIKPEN_TARGET_DOSES = [1.25, 2.5, 3.75, 5, 6.25, 7.5, 10, 12.5, 15];
     const APPETITE_SCORES = [
@@ -1317,7 +1461,7 @@
         mid: '',           // 카카오 애드핏 사용 시 광고단위 ID (예: 'DAN-xxxxxxxxxxxx')
         bottom: ''
       },
-      showPreviewPlaceholder: true // ID 미입력 시 배치 확인용 미리보기 표시 (배포 전 숨기려면 false)
+      showPreviewPlaceholder: false // 승인 신청 시 깨끗한 화면 유지를 위해 기본 false (테스트 시 true)
     };
 
     function renderAdSlots() {
@@ -1423,6 +1567,94 @@
     }
     function closePolicyModal() {
       document.getElementById('policy-modal').classList.add('hidden');
+    }
+
+    const ONBOARDING_DISMISSED_KEY = 'mj_onboarding_seen_v1';
+    function openOnboardingModal() {
+      document.getElementById('onboarding-modal').classList.remove('hidden');
+    }
+    function closeOnboardingModal() {
+      document.getElementById('onboarding-modal').classList.add('hidden');
+    }
+    function dismissOnboardingForever() {
+      try { localStorage.setItem(ONBOARDING_DISMISSED_KEY, '1'); } catch (_) {}
+      closeOnboardingModal();
+    }
+    function maybeShowFirstVisitOnboarding() {
+      try {
+        if (!localStorage.getItem(ONBOARDING_DISMISSED_KEY)) {
+          openOnboardingModal();
+        }
+      } catch (_) {}
+    }
+
+    // 문의 · 개선의견 모달 핸들러
+    function selectFeedbackType(type) {
+      document.getElementById('fb-type-input').value = type;
+      document.querySelectorAll('.fb-type-btn').forEach(btn => {
+        const active = btn.dataset.fbType === type;
+        btn.className = `fb-type-btn py-2 rounded-xl font-bold border transition-all ${
+          active ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+        }`;
+      });
+    }
+    function renderFeedbackHistory() {
+      const list = Array.isArray(state.feedbackHistory) ? state.feedbackHistory : [];
+      const wrap = document.getElementById('feedback-history-wrap');
+      const box = document.getElementById('feedback-history-list');
+      if (list.length === 0) {
+        wrap.classList.add('hidden');
+        return;
+      }
+      wrap.classList.remove('hidden');
+      box.innerHTML = list.slice(0, 5).map(item => `
+        <div class="rounded-xl bg-slate-50 border border-slate-200/70 p-2.5 space-y-0.5">
+          <div class="flex items-center justify-between text-[10px] font-bold text-slate-400">
+            <span class="text-indigo-700">${escapeHtml(item.type)}</span>
+            <span>${escapeHtml(item.date)}</span>
+          </div>
+          <p class="text-xs text-slate-700 whitespace-pre-wrap break-words">${escapeHtml(item.message)}</p>
+        </div>
+      `).join('');
+    }
+    function openFeedbackModal() {
+      selectFeedbackType(document.getElementById('fb-type-input').value || '개선 제안');
+      renderFeedbackHistory();
+      document.getElementById('feedback-modal').classList.remove('hidden');
+    }
+    function closeFeedbackModal() {
+      document.getElementById('feedback-modal').classList.add('hidden');
+    }
+    function clearFeedbackHistory() {
+      state.feedbackHistory = [];
+      saveAll();
+      renderFeedbackHistory();
+      showToast('전송 내역을 지웠습니다.');
+    }
+    async function submitFeedback(e) {
+      e.preventDefault();
+      const type = document.getElementById('fb-type-input').value || '개선 제안';
+      const email = document.getElementById('fb-email-input').value.trim();
+      const message = document.getElementById('fb-message-input').value.trim();
+      if (!message) {
+        showToast('문의 또는 개선의견 내용을 입력해 주세요.', 'error');
+        return;
+      }
+      const entry = {
+        id: `fb-${Date.now()}`,
+        type,
+        email,
+        message,
+        date: `${getTodayStr()} ${new Date().toTimeString().slice(0, 5)}`
+      };
+      state.feedbackHistory = [entry, ...(state.feedbackHistory || [])].slice(0, 20);
+      saveAll();
+      if (window.CloudSync && typeof window.CloudSync.submitFeedbackToCloud === 'function') {
+        try { await window.CloudSync.submitFeedbackToCloud(entry); } catch (_) {}
+      }
+      document.getElementById('fb-message-input').value = '';
+      renderFeedbackHistory();
+      showToast('소중한 의견이 접수되었습니다! 감사합니다.');
     }
 
     function openAuthModal() {
@@ -1560,6 +1792,7 @@
       stockHistory: loadStorage(STORAGE_KEYS.STOCK_HISTORY, []),
       kwikpen: normalizeKwikpen(loadStorage(STORAGE_KEYS.KWIKPEN, null)),
       appetiteLogs: loadStorage(STORAGE_KEYS.APPETITE, {}),
+      feedbackHistory: loadStorage(STORAGE_KEYS.FEEDBACK, []),
       roadmapPreset: 'balanced',
       inspectDate: getTodayStr(),
       sim: { doseA: 5, intervalA: 5, compare: true, doseB: 7.5, intervalB: 7 },
@@ -1669,6 +1902,7 @@
         localStorage.setItem(STORAGE_KEYS.STOCK_HISTORY, JSON.stringify(state.stockHistory));
         localStorage.setItem(STORAGE_KEYS.KWIKPEN, JSON.stringify(state.kwikpen));
         localStorage.setItem(STORAGE_KEYS.APPETITE, JSON.stringify(state.appetiteLogs));
+        localStorage.setItem(STORAGE_KEYS.FEEDBACK, JSON.stringify(state.feedbackHistory));
       } catch (e) {
         showToast('저장 공간이 부족합니다. 오래된 사진을 정리해 주세요.', 'error');
       }
@@ -2719,7 +2953,6 @@
         const metrics = getSteadyMetrics(st.dose, st.interval);
         const curWeekly = Number(metrics.weeklyEq);
 
-        // 2.5→5 등 정석 2.5mg 증량은 경고하지 않고, 5mg 이상 급격히 건너뛸 때만(예: 2.5→7.5, 5→10, 7.5→15) 경고
         if (prevStageDose !== null && (st.dose - prevStageDose) >= 5) {
           warnings.push(`1회 투여량이 ${prevStageDose}mg → ${st.dose}mg(+${(st.dose - prevStageDose).toFixed(1)}mg)으로 5mg 이상 급격히 상승합니다. 주사 직후 최고 농도(피크)가 크게 올라 위장 부작용 위험이 있으므로 중간 용량 보충을 권장합니다.`);
         } else if (prevStageWeekly !== null && (curWeekly - prevStageWeekly) >= 5.0) {
@@ -3190,7 +3423,6 @@
         return idx > 0 ? DOSES[idx - 1] : 2.5;
       };
 
-      // 1) 최근 14일 체중 변화 계산
       let weightDelta14 = null;
       let latestWeight = null;
       if (sortedBody.length > 0) {
@@ -3205,7 +3437,6 @@
         }
       }
 
-      // 2) 최근 14일 식욕 억제 평균 점수 계산
       const appetiteCutoff = addDays(today, -14);
       const recentAppetite = Object.entries(state.appetiteLogs || {})
         .filter(([d, sc]) => d >= appetiteCutoff && sc >= 1 && sc <= 5)
@@ -3214,7 +3445,6 @@
         ? Number((recentAppetite.reduce((a, b) => a + b, 0) / recentAppetite.length).toFixed(1))
         : null;
 
-      // 3) 투약 기록이 없는 경우: 보유 재고 / 설정 용량 기준 추천
       if (sortedInj.length === 0) {
         const startDose = ownedDoses.length > 0 ? ownedDoses[0] : 2.5;
         const tags = ['투약 시작 전', ownedDoses.length > 0 ? `최저 보유 ${startDose}mg` : '표준 입문'];
@@ -3236,7 +3466,6 @@
         };
       }
 
-      // 4) 실제 투약 이력 분석 (현재 용량 연속 투여 횟수 · 경과 일수 · 최근 공백)
       const lastInj = sortedInj[sortedInj.length - 1];
       const activeDose = Number(lastInj.dose);
       const daysSinceLast = Math.max(0, Math.round(diffDays(today, lastInj.date)));
@@ -3254,7 +3483,6 @@
       const sameDoseDays = Math.max(1, Math.round(diffDays(today, firstSameDoseDate)));
       const sameDoseWeeks = Number((sameDoseDays / 7).toFixed(1));
 
-      // 최근 3회 평균 투여 간격 계산
       let recentAvgIv = curIv;
       if (sortedInj.length >= 2) {
         const gaps = [];
@@ -3274,7 +3502,6 @@
       if (weightDelta14 !== null) tags.push(`2주 체중 ${weightDelta14 > 0 ? '+' : ''}${weightDelta14}kg`);
       if (avgAppetite !== null) tags.push(`식욕억제 ${avgAppetite}점`);
 
-      // Case A: 목표 체중 이미 달성 → 유지/테이퍼링 추천
       if (state.goalWeight != null && latestWeight != null && latestWeight <= state.goalWeight) {
         const taperIv = Math.min(14, Math.max(10, Math.round(recentAvgIv + 3)));
         return {
@@ -3286,7 +3513,6 @@
         };
       }
 
-      // Case B: 21일 이상 장기 휴약(공백) → 안전 재적응 추천
       if (daysSinceLast >= 21) {
         const restartDose = activeDose >= 7.5 ? prevDoseOf(activeDose) : (daysSinceLast >= 28 ? 2.5 : activeDose);
         return {
@@ -3298,7 +3524,6 @@
         };
       }
 
-      // Case C: 현재 용량 적응 초기 (4회 미만 & 21일 미만 유지) → 현재 용량 누적 대기
       if (sameDoseCount < 4 && sameDoseDays < 21) {
         const holdIv = recentAvgIv <= 6 ? Math.round(recentAvgIv * 2) / 2 : 7;
         return {
@@ -3310,7 +3535,6 @@
         };
       }
 
-      // Case D: 4회 이상 유지 중인데 감량/식욕 상태 평가
       const isStalled = (weightDelta14 !== null && weightDelta14 >= -0.3) || (avgAppetite !== null && avgAppetite <= 2.5);
       const isGoodLoss = (weightDelta14 !== null && weightDelta14 <= -0.8) && (avgAppetite === null || avgAppetite >= 3.5);
 
@@ -3325,7 +3549,6 @@
         };
       }
 
-      // Case E: 4주 이상 유지 + 정체기/식욕 풀림(또는 다음 단계 검토 시점) → 용량·주기·보유재고별 맞춤 증량
       const nextDose = nextDoseOf(activeDose);
       const hasNextStock = Number(byDose[String(nextDose)] || 0) > 0;
       const hasSameStock = Number(byDose[String(activeDose)] || 0) >= 2;
@@ -3333,7 +3556,6 @@
         ? `최근 2주 체중 정체${weightDelta14 !== null ? `(${weightDelta14 > 0 ? '+' : ''}${weightDelta14}kg)` : ''}${avgAppetite !== null && avgAppetite <= 2.5 ? ` 및 식욕 억제 저하(${avgAppetite}점)` : ''} 신호가 보입니다. `
         : `현재 ${activeDose}mg을 ${sameDoseCount}회(${sameDoseWeeks}주) 충분히 적응했습니다. `;
 
-      // 이미 최대 용량 15mg인 경우
       if (activeDose >= 15) {
         return {
           dose: 15,
@@ -3344,7 +3566,6 @@
         };
       }
 
-      // 2.5mg에서 충분히 적응한 경우 → 무조건 5mg 7일 정식 증량 추천
       if (activeDose === 2.5) {
         return {
           dose: 5,
@@ -3355,7 +3576,6 @@
         };
       }
 
-      // 현재 주기가 6일 이상(7일 주기 등)인 경우:
       if (recentAvgIv >= 6) {
         if (hasNextStock) {
           return {
@@ -3376,7 +3596,6 @@
         };
       }
 
-      // 이미 5일 주기 근처(4.5~5.9일)를 쓰는 중인 경우:
       if (recentAvgIv >= 4.5) {
         const doubleDose = activeDose * 2;
         if (hasNextStock) {
@@ -3407,7 +3626,6 @@
         };
       }
 
-      // 이미 3.5~4일 단축 주기를 쓰는 중인 경우:
       const targetUpper = Math.min(15, nextDoseOf(activeDose));
       return {
         dose: activeDose,
@@ -4031,7 +4249,7 @@
     }
 
     // =========================================================================
-    // TAB 5: 체중 · 인바디 (태그 + 사진 압축 + 무료 내장 OCR + 선택 AI 인식)
+    // TAB 5: 체중 · 인바디 (태그 + 사진 압축 + Fitdays·InBody 내장 OCR + AI 인식)
     // =========================================================================
     function toggleBodyTag(tagId) {
       if (state.selectedBodyTags.includes(tagId)) {
@@ -4098,13 +4316,13 @@
         reader.onload = ev => {
           const img = new Image();
           img.onload = () => {
-            const maxW = 1200;
+            const maxW = 1400;
             const scale = Math.min(1, maxW / img.width);
             const canvas = document.createElement('canvas');
             canvas.width = Math.round(img.width * scale);
             canvas.height = Math.round(img.height * scale);
             canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-            resolve(canvas.toDataURL('image/jpeg', 0.85));
+            resolve(canvas.toDataURL('image/jpeg', 0.88));
           };
           img.onerror = reject;
           img.src = ev.target.result;
@@ -4114,12 +4332,12 @@
       });
     }
 
-    function preprocessImageForOCR(dataUrl) {
+    function preprocessImageForOCR(dataUrl, mode = 'contrast') {
       return new Promise((resolve) => {
         const img = new Image();
         img.onload = () => {
           const canvas = document.createElement('canvas');
-          const scale = img.width < 1200 ? 1.5 : 1;
+          const scale = img.width < 1400 ? 1.8 : 1.2;
           canvas.width = Math.round(img.width * scale);
           canvas.height = Math.round(img.height * scale);
           const ctx = canvas.getContext('2d');
@@ -4128,8 +4346,13 @@
           const d = imgData.data;
           for (let i = 0; i < d.length; i += 4) {
             const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-            const boosted = Math.max(0, Math.min(255, (gray - 128) * 1.35 + 128));
-            d[i] = d[i + 1] = d[i + 2] = boosted;
+            if (mode === 'threshold') {
+              const bin = gray > 155 ? 255 : 0;
+              d[i] = d[i + 1] = d[i + 2] = bin;
+            } else {
+              const boosted = Math.max(0, Math.min(255, (gray - 128) * 1.45 + 128));
+              d[i] = d[i + 1] = d[i + 2] = boosted;
+            }
           }
           ctx.putImageData(imgData, 0, 0);
           resolve(canvas.toDataURL('image/png'));
@@ -4140,7 +4363,10 @@
     }
 
     function parseOcrInbodyText(rawText) {
-      const text = String(rawText || '').replace(/[|｜]/g, ' ').replace(/,/g, '.');
+      const text = String(rawText || '')
+        .replace(/[|｜lI!](?=\d)/g, '1')
+        .replace(/[oO](?=\d|\.)/g, '0')
+        .replace(/,/g, '.');
       const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
       const compact = text.replace(/\s+/g, ' ');
 
@@ -4151,9 +4377,46 @@
         if (mo >= 1 && mo <= 12 && dy >= 1 && dy <= 31) {
           date = `${dm[1]}-${String(mo).padStart(2, '0')}-${String(dy).padStart(2, '0')}`;
         }
+      } else {
+        const mdm = compact.match(/(?:측정|일시|기록)?[^0-9]{0,8}(\d{1,2})\s*[/월.-]\s*(\d{1,2})/);
+        if (mdm) {
+          const mo = Number(mdm[1]), dy = Number(mdm[2]);
+          if (mo >= 1 && mo <= 12 && dy >= 1 && dy <= 31) {
+            date = `${new Date().getFullYear()}-${String(mo).padStart(2, '0')}-${String(dy).padStart(2, '0')}`;
+          }
+        }
       }
 
-      const findNearNumber = (patterns, minVal, maxVal) => {
+      const pickNumberFromLineAndNeighbors = (lineIdx, patterns, minVal, maxVal) => {
+        const candidateLines = [lines[lineIdx]];
+        if (lineIdx + 1 < lines.length) candidateLines.push(lines[lineIdx + 1]);
+        if (lineIdx - 1 >= 0) candidateLines.push(lines[lineIdx - 1]);
+        for (const target of candidateLines) {
+          if (!target) continue;
+          for (const p of patterns) {
+            const m = target.match(p);
+            if (m && m[1]) {
+              const v = parseFloat(m[1]);
+              if (!isNaN(v) && v >= minVal && v <= maxVal) return v;
+            }
+          }
+          const numMatches = [...target.matchAll(/(\d{1,4}(?:\.\d{1,2})?)/g)];
+          for (const nm of numMatches) {
+            const v = parseFloat(nm[1]);
+            if (!isNaN(v) && v >= minVal && v <= maxVal) return v;
+          }
+        }
+        return null;
+      };
+
+      const searchByKeywords = (keywords, patterns, minVal, maxVal) => {
+        for (let i = 0; i < lines.length; i++) {
+          const low = lines[i].toLowerCase().replace(/\s+/g, '');
+          if (keywords.some(k => low.includes(k))) {
+            const val = pickNumberFromLineAndNeighbors(i, patterns, minVal, maxVal);
+            if (val !== null) return val;
+          }
+        }
         for (const p of patterns) {
           const m = compact.match(p);
           if (m && m[1]) {
@@ -4161,42 +4424,65 @@
             if (!isNaN(v) && v >= minVal && v <= maxVal) return v;
           }
         }
-        for (const line of lines) {
-          for (const p of patterns) {
-            const m = line.match(p);
-            if (m && m[1]) {
-              const v = parseFloat(m[1]);
-              if (!isNaN(v) && v >= minVal && v <= maxVal) return v;
-            }
-          }
-        }
         return null;
       };
 
-      const weight = findNearNumber([
-        /(?:체\s*중|몸\s*무\s*게|Weight)[^0-9]{0,16}(\d{2,3}\.\d)/i,
-        /(?:체\s*중|몸\s*무\s*게|Weight)[^0-9]{0,16}(\d{2,3})\s*kg/i
-      ], 30, 260);
+      const weight = searchByKeywords(
+        ['체중', '몸무게', 'weight'],
+        [
+          /(?:체\s*중|몸\s*무\s*게|Weight)[^0-9]{0,18}(\d{2,3}\.\d{1,2})/,
+          /(?:체\s*중|몸\s*무\s*게|Weight)[^0-9]{0,18}(\d{2,3})\s*kg/i
+        ],
+        30,
+        260
+      );
 
-      let bodyFat = findNearNumber([
-        /(?:체\s*지\s*방\s*량|체\s*지\s*방|Body\s*Fat)[^0-9%]{0,18}(\d{1,3}\.\d)\s*(?:kg)?/i,
-        /(?:지\s*방\s*량)[^0-9%]{0,14}(\d{1,3}\.\d)/i
-      ], 3, 160);
+      let bodyFat = searchByKeywords(
+        ['체지방량', '지방량', 'bodyfatmass', 'fatmass'],
+        [
+          /(?:체\s*지\s*방\s*량|지\s*방\s*량|Body\s*Fat\s*Mass)[^0-9%]{0,20}(\d{1,3}\.\d{1,2})\s*(?:kg)?/i
+        ],
+        3,
+        160
+      );
+
+      if (bodyFat === null) {
+        const fatGeneric = searchByKeywords(
+          ['체지방'],
+          [/(?:체\s*지\s*방)[^0-9%]{0,16}(\d{1,3}\.\d{1,2})\s*kg/i],
+          3,
+          160
+        );
+        if (fatGeneric !== null) bodyFat = fatGeneric;
+      }
 
       if (bodyFat === null && weight !== null) {
-        const fatPct = findNearNumber([
-          /(?:체\s*지\s*방\s*률|체\s*지\s*방\s*율|Fat\s*Rate)[^0-9]{0,14}(\d{1,2}\.\d)\s*%?/i
-        ], 4, 75);
+        const fatPct = searchByKeywords(
+          ['체지방률', '체지방율', 'fatrate'],
+          [/(?:체\s*지\s*방\s*률|체\s*지\s*방\s*율|Fat\s*Rate)[^0-9]{0,16}(\d{1,2}\.\d{1,2})\s*%?/i],
+          4,
+          75
+        );
         if (fatPct !== null) bodyFat = Number(((weight * fatPct) / 100).toFixed(1));
       }
 
-      const muscle = findNearNumber([
-        /(?:골\s*격\s*근\s*량|골\s*격\s*근|Skeletal\s*Muscle)[^0-9]{0,18}(\d{1,2}\.\d)/i
-      ], 10, 90);
+      const muscle = searchByKeywords(
+        ['골격근량', '골격근', 'skeletalmuscle'],
+        [
+          /(?:골\s*격\s*근\s*량|골\s*격\s*근|Skeletal\s*Muscle)[^0-9]{0,20}(\d{1,2}\.\d{1,2})/i
+        ],
+        10,
+        90
+      );
 
-      const bmr = findNearNumber([
-        /(?:기\s*초\s*대\s*사\s*량|기\s*초\s*대\s*사|BMR)[^0-9]{0,16}(\d{3,4})\s*(?:kcal)?/i
-      ], 700, 4500);
+      const bmr = searchByKeywords(
+        ['기초대사량', '기초대사', 'bmr', 'metabolism'],
+        [
+          /(?:기\s*초\s*대\s*사\s*량|기\s*초\s*대\s*사|BMR)[^0-9]{0,18}(\d{3,4})\s*(?:kcal)?/i
+        ],
+        700,
+        4500
+      );
 
       return { date, weight, bodyFat, muscle, bmr };
     }
@@ -4236,6 +4522,16 @@
       return false;
     }
 
+    function scoreParsedInbody(p) {
+      let s = 0;
+      if (p.weight != null) s += 3;
+      if (p.bodyFat != null) s += 2;
+      if (p.muscle != null) s += 2;
+      if (p.bmr != null) s += 2;
+      if (p.date) s += 1;
+      return s;
+    }
+
     async function runOfflineOCR() {
       if (!state.photoDraft) {
         showToast('먼저 인바디 사진을 선택해 주세요.', 'error');
@@ -4251,10 +4547,10 @@
       ocrBtn.disabled = true;
       aiBtn.disabled = true;
       ocrBtn.textContent = 'OCR 읽는 중...';
-      setAiScanStatus('loading', '🔍 내장 OCR 엔진으로 글자를 읽는 중입니다... (첫 실행 시 5~10초 소요)');
+      setAiScanStatus('loading', '🔍 Fitdays·InBody 체성분표 레이아웃을 분석 중입니다...');
 
       try {
-        const processed = await preprocessImageForOCR(state.photoDraft);
+        const processed = await preprocessImageForOCR(state.photoDraft, 'contrast');
         const { data } = await Tesseract.recognize(processed, 'kor+eng', {
           logger: (m) => {
             if (m.status === 'recognizing text' && typeof m.progress === 'number') {
@@ -4262,8 +4558,23 @@
             }
           }
         });
-        const parsed = parseOcrInbodyText(data?.text || '');
-        applyRecognizedValues(parsed, '무료 내장 OCR');
+        let bestParsed = parseOcrInbodyText(data?.text || '');
+
+        if (scoreParsedInbody(bestParsed) < 5) {
+          setAiScanStatus('loading', '🔍 고대비 이진화 패스로 누락 항목을 한 번 더 확인 중...');
+          const binImg = await preprocessImageForOCR(state.photoDraft, 'threshold');
+          const { data: binData } = await Tesseract.recognize(binImg, 'kor+eng');
+          const altParsed = parseOcrInbodyText(binData?.text || '');
+          bestParsed = {
+            date: bestParsed.date || altParsed.date,
+            weight: bestParsed.weight ?? altParsed.weight,
+            bodyFat: bestParsed.bodyFat ?? altParsed.bodyFat,
+            muscle: bestParsed.muscle ?? altParsed.muscle,
+            bmr: bestParsed.bmr ?? altParsed.bmr
+          };
+        }
+
+        applyRecognizedValues(bestParsed, '무료 내장 OCR');
       } catch (err) {
         console.error('OCR error:', err);
         setAiScanStatus('error', '내장 OCR 처리 중 오류가 발생했습니다. 수치를 직접 입력해 주세요.');
@@ -4496,7 +4807,6 @@
       const height = state.profile.height;
       const goal = state.goalWeight;
 
-      // 성별 버튼 스타일
       document.querySelectorAll('.profile-gender-btn').forEach(btn => {
         const act = btn.dataset.gender === state.profile.gender;
         btn.className = `profile-gender-btn py-1.5 rounded-lg text-xs font-bold border transition-all ${
@@ -4504,7 +4814,6 @@
         }`;
       });
 
-      // 평균 비만 성인 기준 입력 예시 자동 전환
       const ph = isFemale
         ? { height: '예: 161', goal: '예: 58', weight: '예: 72.5', fat: '예: 27.5', muscle: '예: 22.5', bmr: '예: 1320' }
         : { height: '예: 174', goal: '예: 72', weight: '예: 88.5', fat: '예: 28.5', muscle: '예: 33.0', bmr: '예: 1720' };
@@ -4559,7 +4868,6 @@
         const rem = Number((latest.weight - goal).toFixed(1));
         remEl.textContent = rem > 0 ? `-${rem}kg 남음` : '🎉 목표 달성!';
 
-        // 최근 30일 페이스 기준 예상 달성일 계산
         let etaText = '데이터 부족';
         if (rem <= 0) {
           etaText = '달성 완료!';
@@ -4580,7 +4888,6 @@
         }
         etaEl.textContent = etaText;
 
-        // 달성률 프로그레스 바
         progWrap.classList.remove('hidden');
         const startW = first.weight;
         const totalToLose = Number((startW - goal).toFixed(1));
@@ -4676,7 +4983,6 @@
       return isInteger ? Math.round(val) : Number(val.toFixed(1));
     }
 
-    // 인바디 이상치 자동 판별 (체중만 측정 / 체지방 10kg 미만 / 평소 인접 정상값 대비 ±10kg 이상 차이)
     function calcMedian(nums) {
       if (!nums || nums.length === 0) return null;
       const arr = [...nums].sort((a, b) => a - b);
@@ -4685,7 +4991,6 @@
     }
 
     function analyzeBodyLogsWithAnomalyFilter(sortedLogs) {
-      // 1차 정상 후보(체지방 10kg 이상) 인덱스 목록 추출
       const normalFatIndices = [];
       sortedLogs.forEach((b, idx) => {
         if (b.bodyFat != null && !isNaN(b.bodyFat) && b.bodyFat >= 10) {
@@ -4715,7 +5020,6 @@
             inbodyAnomaly = true;
             anomalyReason = `체지방 10kg 미만 (${b.bodyFat}kg)`;
           } else if (normalFatIndices.length >= 3) {
-            // 장기 감량 추세를 왜곡하지 않도록 해당 날짜와 가장 가까운 앞뒤 정상 기록 최대 6건의 중앙값과 비교
             const neighbors = normalFatIndices
               .filter(ni => ni !== idx)
               .sort((a, c) => Math.abs(a - idx) - Math.abs(c - idx))
@@ -4954,7 +5258,6 @@
           pointRadius: taggedPointRadii
         });
       } else {
-        // dual: 체중(좌축) + 체지방(우축) 분리
         const wVals = slicedData.map(d => d.weight);
         const fVals = slicedData.map(d => d.bodyFat);
         const wExtras = (state.showGoalLine && state.goalWeight != null) ? [state.goalWeight] : [];
@@ -5054,7 +5357,6 @@
       };
     }
 
-    // 두 손가락 핀치 확대/축소 + 좌우 드래그 이동 + 마우스 휠 확대 제스처
     function attachChartGestures(containerId) {
       const el = document.getElementById(containerId);
       if (!el || el.dataset.gestureBound) return;
@@ -5135,17 +5437,14 @@
       const sortedInj = getSortedInjections();
       renderBodyProfile(sortedBody);
 
-      // 기간 필터
       let filtered = analyzedBody;
       if (state.bodyRange !== 'all' && analyzedBody.length > 0) {
         const cutoff = addDays(analyzedBody[analyzedBody.length - 1].date, -Number(state.bodyRange));
         filtered = analyzedBody.filter(b => b.date >= cutoff);
       }
 
-      // 집계 (일/주/월)
       const grouped = aggregateBodyData(filtered, sortedInj, state.bodyGroup, state.bodyAgg);
 
-      // 줌/팬 슬라이싱
       const totalPts = grouped.length;
       let sliced = grouped;
       if (totalPts > 4 && state.zoomLevel > 1) {
@@ -5155,7 +5454,6 @@
         sliced = grouped.slice(startIdx, startIdx + winSize);
       }
 
-      // 버튼 활성 스타일
       document.querySelectorAll('.body-group-btn').forEach(btn => {
         const act = btn.dataset.group === state.bodyGroup;
         btn.className = `body-group-btn px-2.5 py-1 rounded-md text-xs font-bold transition-all ${
@@ -5200,7 +5498,6 @@
         state.zoomLevel > 1 ? `${state.zoomLevel.toFixed(1)}배 확대 (${sliced.length}/${totalPts}${unitLabel})` : '전체 보기';
       document.getElementById('chart-zoom-reset').classList.toggle('hidden', state.zoomLevel <= 1);
 
-      // 구간 요약 통계
       const statField = state.bodyFocus === 'bodyFat' ? 'bodyFat' : state.bodyFocus === 'muscle' ? 'muscle' : state.bodyFocus === 'bmr' ? 'bmr' : 'weight';
       const statUnit = statField === 'bmr' ? 'kcal' : 'kg';
       const statVals = sliced.map(d => d[statField]).filter(v => v != null && !isNaN(v));
@@ -5226,7 +5523,6 @@
         goalRemEl.textContent = '';
       }
 
-      // 차트 렌더링
       document.getElementById('body-chart-empty').classList.toggle('hidden', sliced.length > 0);
       if (typeof Chart !== 'undefined') {
         if (charts.body) charts.body.destroy();
@@ -5244,7 +5540,6 @@
         }
       }
 
-      // 주간/월간 요약표
       const aggWrap = document.getElementById('body-agg-table-wrap');
       if (state.bodyGroup !== 'day' && grouped.length > 0) {
         aggWrap.classList.remove('hidden');
@@ -5263,7 +5558,6 @@
         aggWrap.classList.add('hidden');
       }
 
-      // 인바디 기록 리스트
       document.getElementById('body-count').textContent = sortedBody.length;
       const listEl = document.getElementById('body-list');
       const moreBtn = document.getElementById('body-more-btn');
@@ -5682,8 +5976,6 @@
     }
 
     // =========================================================================
-    // 앱 초기화 (window.onload)
-    // =========================================================================
     // 앱 초기화 (DOMContentLoaded 즉시 실행 + window.onload 차트 보정)
     // =========================================================================
     let appInitialized = false;
@@ -5704,6 +5996,7 @@
         }
         renderAdSlots();
         switchTab('dashboard');
+        maybeShowFirstVisitOnboarding();
       } catch (err) {
         console.error('initApp error:', err);
       }
@@ -5746,6 +6039,8 @@
       doc,
       getDoc,
       setDoc,
+      collection,
+      addDoc,
       onSnapshot
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
@@ -5753,7 +6048,7 @@
     // [GitHub Pages 배포 시 설정 위치]
     // Firebase 콘솔 > 프로젝트 설정 > 내 앱(웹)에서 복사한 config를 아래에 붙여넣으세요.
     // =========================================================================
-const GITHUB_FIREBASE_CONFIG = {
+    const GITHUB_FIREBASE_CONFIG = {
       apiKey: "AIzaSyBBguIEDtxR0N6hqJW8UT-2KMeSvWbWe2A",
       authDomain: "majeunjaro-4b4a7.firebaseapp.com",
       projectId: "majeunjaro-4b4a7",
@@ -5775,7 +6070,7 @@ const GITHUB_FIREBASE_CONFIG = {
     let lastSyncAt = null;
     let syncStatusText = '로컬 저장 모드';
     let isRemoteUpdating = false;
-    let configSource = 'none'; // 'github' | 'custom' | 'env' | 'none'
+    let configSource = 'none';
 
     function getActiveFirebaseConfig() {
       if (GITHUB_FIREBASE_CONFIG.apiKey && GITHUB_FIREBASE_CONFIG.projectId) {
@@ -5948,8 +6243,6 @@ const GITHUB_FIREBASE_CONFIG = {
             syncStatusText = '클라우드 자동 동기화 완료';
             updateAuthUI();
           } else if (!initialized) {
-            // 처음 로그인한 계정에 아직 클라우드 데이터가 없는 경우:
-            // 현재 기기 기록이 있으면 업로드해 이어서 사용
             if (hasMeaningfulLocalData()) {
               pushToCloud(false);
             } else {
@@ -5994,7 +6287,6 @@ const GITHUB_FIREBASE_CONFIG = {
         auth = getAuth(fbApp);
         db = getFirestore(fbApp);
 
-        // 환경 제공 토큰이 있으면 우선 인증 (RULE 3 준수)
         if (configSource === 'env') {
           if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
             await signInWithCustomToken(auth, __initial_auth_token);
@@ -6002,7 +6294,6 @@ const GITHUB_FIREBASE_CONFIG = {
             await signInAnonymously(auth);
           }
         } else {
-          // 리다이렉트 로그인 복귀 처리 (모바일 웹뷰/브라우저 대응)
           try { await getRedirectResult(auth); } catch (_) {}
         }
 
@@ -6029,6 +6320,15 @@ const GITHUB_FIREBASE_CONFIG = {
     }
 
     window.CloudSync = {
+      async submitFeedbackToCloud(entry) {
+        if (!db) return;
+        await addDoc(collection(db, 'artifacts', appId, 'feedback'), {
+          ...entry,
+          uid: currentUser?.uid || null,
+          userEmail: currentUser?.email || null,
+          createdAt: Date.now()
+        });
+      },
       schedulePush() {
         if (isRemoteUpdating || !db || !currentUser) return;
         if (configSource !== 'env' && currentUser.isAnonymous) return;
@@ -6070,7 +6370,6 @@ const GITHUB_FIREBASE_CONFIG = {
           await signOut(auth);
           currentUser = null;
           lastSyncAt = null;
-          // 다른 사용자와 기록이 섞이지 않도록 기기 화면 초기화
           applyCloudPayload(null, true);
           updateAuthUI();
           showToast('로그아웃되었습니다. 이 기기의 화면 기록을 안전하게 비웠습니다.');
