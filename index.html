@@ -118,43 +118,43 @@
   <!-- 상단 네비게이션 헤더 -->
   <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80">
     <div class="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
-      <!-- 왼쪽: 맞은자로(크게) + 우측 2줄 설명 (모바일 잘림 방지) -->
-      <div class="flex items-center gap-2 sm:gap-2.5 min-w-0">
+      <!-- 왼쪽: 맞은자로(크게) + 우측 2줄 설명 (모바일 및 넓은 웹에서만 표시해 잘림 방지) -->
+      <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
         <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl theme-logo-grad bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-sm shrink-0">
           <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M18 2l4 4m-5.5-1.5L19 7m-2-2L6.5 15.5a2.12 2.12 0 000 3l1 1a2.12 2.12 0 003 0L21 9M9 13l2 2m-7 5l2.5-2.5"/>
           </svg>
         </div>
-        <div class="flex items-center gap-2 sm:gap-2.5 min-w-0">
+        <div class="flex items-center gap-2 sm:gap-2.5">
           <h1 class="text-[17px] sm:text-xl font-black tracking-tight text-slate-900 leading-none whitespace-nowrap shrink-0">맞은자로</h1>
-          <div class="border-l border-slate-200 pl-2 sm:pl-2.5 text-[10px] sm:text-[11px] text-slate-500 font-semibold leading-[1.25] whitespace-nowrap">
+          <div class="md:hidden xl:block border-l border-slate-200 pl-2 sm:pl-2.5 text-[10px] sm:text-[11px] text-slate-500 font-semibold leading-[1.25] whitespace-nowrap">
             <div>마운자로 체내농도</div>
             <div>재고 · 체성분 트래커</div>
           </div>
         </div>
       </div>
 
-      <!-- 데스크탑 탭 메뉴 -->
-      <nav class="hidden md:flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
-        <button data-tab="dashboard" onclick="switchTab('dashboard')" class="desktop-tab px-3 py-2 rounded-lg text-sm font-semibold transition-all">오늘의 농도</button>
-        <button data-tab="injections" onclick="switchTab('injections')" class="desktop-tab px-3 py-2 rounded-lg text-sm font-semibold transition-all">투약 기록</button>
-        <button data-tab="stock" onclick="switchTab('stock')" class="desktop-tab px-3 py-2 rounded-lg text-sm font-semibold transition-all">재고 · 로드맵</button>
-        <button data-tab="simulator" onclick="switchTab('simulator')" class="desktop-tab px-3 py-2 rounded-lg text-sm font-semibold transition-all">농도 시뮬레이터</button>
-        <button data-tab="body" onclick="switchTab('body')" class="desktop-tab px-3 py-2 rounded-lg text-sm font-semibold transition-all">체중 · 체성분</button>
+      <!-- 데스크탑 탭 메뉴 (한 줄 고정) -->
+      <nav class="hidden md:flex items-center gap-0.5 lg:gap-1 bg-slate-100 p-1 rounded-xl shrink-0">
+        <button data-tab="dashboard" onclick="switchTab('dashboard')" class="desktop-tab px-2.5 lg:px-3 py-1.5 rounded-lg text-xs lg:text-sm font-semibold whitespace-nowrap transition-all">오늘의 농도</button>
+        <button data-tab="injections" onclick="switchTab('injections')" class="desktop-tab px-2.5 lg:px-3 py-1.5 rounded-lg text-xs lg:text-sm font-semibold whitespace-nowrap transition-all">투약 기록</button>
+        <button data-tab="stock" onclick="switchTab('stock')" class="desktop-tab px-2.5 lg:px-3 py-1.5 rounded-lg text-xs lg:text-sm font-semibold whitespace-nowrap transition-all">재고 · 로드맵</button>
+        <button data-tab="simulator" onclick="switchTab('simulator')" class="desktop-tab px-2.5 lg:px-3 py-1.5 rounded-lg text-xs lg:text-sm font-semibold whitespace-nowrap transition-all">시뮬레이터</button>
+        <button data-tab="body" onclick="switchTab('body')" class="desktop-tab px-2.5 lg:px-3 py-1.5 rounded-lg text-xs lg:text-sm font-semibold whitespace-nowrap transition-all">체중 · 체성분</button>
       </nav>
 
       <!-- 현재 설정 배지 & 테마 & Google 로그인 & 백업/초기화 -->
       <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
-        <button id="header-regimen-badge" onclick="switchTab('injections')" class="hidden lg:inline-flex px-2.5 sm:px-3 py-1.5 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-700 text-xs font-bold hover:bg-indigo-100 transition-colors">
+        <button id="header-regimen-badge" onclick="switchTab('injections')" class="hidden xl:inline-flex px-2.5 py-1.5 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-700 text-xs font-bold whitespace-nowrap hover:bg-indigo-100 transition-colors">
           5mg · 5일 주기
         </button>
         <!-- 테마 & 다크모드 설정 버튼 -->
-        <button type="button" onclick="openThemeModal()" title="테마 색상 · 다크모드 설정" class="inline-flex items-center justify-center p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors gap-1">
+        <button type="button" onclick="openThemeModal()" title="테마 색상 · 다크모드 설정" class="inline-flex items-center justify-center p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold whitespace-nowrap transition-colors gap-1">
           <span id="theme-header-icon" class="text-sm leading-none">🎨</span>
           <span class="hidden sm:inline">테마</span>
         </button>
         <!-- Google 로그인 / 클라우드 동기화 버튼 -->
-        <button id="auth-header-btn" type="button" onclick="openAuthModal()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-[11px] sm:text-xs font-bold shadow-xs transition-colors">
+        <button id="auth-header-btn" type="button" onclick="openAuthModal()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-[11px] sm:text-xs font-bold whitespace-nowrap shadow-xs transition-colors">
           <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24">
             <path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
             <path fill="#34A853" d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z"/>
@@ -303,42 +303,71 @@
       <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-base font-bold text-slate-900">💡 마운자로 체내 농도 계산 원리 · 의학적 안내 & FAQ</h2>
-            <p class="text-xs text-slate-500 mt-0.5">반감기(약 5일) 기반 수학적 추정 방식, 주기 단축(5일·3.5일)과 주간 환산, 주의사항을 정리했습니다.</p>
+            <h2 class="text-base font-bold text-slate-900">💡 마운자로 약동학 원리 · 의학적 안내 & FAQ</h2>
+            <p class="text-xs text-slate-500 mt-0.5">터제파타이드 평균 반감기(약 5일) 기준 소실 추이, 최고농도 도달시간, 정상상태와 주의사항을 핵심만 정리했습니다.</p>
           </div>
           <button type="button" onclick="openOnboardingModal()" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition-colors">
             📖 첫 방문 사용법 보기
           </button>
         </div>
 
-        <!-- 의학적 고지 및 계산 한계 안내 배너 -->
+        <!-- 의학적 고지 및 계산 원리 배너 -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-          <div class="rounded-xl bg-amber-50/80 border-l-4 border-amber-400 border border-amber-200/80 p-3.5 space-y-1">
-            <div class="font-extrabold text-amber-900">⚠️ 의학적 참고 안내 (의료 조언 대체 불가)</div>
-            <p class="text-slate-700 leading-relaxed">본 계산기는 티르제파타이드의 공개된 평균 반감기(약 5일)를 바탕으로 체내 잔류량을 시각화하는 개인 기록 도구입니다. 실제 체내 농도는 개인의 대사·신장 기능·체중에 따라 달라질 수 있으며, 용량 증량이나 투여 주기 변경은 반드시 담당 의료진과 상의하세요.</p>
+          <div class="rounded-xl bg-amber-50/80 border-l-4 border-amber-400 border border-amber-200/80 p-3.5 space-y-1.5">
+            <div class="font-extrabold text-amber-900">⚠️ 의학적 고지 (진단·처방 대체 불가)</div>
+            <p class="text-slate-700 leading-relaxed">본 도구는 공개된 평균 약동학(반감기 약 5일) 기반의 참고용 시뮬레이션입니다. 실제 개인의 혈중농도·약효·부작용을 예측하지 않으므로 <strong>용량 증감·투여 간격 변경·중단 및 재개</strong>는 반드시 처방 의료진과 상의하세요. 심각한 부작용이나 응급 상황 시 수치와 관계없이 즉시 의료기관을 방문하시기 바랍니다.</p>
           </div>
-          <div class="rounded-xl bg-indigo-50/60 border-l-4 border-indigo-500 border border-indigo-200/80 p-3.5 space-y-1">
-            <div class="font-extrabold text-indigo-900">📐 체내 잔류량 계산 공식 (지수 감쇠 모델)</div>
-            <p class="text-slate-700 leading-relaxed">각 투여량(D)은 경과 일수(t)에 따라 <code class="px-1 py-0.5 rounded bg-white/80 font-mono text-[11px]">D × (0.5)^(t / 5)</code>로 서서히 줄어들며, 모든 이전 투약의 잔여량을 합산해 추정치를 표시합니다. 피하주사 특성상 실제 혈중 최고점(Tmax)은 투약 후 약 24~48시간 사이에 도달합니다.</p>
+          <div class="rounded-xl bg-indigo-50/60 border-l-4 border-indigo-500 border border-indigo-200/80 p-3.5 space-y-1.5">
+            <div class="font-extrabold text-indigo-900">📐 반감기 기반 추정 공식과 모델의 한계</div>
+            <p class="text-slate-700 leading-relaxed">각 투여량(D)은 경과 일수(t)에 따라 <code class="px-1 py-0.5 rounded bg-white/80 font-mono text-[11px]">D × (0.5)^(t / 5)</code>로 감쇠하며, 이전 투약 잔여량을 합산해 표시합니다. 실제 피하주사 후에는 흡수와 소실이 동시에 진행되어 <strong>최고혈중농도 도달시간(Tmax)은 8~72시간(중앙값 약 24시간)</strong>이며, 개인의 대사·체중에 따른 차이는 반영되지 않습니다.</p>
           </div>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-          <div class="rounded-xl bg-slate-50 border border-slate-200/70 p-3.5 space-y-1">
-            <div class="font-extrabold text-slate-900">1. 반감기 5일(120시간) 누적</div>
-            <p class="text-slate-600 leading-relaxed">티르제파타이드는 평균 반감기가 약 5일이라 5일 뒤 약 절반이 남고, 이전 잔여량 위에 새 용량이 겹치며 3~4회차부터 항정 상태(안정기)에 가까워집니다.</p>
+        <!-- 반감기 5일 소실 비율 요약표 + 핵심 지표 4종 -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 text-xs">
+          <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3.5 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-extrabold text-slate-900">📉 단회 투여 소실 비율 (반감기 5일)</span>
+              <span class="text-[10px] font-bold text-slate-400">흡수 생략 추정</span>
+            </div>
+            <div class="overflow-hidden rounded-lg border border-slate-200/80 bg-white">
+              <table class="w-full text-[11px] text-left">
+                <thead class="bg-slate-50 text-slate-500 font-bold border-b border-slate-200/80">
+                  <tr>
+                    <th class="px-2.5 py-1.5">경과일</th>
+                    <th class="px-2.5 py-1.5 text-right">추정 잔존 비율</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-slate-700">
+                  <tr><td class="px-2.5 py-1 font-semibold">0일 (투약일)</td><td class="px-2.5 py-1 text-right font-bold text-indigo-600">100%</td></tr>
+                  <tr><td class="px-2.5 py-1">5일 후</td><td class="px-2.5 py-1 text-right font-semibold">50%</td></tr>
+                  <tr><td class="px-2.5 py-1">10일 후</td><td class="px-2.5 py-1 text-right">25%</td></tr>
+                  <tr><td class="px-2.5 py-1">15일 후</td><td class="px-2.5 py-1 text-right">12.5%</td></tr>
+                  <tr><td class="px-2.5 py-1">20일 후</td><td class="px-2.5 py-1 text-right">6.25%</td></tr>
+                  <tr><td class="px-2.5 py-1">25일 후</td><td class="px-2.5 py-1 text-right">3.125%</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="text-[10px] text-slate-400 leading-relaxed">* 수학적 지수 감쇠 모델로 0에 가까워질 뿐 완전 소실일이나 약효 종료일을 뜻하지 않습니다.</p>
           </div>
-          <div class="rounded-xl bg-indigo-50/60 border border-indigo-100 p-3.5 space-y-1">
-            <div class="font-extrabold text-indigo-900">2. 주기 단축(5일·3.5일)과 주간 환산</div>
-            <p class="text-slate-600 leading-relaxed">5mg을 5일마다 맞으면 주간 환산 약 7.0mg(7.5mg 정품과 유사), 3.5일마다 맞으면 주간 10mg 수준으로 농도가 유지됩니다. 피크 충격을 줄이면서 최저 농도를 방어할 때 비교해 볼 수 있습니다.</p>
-          </div>
-          <div class="rounded-xl bg-emerald-50/60 border border-emerald-100 p-3.5 space-y-1">
-            <div class="font-extrabold text-emerald-900">3. 퀵펜(KwikPen) 클릭 계산</div>
-            <p class="text-slate-600 leading-relaxed">퀵펜 1개는 정량 4회분(1회 60클릭, 총 240클릭) 기준입니다. [재고·플랜] → [퀵펜] 탭에서 보유 펜 용량과 원하는 1회 투여량을 고르면 필요 클릭 수와 사용 가능 일수를 계산합니다.</p>
-          </div>
-          <div class="rounded-xl bg-amber-50/60 border border-amber-100 p-3.5 space-y-1">
-            <div class="font-extrabold text-amber-900">4. 체중보다 체성분·추세 중심</div>
-            <p class="text-slate-600 leading-relaxed">식사·염분·수분 변동으로 단기 체중이 출렁일 수 있습니다. 하루 숫자에 일희일비하기보다 체지방량·골격근량·기초대사량(BMR)과 1~4주 추세를 함께 확인하세요.</p>
+
+          <div class="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="rounded-xl bg-slate-50 border border-slate-200/70 p-3.5 space-y-1">
+              <div class="font-extrabold text-slate-900">1. 정상상태(항정상태)와 누적 원리</div>
+              <p class="text-slate-600 leading-relaxed">주 1회 반복 투여 시 약 4주(3~4회차) 전후로 투여와 소실이 균형을 이루는 정상상태에 가까워집니다. 농도가 고정되는 것이 아니라 투여 사이 일정한 폭으로 오르내리며 유지됩니다.</p>
+            </div>
+            <div class="rounded-xl bg-indigo-50/60 border border-indigo-100 p-3.5 space-y-1">
+              <div class="font-extrabold text-indigo-900">2. 반감기 · 약효 지속시간 · 위고비 비교</div>
+              <p class="text-slate-600 leading-relaxed">공식 자료상 터제파타이드 반감기는 약 5일, 세마글루티드(위고비)는 약 7일입니다. 다만 반감기 길이만으로 약효나 우열을 비교할 수 없으며, 혈중 노출과 체감 식욕 억제는 개인차가 큽니다.</p>
+            </div>
+            <div class="rounded-xl bg-emerald-50/60 border border-emerald-100 p-3.5 space-y-1">
+              <div class="font-extrabold text-emerald-900">3. 허가 용량 · 주기 비교 · 퀵펜 계산</div>
+              <p class="text-slate-600 leading-relaxed">허가 용량은 2.5~15mg 6단계(국내 공급 현황은 의료기관·약국 확인 필요)입니다. [재고·플랜]에서 매뉴얼·밸런스·테이퍼링 로드맵과 퀵펜(1회 60클릭) 기준표를 참고할 수 있습니다.</p>
+            </div>
+            <div class="rounded-xl bg-amber-50/60 border border-amber-100 p-3.5 space-y-1">
+              <div class="font-extrabold text-amber-900">4. 체중보다 체성분 · 장기 추세 중심</div>
+              <p class="text-slate-600 leading-relaxed">식사·염분·수분 변화로 단기 체중이 크게 출렁일 수 있습니다. 하루 수치보다 체지방량·골격근량·기초대사량(BMR)과 1~4주 추세선을 함께 확인하는 것이 정확합니다.</p>
+            </div>
           </div>
         </div>
 
@@ -346,23 +375,35 @@
           <div class="text-xs font-extrabold text-slate-800">❓ 자주 묻는 질문 (FAQ)</div>
           <div id="dash-faq-list" class="space-y-1.5 text-xs">
             <details open class="rounded-xl border border-slate-200/80 bg-slate-50/60 px-3.5 py-2.5">
-              <summary class="font-bold text-slate-800 cursor-pointer">투약 기록과 체성분 데이터는 어디에 저장되며 PC와 핸드폰에서 같이 볼 수 있나요?</summary>
-              <p class="text-slate-600 mt-1.5 leading-relaxed">비로그인 상태에서는 현재 기기 브라우저에만 저장되고, 상단 [로그인]으로 Google 계정을 연결하면 내 계정 전용 클라우드에 자동 저장되어 PC와 스마트폰에서 같은 기록을 이어볼 수 있습니다.</p>
+              <summary class="font-bold text-slate-800 cursor-pointer">마운자로 반감기와 주사 후 최고농도 도달시간(Tmax)은 어떻게 되나요?</summary>
+              <p class="text-slate-600 mt-1.5 leading-relaxed">식약처 품목정보 및 공식 약동학 자료 기준 평균 소실 반감기는 <strong>약 5일</strong>이며, 피하 투여 후 최고혈중농도 도달시간은 <strong>8~72시간(중앙값 약 24시간)</strong>입니다. 개인별 대사 속도에 따라 실제 체감 시점은 달라질 수 있습니다.</p>
             </details>
             <details class="rounded-xl border border-slate-200/80 bg-slate-50/60 px-3.5 py-2.5">
-              <summary class="font-bold text-slate-800 cursor-pointer">보유 펜 재고와 로드맵·농도 시뮬레이터는 어떻게 쓰나요?</summary>
-              <p class="text-slate-600 mt-1.5 leading-relaxed">[재고·플랜] 탭에서 보유 펜 개수를 입력하면 소진 예정일과 단계별 분배 로드맵(매뉴얼형·밸런스형·빠른 증량·테이퍼링)이 자동 계산되며, [시뮬레이터] 탭에서 플랜 A와 플랜 B의 예상 농도 곡선을 겹쳐 비교할 수 있습니다.</p>
+              <summary class="font-bold text-slate-800 cursor-pointer">계산기 수치가 0.00mg으로 보이면 몸에서 완전히 없어진 건가요?</summary>
+              <p class="text-slate-600 mt-1.5 leading-relaxed">아닙니다. 지수 감쇠 모델은 시간이 지날수록 0에 가까워질 뿐 <strong>완전 소실일이나 안전한 재투여·중단 시점</strong>을 알려주지 않습니다. 반올림으로 0.00이 표시되어도 실제 체내 잔존 여부와는 다를 수 있습니다.</p>
+            </details>
+            <details class="rounded-xl border border-slate-200/80 bg-slate-50/60 px-3.5 py-2.5">
+              <summary class="font-bold text-slate-800 cursor-pointer">반감기와 약효 지속시간이 같나요? 위고비 계산에도 쓸 수 있나요?</summary>
+              <p class="text-slate-600 mt-1.5 leading-relaxed">반감기는 혈중 농도가 절반으로 줄어드는 평균 시간일 뿐 식욕 억제나 체중 감량 지속시간과 동일하지 않습니다. 또한 본 계산기는 <strong>터제파타이드(반감기 약 5일) 전용</strong>이므로 세마글루티드(위고비, 약 7일) 용량 환산이나 교체 일정에는 사용하지 마세요.</p>
+            </details>
+            <details class="rounded-xl border border-slate-200/80 bg-slate-50/60 px-3.5 py-2.5">
+              <summary class="font-bold text-slate-800 cursor-pointer">체내 농도 그래프를 보고 증량 여부나 투여 간격을 결정해도 되나요?</summary>
+              <p class="text-slate-600 mt-1.5 leading-relaxed">아니요. 본 모델에는 개인별 안전·유효·독성 기준선이 없으며 개인의 내약성을 반영하지 않습니다. 용량 증량, 주기 변경, 휴약 후 재시작 여부는 반드시 담당 의료진과 상의하세요.</p>
+            </details>
+            <details class="rounded-xl border border-slate-200/80 bg-slate-50/60 px-3.5 py-2.5">
+              <summary class="font-bold text-slate-800 cursor-pointer">투약 기록과 체성분 데이터는 어디에 저장되며 PC·모바일에서 같이 볼 수 있나요?</summary>
+              <p class="text-slate-600 mt-1.5 leading-relaxed">비로그인 상태에서는 현재 기기 브라우저에만 저장되고, 상단 [로그인]으로 Google 계정을 연결하면 내 계정 전용 클라우드에 자동 저장되어 PC와 스마트폰에서 같은 기록을 이어볼 수 있습니다.</p>
             </details>
             <details class="rounded-xl border border-slate-200/80 bg-slate-50/60 px-3.5 py-2.5">
               <summary class="font-bold text-slate-800 cursor-pointer">체성분 사진이나 Fitdays 엑셀 파일(.xlsx, .csv)도 불러올 수 있나요?</summary>
               <p class="text-slate-600 mt-1.5 leading-relaxed">[체성분] 탭에서 사진 선택 시 내장 OCR 및 AI 인식으로 체중·체지방·골격근·BMR을 자동 입력해 주며, Fitdays 등에서 내보낸 엑셀/CSV 파일도 한 번에 불러와 일별·주간·월간 그래프로 확인할 수 있습니다.</p>
             </details>
-            <details class="rounded-xl border border-slate-200/80 bg-slate-50/60 px-3.5 py-2.5">
-              <summary class="font-bold text-slate-800 cursor-pointer">이 계산기의 농도·로드맵 수치는 의학적 처방을 대신하나요?</summary>
-              <p class="text-slate-600 mt-1.5 leading-relaxed">아니요. 본 사이트는 평균 반감기(약 5일) 기반의 개인 기록 및 시뮬레이션 참고 도구이며, 실제 용량 증량이나 투약 주기 변경은 반드시 담당 의료진과 상의하시기 바랍니다.</p>
-            </details>
           </div>
         </div>
+
+        <p class="text-[10px] text-slate-400 pt-2 border-t border-slate-100 leading-relaxed">
+          참고 기준: 식약처 국내 품목정보(터제파타이드) 및 공개 약동학 자료(반감기 약 5일, Tmax 8~72시간/중앙값 24시간, 정상상태 약 4주). 국내 허가사항 및 실제 공급 용량은 식약처·의료기관·약국 안내를 우선합니다.
+        </p>
       </div>
     </section>
 
@@ -2728,7 +2769,7 @@
 
       document.querySelectorAll('.desktop-tab').forEach(btn => {
         const active = btn.dataset.tab === tabId;
-        btn.className = `desktop-tab px-3 py-2 rounded-lg text-sm font-semibold transition-all ${
+        btn.className = `desktop-tab px-2.5 lg:px-3 py-1.5 rounded-lg text-xs lg:text-sm font-semibold whitespace-nowrap transition-all ${
           active ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/50'
         }`;
       });
