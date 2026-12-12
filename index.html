@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#4f46e5" />
-  <title>맞은자로 · 마운자로 체내 농도 & 인바디 트래커</title>
+  <title>맞은자로 · 마운자로 체내 농도 & 체성분 트래커</title>
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -26,12 +26,91 @@
 
   <style id="app-base-style">
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    :root {
+      --accent-50: #eef2ff;
+      --accent-100: #e0e7ff;
+      --accent-200: #c7d2fe;
+      --accent-500: #6366f1;
+      --accent-600: #4f46e5;
+      --accent-700: #4338ca;
+      --accent-800: #3730a3;
+      --accent-900: #312e81;
+      --accent-grad-from: #4f46e5;
+      --accent-grad-via: #4338ca;
+      --accent-grad-to: #6d28d9;
+    }
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
       -webkit-tap-highlight-color: transparent;
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* 테마 포인트 컬러 오버라이드 */
+    .bg-indigo-600 { background-color: var(--accent-600) !important; }
+    .hover\:bg-indigo-700:hover { background-color: var(--accent-700) !important; }
+    .hover\:bg-indigo-600:hover { background-color: var(--accent-600) !important; }
+    .bg-indigo-50 { background-color: var(--accent-50) !important; }
+    .bg-indigo-50\/60, .bg-indigo-50\/70, .bg-indigo-50\/90 { background-color: var(--accent-50) !important; }
+    .bg-indigo-100 { background-color: var(--accent-100) !important; }
+    .hover\:bg-indigo-100:hover { background-color: var(--accent-100) !important; }
+    .text-indigo-600 { color: var(--accent-600) !important; }
+    .text-indigo-700 { color: var(--accent-700) !important; }
+    .text-indigo-800 { color: var(--accent-800) !important; }
+    .text-indigo-900 { color: var(--accent-900) !important; }
+    .border-indigo-100, .border-indigo-200, .border-indigo-200\/80 { border-color: var(--accent-200) !important; }
+    .border-indigo-500, .border-indigo-600 { border-color: var(--accent-600) !important; }
+    .accent-indigo-600 { accent-color: var(--accent-600) !important; }
+    .theme-hero-grad {
+      background: linear-gradient(135deg, var(--accent-grad-from), var(--accent-grad-via), var(--accent-grad-to)) !important;
+    }
+    .theme-logo-grad {
+      background: linear-gradient(135deg, var(--accent-grad-from), var(--accent-grad-to)) !important;
+    }
+
+    /* 다크 모드 스타일 */
+    html.dark body { background-color: #0b1120 !important; color: #f1f5f9 !important; }
+    html.dark header,
+    html.dark nav.fixed { background-color: rgba(15, 23, 42, 0.94) !important; border-color: #1e293b !important; }
+    html.dark .bg-white { background-color: #111827 !important; }
+    html.dark .bg-white\/90, html.dark .bg-white\/95 { background-color: rgba(17, 24, 39, 0.95) !important; }
+    html.dark .bg-slate-50, html.dark .bg-slate-50\/70, html.dark .bg-slate-50\/60 { background-color: #1e293b !important; }
+    html.dark .bg-slate-100, html.dark .bg-slate-100\/70, html.dark .bg-slate-100\/80 { background-color: #1e293b !important; }
+    html.dark .bg-slate-200, html.dark .bg-slate-200\/70, html.dark .bg-slate-200\/80 { background-color: #334155 !important; }
+    html.dark .hover\:bg-slate-50:hover, html.dark .hover\:bg-slate-100:hover, html.dark .hover\:bg-slate-200:hover { background-color: #334155 !important; }
+    html.dark .border-slate-100, html.dark .border-slate-200, html.dark .border-slate-200\/70, html.dark .border-slate-200\/80, html.dark .border-slate-300 { border-color: #334155 !important; }
+    html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: #1e293b !important; }
+    html.dark .text-slate-900 { color: #f8fafc !important; }
+    html.dark .text-slate-800 { color: #e2e8f0 !important; }
+    html.dark .text-slate-700 { color: #cbd5e1 !important; }
+    html.dark .text-slate-600 { color: #94a3b8 !important; }
+    html.dark .text-slate-500 { color: #94a3b8 !important; }
+    html.dark .text-slate-400 { color: #64748b !important; }
+    html.dark .bg-indigo-50, html.dark .bg-indigo-50\/60, html.dark .bg-indigo-50\/70, html.dark .bg-indigo-50\/90 { background-color: rgba(99, 102, 241, 0.14) !important; }
+    html.dark .bg-indigo-100 { background-color: rgba(99, 102, 241, 0.22) !important; }
+    html.dark .border-indigo-100, html.dark .border-indigo-200, html.dark .border-indigo-200\/80 { border-color: rgba(129, 140, 248, 0.32) !important; }
+    html.dark .text-indigo-700, html.dark .text-indigo-800, html.dark .text-indigo-900 { color: #c7d2fe !important; }
+    html.dark .bg-emerald-50, html.dark .bg-emerald-50\/70 { background-color: rgba(16, 185, 129, 0.14) !important; }
+    html.dark .border-emerald-100, html.dark .border-emerald-200 { border-color: rgba(52, 211, 153, 0.3) !important; }
+    html.dark .text-emerald-700, html.dark .text-emerald-800, html.dark .text-emerald-900 { color: #6ee7b7 !important; }
+    html.dark .bg-amber-50, html.dark .bg-amber-50\/60, html.dark .bg-amber-50\/70, html.dark .bg-amber-50\/80, html.dark .bg-amber-50\/35 { background-color: rgba(245, 158, 11, 0.14) !important; }
+    html.dark .border-amber-100, html.dark .border-amber-200, html.dark .border-amber-200\/70, html.dark .border-amber-200\/80 { border-color: rgba(251, 191, 36, 0.3) !important; }
+    html.dark .text-amber-700, html.dark .text-amber-800, html.dark .text-amber-900 { color: #fcd34d !important; }
+    html.dark .bg-violet-50\/70 { background-color: rgba(139, 92, 246, 0.15) !important; }
+    html.dark .border-violet-100 { border-color: rgba(167, 139, 250, 0.3) !important; }
+    html.dark .text-violet-700, html.dark .text-violet-800 { color: #ddd6fe !important; }
+    html.dark .bg-rose-50 { background-color: rgba(244, 63, 94, 0.15) !important; }
+    html.dark .border-rose-200 { border-color: rgba(251, 113, 133, 0.3) !important; }
+    html.dark .text-rose-700 { color: #fda4af !important; }
+    html.dark input, html.dark select, html.dark textarea {
+      background-color: #0f172a !important;
+      color: #f8fafc !important;
+      border-color: #334155 !important;
+    }
+    html.dark #dash-date-input { background-color: transparent !important; border-color: transparent !important; }
+    html.dark .desktop-tab.bg-white { background-color: #0f172a !important; color: #f8fafc !important; }
+    html.dark .bg-gradient-to-r.from-indigo-50\/90 { background: linear-gradient(to right, rgba(79,70,229,0.18), #111827, rgba(109,40,217,0.18)) !important; }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen pb-28 md:pb-12">
@@ -41,7 +120,7 @@
     <div class="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
       <!-- 왼쪽: 맞은자로(크게) + 우측 2줄 설명 (모바일 잘림 방지) -->
       <div class="flex items-center gap-2 sm:gap-2.5 min-w-0">
-        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-sm shrink-0">
+        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl theme-logo-grad bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-sm shrink-0">
           <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M18 2l4 4m-5.5-1.5L19 7m-2-2L6.5 15.5a2.12 2.12 0 000 3l1 1a2.12 2.12 0 003 0L21 9M9 13l2 2m-7 5l2.5-2.5"/>
           </svg>
@@ -50,7 +129,7 @@
           <h1 class="text-[17px] sm:text-xl font-black tracking-tight text-slate-900 leading-none whitespace-nowrap shrink-0">맞은자로</h1>
           <div class="border-l border-slate-200 pl-2 sm:pl-2.5 text-[10px] sm:text-[11px] text-slate-500 font-semibold leading-[1.25] whitespace-nowrap">
             <div>마운자로 체내농도</div>
-            <div>재고 · 인바디 트래커</div>
+            <div>재고 · 체성분 트래커</div>
           </div>
         </div>
       </div>
@@ -61,13 +140,18 @@
         <button data-tab="injections" onclick="switchTab('injections')" class="desktop-tab px-3 py-2 rounded-lg text-sm font-semibold transition-all">투약 기록</button>
         <button data-tab="stock" onclick="switchTab('stock')" class="desktop-tab px-3 py-2 rounded-lg text-sm font-semibold transition-all">재고 · 로드맵</button>
         <button data-tab="simulator" onclick="switchTab('simulator')" class="desktop-tab px-3 py-2 rounded-lg text-sm font-semibold transition-all">농도 시뮬레이터</button>
-        <button data-tab="body" onclick="switchTab('body')" class="desktop-tab px-3 py-2 rounded-lg text-sm font-semibold transition-all">체중 · 인바디</button>
+        <button data-tab="body" onclick="switchTab('body')" class="desktop-tab px-3 py-2 rounded-lg text-sm font-semibold transition-all">체중 · 체성분</button>
       </nav>
 
-      <!-- 현재 설정 배지 & Google 로그인 & 백업/초기화 -->
+      <!-- 현재 설정 배지 & 테마 & Google 로그인 & 백업/초기화 -->
       <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
         <button id="header-regimen-badge" onclick="switchTab('injections')" class="hidden lg:inline-flex px-2.5 sm:px-3 py-1.5 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-700 text-xs font-bold hover:bg-indigo-100 transition-colors">
           5mg · 5일 주기
+        </button>
+        <!-- 테마 & 다크모드 설정 버튼 -->
+        <button type="button" onclick="openThemeModal()" title="테마 색상 · 다크모드 설정" class="inline-flex items-center justify-center p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors gap-1">
+          <span id="theme-header-icon" class="text-sm leading-none">🎨</span>
+          <span class="hidden sm:inline">테마</span>
         </button>
         <!-- Google 로그인 / 클라우드 동기화 버튼 -->
         <button id="auth-header-btn" type="button" onclick="openAuthModal()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-[11px] sm:text-xs font-bold shadow-xs transition-colors">
@@ -103,7 +187,7 @@
     <section id="tab-dashboard" class="tab-panel space-y-5">
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <!-- 메인 농도 카드 -->
-        <div class="lg:col-span-2 rounded-2xl bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-700 text-white p-5 sm:p-6 shadow-md relative overflow-hidden">
+        <div class="lg:col-span-2 rounded-2xl theme-hero-grad bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-700 text-white p-5 sm:p-6 shadow-md relative overflow-hidden">
           <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <div id="dash-conc-title" class="text-indigo-100 text-xs font-semibold mb-1">오늘의 예상 체내 농도</div>
@@ -174,7 +258,7 @@
               ＋ 투약 기록하기
             </button>
             <button type="button" onclick="switchTab('body')" class="py-3 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-colors">
-              📊 인바디 올리기
+              📊 체성분 올리기
             </button>
           </div>
         </div>
@@ -210,21 +294,33 @@
         <div class="relative h-72 sm:h-80 w-full">
           <canvas id="timeline-chart"></canvas>
           <div id="timeline-empty" class="hidden absolute inset-0 flex items-center justify-center text-xs text-slate-400 bg-white/90 text-center px-4">
-            투약 기록이나 인바디 수치를 등록하면 통합 추이 그래프가 표시됩니다.
+            투약 기록이나 체성분 수치를 등록하면 통합 추이 그래프가 표시됩니다.
           </div>
         </div>
       </div>
 
-      <!-- 체내 농도 계산 원리 & 실전 가이드 & FAQ (첫 화면 정보량 보강) -->
+      <!-- 체내 농도 계산 원리 & 의학적 안내 & FAQ -->
       <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-base font-bold text-slate-900">💡 마운자로 체내 농도 · 투약 주기 가이드 & FAQ</h2>
-            <p class="text-xs text-slate-500 mt-0.5">반감기(약 5일) 누적 원리, 주기 단축(5일·3.5일)과 주간 환산 농도, 체성분 해석, 자주 묻는 질문을 정리했습니다.</p>
+            <h2 class="text-base font-bold text-slate-900">💡 마운자로 체내 농도 계산 원리 · 의학적 안내 & FAQ</h2>
+            <p class="text-xs text-slate-500 mt-0.5">반감기(약 5일) 기반 수학적 추정 방식, 주기 단축(5일·3.5일)과 주간 환산, 주의사항을 정리했습니다.</p>
           </div>
           <button type="button" onclick="openOnboardingModal()" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition-colors">
             📖 첫 방문 사용법 보기
           </button>
+        </div>
+
+        <!-- 의학적 고지 및 계산 한계 안내 배너 -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+          <div class="rounded-xl bg-amber-50/80 border-l-4 border-amber-400 border border-amber-200/80 p-3.5 space-y-1">
+            <div class="font-extrabold text-amber-900">⚠️ 의학적 참고 안내 (의료 조언 대체 불가)</div>
+            <p class="text-slate-700 leading-relaxed">본 계산기는 티르제파타이드의 공개된 평균 반감기(약 5일)를 바탕으로 체내 잔류량을 시각화하는 개인 기록 도구입니다. 실제 체내 농도는 개인의 대사·신장 기능·체중에 따라 달라질 수 있으며, 용량 증량이나 투여 주기 변경은 반드시 담당 의료진과 상의하세요.</p>
+          </div>
+          <div class="rounded-xl bg-indigo-50/60 border-l-4 border-indigo-500 border border-indigo-200/80 p-3.5 space-y-1">
+            <div class="font-extrabold text-indigo-900">📐 체내 잔류량 계산 공식 (지수 감쇠 모델)</div>
+            <p class="text-slate-700 leading-relaxed">각 투여량(D)은 경과 일수(t)에 따라 <code class="px-1 py-0.5 rounded bg-white/80 font-mono text-[11px]">D × (0.5)^(t / 5)</code>로 서서히 줄어들며, 모든 이전 투약의 잔여량을 합산해 추정치를 표시합니다. 피하주사 특성상 실제 혈중 최고점(Tmax)은 투약 후 약 24~48시간 사이에 도달합니다.</p>
+          </div>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
@@ -250,16 +346,16 @@
           <div class="text-xs font-extrabold text-slate-800">❓ 자주 묻는 질문 (FAQ)</div>
           <div id="dash-faq-list" class="space-y-1.5 text-xs">
             <details open class="rounded-xl border border-slate-200/80 bg-slate-50/60 px-3.5 py-2.5">
-              <summary class="font-bold text-slate-800 cursor-pointer">투약 기록과 인바디는 어디에 저장되며 PC와 핸드폰에서 같이 볼 수 있나요?</summary>
+              <summary class="font-bold text-slate-800 cursor-pointer">투약 기록과 체성분 데이터는 어디에 저장되며 PC와 핸드폰에서 같이 볼 수 있나요?</summary>
               <p class="text-slate-600 mt-1.5 leading-relaxed">비로그인 상태에서는 현재 기기 브라우저에만 저장되고, 상단 [로그인]으로 Google 계정을 연결하면 내 계정 전용 클라우드에 자동 저장되어 PC와 스마트폰에서 같은 기록을 이어볼 수 있습니다.</p>
             </details>
             <details class="rounded-xl border border-slate-200/80 bg-slate-50/60 px-3.5 py-2.5">
               <summary class="font-bold text-slate-800 cursor-pointer">보유 펜 재고와 로드맵·농도 시뮬레이터는 어떻게 쓰나요?</summary>
-              <p class="text-slate-600 mt-1.5 leading-relaxed">[재고·플랜] 탭에서 보유 펜 개수를 입력하면 소진 예정일과 단계별 분배 로드맵이 자동 계산되며, [시뮬레이터] 탭에서 플랜 A와 플랜 B(단일 주기 또는 단계별 증량)의 예상 농도 곡선을 겹쳐 비교할 수 있습니다.</p>
+              <p class="text-slate-600 mt-1.5 leading-relaxed">[재고·플랜] 탭에서 보유 펜 개수를 입력하면 소진 예정일과 단계별 분배 로드맵(매뉴얼형·밸런스형·빠른 증량·테이퍼링)이 자동 계산되며, [시뮬레이터] 탭에서 플랜 A와 플랜 B의 예상 농도 곡선을 겹쳐 비교할 수 있습니다.</p>
             </details>
             <details class="rounded-xl border border-slate-200/80 bg-slate-50/60 px-3.5 py-2.5">
-              <summary class="font-bold text-slate-800 cursor-pointer">인바디 사진이나 Fitdays 엑셀 파일(.xlsx, .csv)도 불러올 수 있나요?</summary>
-              <p class="text-slate-600 mt-1.5 leading-relaxed">[인바디] 탭에서 사진 선택 시 내장 OCR 및 AI 인식으로 체중·체지방·골격근·BMR을 자동 입력해 주며, Fitdays 등에서 내보낸 엑셀/CSV 파일도 한 번에 불러와 일별·주간·월간 그래프로 확인할 수 있습니다.</p>
+              <summary class="font-bold text-slate-800 cursor-pointer">체성분 사진이나 Fitdays 엑셀 파일(.xlsx, .csv)도 불러올 수 있나요?</summary>
+              <p class="text-slate-600 mt-1.5 leading-relaxed">[체성분] 탭에서 사진 선택 시 내장 OCR 및 AI 인식으로 체중·체지방·골격근·BMR을 자동 입력해 주며, Fitdays 등에서 내보낸 엑셀/CSV 파일도 한 번에 불러와 일별·주간·월간 그래프로 확인할 수 있습니다.</p>
             </details>
             <details class="rounded-xl border border-slate-200/80 bg-slate-50/60 px-3.5 py-2.5">
               <summary class="font-bold text-slate-800 cursor-pointer">이 계산기의 농도·로드맵 수치는 의학적 처방을 대신하나요?</summary>
@@ -296,7 +392,7 @@
         </div>
       </div>
 
-      <!-- 투약 입력 폼 + 누적 기록 -->
+      <!-- 투약 입력 폼 + 누적 기록 & 투약 예정 캘린더 -->
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <form id="injection-form" class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3.5 h-fit">
           <h3 class="text-base font-bold text-slate-900">투약 날짜 기록하기</h3>
@@ -318,12 +414,12 @@
           </div>
 
           <div>
-            <div class="flex items-center justify-between mb-1.5">
-              <label class="text-xs font-bold text-slate-600">주사 부위</label>
-              <span id="inj-site-rec" class="text-[11px] font-bold text-indigo-600">추천: 좌복부</span>
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <label class="text-xs font-bold text-slate-600">주사 부위 선택</label>
+              <span id="inj-site-prev" class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200/80">이전 투약 부위: 없음</span>
             </div>
-            <input id="inj-site" type="hidden" value="좌복부" />
-            <div id="inj-site-buttons" class="grid grid-cols-2 gap-1.5"></div>
+            <input id="inj-site" type="hidden" value="복부 왼쪽" />
+            <div id="inj-site-buttons" class="space-y-1.5"></div>
           </div>
 
           <div>
@@ -336,14 +432,55 @@
           </button>
         </form>
 
-        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-          <div class="flex items-center justify-between mb-4">
-            <h3 class="text-base font-bold text-slate-900">누적 투약 기록 (<span id="inj-count">0</span>회)</h3>
-            <button type="button" onclick="switchTab('stock')" class="text-xs font-bold text-indigo-600 hover:underline">
-              재고 · 로드맵 보기 →
-            </button>
+        <div class="lg:col-span-2 space-y-5">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-base font-bold text-slate-900">누적 투약 기록 (<span id="inj-count">0</span>회)</h3>
+              <button type="button" onclick="switchTab('stock')" class="text-xs font-bold text-indigo-600 hover:underline">
+                재고 · 로드맵 보기 →
+              </button>
+            </div>
+            <div id="inj-list" class="space-y-2.5"></div>
           </div>
-          <div id="inj-list" class="space-y-2.5"></div>
+
+          <!-- 기본 투약 주기 기반 투약 예정 캘린더 & 알림 일정 -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-base font-bold text-slate-900">📅 투약 예정 캘린더 & 알람 일정</h3>
+                <p id="inj-cal-sub" class="text-xs text-slate-500 mt-0.5">기본 투약 주기 기준으로 향후 투약 예정일을 자동 계산합니다.</p>
+              </div>
+              <button type="button" onclick="downloadNextShotIcs()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition-colors">
+                🔔 알람 캘린더 등록 (.ics)
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <!-- 월간 미니 달력 -->
+              <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3.5 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <button type="button" onclick="shiftInjCalMonth(-1)" class="px-2 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-xs font-bold text-slate-700">◀</button>
+                  <span id="inj-cal-month-title" class="text-xs font-extrabold text-slate-800">2026년 12월</span>
+                  <button type="button" onclick="shiftInjCalMonth(1)" class="px-2 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-xs font-bold text-slate-700">▶</button>
+                </div>
+                <div class="grid grid-cols-7 text-center text-[10px] font-bold text-slate-400">
+                  <span class="text-rose-500">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="text-sky-500">토</span>
+                </div>
+                <div id="inj-cal-grid" class="grid grid-cols-7 gap-1 text-center text-[11px]"></div>
+                <div class="flex items-center justify-center gap-3 pt-1 text-[10px] font-semibold text-slate-500">
+                  <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>투약 완료</span>
+                  <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-indigo-600"></span>투약 예정</span>
+                  <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full border border-amber-500 bg-amber-100"></span>오늘</span>
+                </div>
+              </div>
+
+              <!-- 다가오는 투약 예정일 리스트 -->
+              <div class="space-y-2">
+                <div class="text-xs font-bold text-slate-700">다가오는 투약 예정일 (다음 5회)</div>
+                <div id="inj-upcoming-list" class="space-y-1.5"></div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -429,13 +566,14 @@
         <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 class="text-base font-bold text-slate-900">🧭 보유 펜 기반 단계별 증량 로드맵</h3>
-              <p class="text-xs text-slate-500 mt-0.5">보유 중인 모든 용량(2.5~15mg)을 낮은 용량부터 순서대로, 큰 공백은 징검다리·테이퍼링 주기로 자동 배치합니다.</p>
+              <h3 class="text-base font-bold text-slate-900">🧭 보유 펜 기반 단계별 로드맵</h3>
+              <p class="text-xs text-slate-500 mt-0.5">매뉴얼형(7일 정석), 밸런스형, 빠른 증량, 순수 테이퍼링 스케줄을 보유 재고에 맞춰 자동 계산합니다.</p>
             </div>
             <div class="flex items-center gap-1.5 flex-wrap">
+              <button type="button" onclick="setRoadmapPreset('manual')" data-rm="manual" class="roadmap-preset-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border">매뉴얼형 (7일)</button>
               <button type="button" onclick="setRoadmapPreset('balanced')" data-rm="balanced" class="roadmap-preset-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border">밸런스형</button>
               <button type="button" onclick="setRoadmapPreset('fast')" data-rm="fast" class="roadmap-preset-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border">빠른 증량</button>
-              <button type="button" onclick="setRoadmapPreset('long')" data-rm="long" class="roadmap-preset-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border">장기 유지(테이퍼링)</button>
+              <button type="button" onclick="setRoadmapPreset('long')" data-rm="long" class="roadmap-preset-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border">테이퍼링</button>
             </div>
           </div>
 
@@ -483,7 +621,7 @@
           </div>
 
           <!-- 3) 클릭 수 결과 하이라이트 카드 -->
-          <div id="kp-result-card" class="rounded-2xl bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-700 text-white p-4 sm:p-5 shadow-sm space-y-3"></div>
+          <div id="kp-result-card" class="rounded-2xl theme-hero-grad bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-700 text-white p-4 sm:p-5 shadow-sm space-y-3"></div>
 
           <!-- 4) 30일 개봉 기한 및 위생 주의 안내 -->
           <div id="kp-warning-box" class="hidden rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-xs text-amber-900 leading-relaxed"></div>
@@ -598,9 +736,10 @@
             <div class="flex items-center justify-between gap-2 flex-wrap">
               <span class="text-xs font-bold text-slate-600">로드맵 스타일 선택</span>
               <div class="flex items-center gap-1 flex-wrap">
-                <button type="button" onclick="setRoadmapPreset('balanced')" data-rm="balanced" class="roadmap-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border">밸런스형</button>
-                <button type="button" onclick="setRoadmapPreset('fast')" data-rm="fast" class="roadmap-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border">빠른 증량</button>
-                <button type="button" onclick="setRoadmapPreset('long')" data-rm="long" class="roadmap-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border">장기 유지(테이퍼링)</button>
+                <button type="button" onclick="setRoadmapPreset('manual')" data-rm="manual" class="roadmap-preset-btn px-2 py-1 rounded-lg text-[11px] font-bold border">매뉴얼형</button>
+                <button type="button" onclick="setRoadmapPreset('balanced')" data-rm="balanced" class="roadmap-preset-btn px-2 py-1 rounded-lg text-[11px] font-bold border">밸런스형</button>
+                <button type="button" onclick="setRoadmapPreset('fast')" data-rm="fast" class="roadmap-preset-btn px-2 py-1 rounded-lg text-[11px] font-bold border">빠른 증량</button>
+                <button type="button" onclick="setRoadmapPreset('long')" data-rm="long" class="roadmap-preset-btn px-2 py-1 rounded-lg text-[11px] font-bold border">테이퍼링</button>
               </div>
             </div>
             <div id="sim-roadmap-summary" class="space-y-2.5"></div>
@@ -698,7 +837,7 @@
     </section>
 
     <!-- ======================================================================
-         TAB 5: 체중 · 인바디 (프로필/목표 + 그래프 최상단 + 인바디 사진/엑셀 통합)
+         TAB 5: 체중 · 체성분 (프로필/목표 + 그래프 최상단 + 체성분 사진/엑셀 통합)
          ====================================================================== -->
     <section id="tab-body" class="tab-panel hidden space-y-5">
       <!-- 내 신체 프로필 & 목표 체중 달성 카드 -->
@@ -769,11 +908,11 @@
         </div>
       </div>
 
-      <!-- 체중 · 인바디 변화 그래프 카드 (최상단 배치) -->
+      <!-- 체중 · 체성분 변화 그래프 카드 (최상단 배치) -->
       <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3.5">
         <div class="flex items-start justify-between gap-2">
           <div>
-            <h2 class="text-base font-bold text-slate-900">체중 · 인바디 변화 그래프</h2>
+            <h2 class="text-base font-bold text-slate-900">체중 · 체성분 변화 그래프</h2>
             <p class="text-xs text-slate-500 mt-0.5">
               표시 데이터: <strong id="body-chart-count" class="text-slate-700">0일</strong> · 현재 수치에 맞춰 좌측 기준값이 자동 조절됩니다.
             </p>
@@ -880,7 +1019,7 @@
           <div id="body-chart-wrap" class="relative h-72 sm:h-80 w-full select-none" style="touch-action: pan-y;">
             <canvas id="body-chart"></canvas>
             <div id="body-chart-empty" class="hidden absolute inset-0 flex items-center justify-center text-xs text-slate-400 bg-white/90 text-center px-4">
-              체중·인바디를 직접 입력하거나 엑셀 파일을 올리면 그래프가 표시됩니다.
+              체중·체성분 수치를 직접 입력하거나 엑셀 파일을 올리면 그래프가 표시됩니다.
             </div>
           </div>
         </div>
@@ -906,16 +1045,16 @@
         </div>
       </div>
 
-      <!-- 인바디 입력 폼 + 기록 리스트 -->
+      <!-- 체성분 입력 폼 + 기록 리스트 -->
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <form id="body-form" class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3.5 h-fit">
-          <h3 class="text-base font-bold text-slate-900">인바디 사진 & 수치 기록</h3>
+          <h3 class="text-base font-bold text-slate-900">체성분 사진 & 수치 기록</h3>
 
           <!-- 사진 첨부 & 무료 내장 OCR / AI 자동 인식 -->
           <div class="space-y-2">
             <div class="flex items-center justify-between">
-              <label class="block text-xs font-bold text-slate-600">인바디 / 체중계 사진</label>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">🔍 무료 내장 OCR (Fitdays·InBody 대응)</span>
+              <label class="block text-xs font-bold text-slate-600">체성분표 / 체중계 사진</label>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">🔍 무료 내장 OCR (Fitdays·체성분표 대응)</span>
             </div>
             <input id="photo-file-input" type="file" accept="image/*" onchange="handlePhotoSelect(event)" class="hidden" />
             <div id="photo-preview-box" class="hidden space-y-2">
@@ -933,7 +1072,7 @@
               </div>
             </div>
             <button id="photo-upload-btn" type="button" onclick="document.getElementById('photo-file-input').click()" class="w-full py-5 px-4 rounded-xl border-2 border-dashed border-slate-300 hover:border-emerald-500 hover:bg-emerald-50/40 flex flex-col items-center justify-center gap-1 text-slate-500 transition-colors">
-              <span class="text-xs font-bold text-slate-700">여기를 눌러 인바디 사진 선택</span>
+              <span class="text-xs font-bold text-slate-700">여기를 눌러 체성분 사진 선택</span>
               <span class="text-[11px] text-emerald-700 font-semibold">APK에서도 키 없이 내장 OCR로 수치 자동 입력</span>
             </button>
 
@@ -959,13 +1098,19 @@
                 <p class="text-slate-600 leading-relaxed font-semibold">
                   무료 Gemini API 키 연결 순서 (약 1분 소요):
                 </p>
-                <ol class="list-decimal list-inside text-[10px] text-slate-500 space-y-1 leading-relaxed">
-                  <li>Google AI Studio (<strong class="text-slate-700">aistudio.google.com</strong>)에 Google 계정으로 접속합니다.</li>
-                  <li>왼쪽 메뉴에서 <strong class="text-slate-700">Get API key</strong> → <strong class="text-slate-700">Create API key</strong>를 눌러 키를 발급받습니다.</li>
-                  <li>발급된 <code class="px-1 py-0.5 rounded bg-slate-200 text-slate-700">AIza...</code> 또는 <code class="px-1 py-0.5 rounded bg-slate-200 text-slate-700">AQ...</code> 키를 아래 입력칸에 붙여넣고 <strong class="text-slate-700">저장</strong>을 누릅니다.</li>
+                <ol class="list-decimal list-inside text-[10px] text-slate-500 space-y-1.5 leading-relaxed">
+                  <li>
+                    Google AI Studio (<strong class="text-slate-700">aistudio.google.com</strong>)에 접속합니다.
+                    <a href="https://aistudio.google.com" target="_blank" rel="noopener noreferrer" class="ml-1 inline-flex items-center px-1.5 py-0.5 rounded bg-indigo-100 hover:bg-indigo-200 text-indigo-700 font-bold no-underline">
+                      새창으로 열기 ↗
+                    </a>
+                  </li>
+                  <li>화면의 <strong class="text-slate-700">Get started</strong> 버튼을 누르고 본인 Google 계정으로 로그인합니다.</li>
+                  <li>로그인 후 <strong class="text-slate-700">좌측 하단 대시보드(Dashboard)</strong>로 이동한 뒤, <strong class="text-slate-700">우측 상단 API 키 만들기(Create API key)</strong>에서 새 키를 생성합니다.</li>
+                  <li>발급된 <code class="px-1 py-0.5 rounded bg-slate-200 text-slate-700">AIza...</code> 또는 <code class="px-1 py-0.5 rounded bg-slate-200 text-slate-700">AQ...</code> 로 시작하는 키를 복사해 아래 입력칸에 붙여넣고 <strong class="text-slate-700">저장</strong>을 누릅니다.</li>
                 </ol>
                 <div class="flex items-center gap-1.5 pt-0.5">
-                  <input id="custom-api-key-input" type="password" placeholder="AIza... 또는 AQ... (여기에 붙여넣기)" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500" />
+                  <input id="custom-api-key-input" type="password" placeholder="AIza... 또는 AQ... 키를 여기에 붙여넣기" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500" />
                   <button type="button" onclick="saveCustomApiKey()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-white text-[11px] font-bold">저장</button>
                 </div>
               </div>
@@ -1008,13 +1153,13 @@
           </div>
 
           <button type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm transition-colors">
-            체중 · 인바디 저장
+            체중 · 체성분 저장
           </button>
         </form>
 
         <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
           <div class="flex items-center justify-between mb-4">
-            <h3 class="text-base font-bold text-slate-900">인바디 기록 & 사진 앨범 (<span id="body-count">0</span>건)</h3>
+            <h3 class="text-base font-bold text-slate-900">체성분 기록 & 사진 앨범 (<span id="body-count">0</span>건)</h3>
             <span class="text-xs text-slate-500">사진 클릭 시 크게 보기</span>
           </div>
           <div id="body-list" class="space-y-2.5"></div>
@@ -1067,16 +1212,52 @@
     </button>
     <button type="button" data-tab="body" onclick="switchTab('body')" class="mobile-tab flex flex-col items-center justify-center min-h-[58px] py-2 px-1 gap-1 rounded-2xl text-[11px] font-bold leading-tight transition-all active:scale-95">
       <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 4h12a2 2 0 012 2v12a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2zm6 4a4 4 0 00-4 4h8a4 4 0 00-4-4zm0 4l2-2"/></svg>
-      <span class="whitespace-nowrap">인바디</span>
+      <span class="whitespace-nowrap">체성분</span>
     </button>
   </nav>
+
+  <!-- 테마 색상 & 라이트/다크모드 설정 모달 -->
+  <div id="theme-modal" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeThemeModal()">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h4 class="font-bold text-slate-900 text-base">🎨 테마 & 화면 모드 설정</h4>
+          <p class="text-xs text-slate-500 mt-0.5">원하는 포인트 색상과 라이트·다크 모드를 선택하세요.</p>
+        </div>
+        <button type="button" onclick="closeThemeModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 font-bold">✕</button>
+      </div>
+
+      <div class="space-y-3.5 text-xs">
+        <div>
+          <label class="block font-bold text-slate-600 mb-2">화면 모드</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" data-theme-mode="light" onclick="setThemeMode('light')" class="theme-mode-btn py-2.5 px-3 rounded-xl font-bold border transition-all flex items-center justify-center gap-1.5">
+              ☀️ 라이트 모드
+            </button>
+            <button type="button" data-theme-mode="dark" onclick="setThemeMode('dark')" class="theme-mode-btn py-2.5 px-3 rounded-xl font-bold border transition-all flex items-center justify-center gap-1.5">
+              🌙 다크 모드
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-600 mb-2">포인트 테마 색상</label>
+          <div id="theme-color-grid" class="grid grid-cols-5 gap-2"></div>
+        </div>
+      </div>
+
+      <div class="pt-2 border-t border-slate-100 flex justify-end">
+        <button type="button" onclick="closeThemeModal()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">완료</button>
+      </div>
+    </div>
+  </div>
 
   <!-- 그래프 전체화면 모달 -->
   <div id="chart-fullscreen-modal" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-2 sm:p-5">
     <div class="bg-white rounded-2xl w-full h-[90vh] flex flex-col overflow-hidden shadow-2xl">
       <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-slate-200 bg-slate-50">
         <div>
-          <h4 class="font-bold text-slate-900 text-sm">체중 · 인바디 확대 그래프</h4>
+          <h4 class="font-bold text-slate-900 text-sm">체중 · 체성분 확대 그래프</h4>
           <p id="fs-chart-sub" class="text-[11px] text-slate-500">두 손가락으로 확대·축소하고 드래그해 이동하세요.</p>
         </div>
         <div class="flex items-center gap-1.5">
@@ -1105,7 +1286,7 @@
         <button onclick="closeLightbox()" class="px-2.5 py-1 rounded-lg text-slate-500 hover:bg-slate-100 font-bold">✕</button>
       </div>
       <div class="bg-slate-950 flex items-center justify-center max-h-[70vh] overflow-auto">
-        <img id="lightbox-img" src="" alt="인바디 상세" class="max-w-full max-h-[70vh] object-contain" />
+        <img id="lightbox-img" src="" alt="체성분 상세" class="max-w-full max-h-[70vh] object-contain" />
       </div>
       <div id="lightbox-memo" class="hidden px-5 py-3 bg-slate-50 text-xs text-slate-600 border-t border-slate-100"></div>
     </div>
@@ -1202,7 +1383,7 @@
       <div class="flex items-center justify-between">
         <div>
           <h4 class="font-bold text-slate-900 text-base">전체 데이터 백업 · 복원</h4>
-          <p class="text-xs text-slate-500 mt-0.5">투약 기록·재고·인바디·사진·설정을 파일 1개로 안전하게 보관합니다.</p>
+          <p class="text-xs text-slate-500 mt-0.5">투약 기록·재고·체성분·사진·설정을 파일 1개로 안전하게 보관합니다.</p>
         </div>
         <button onclick="closeBackupModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 font-bold">✕</button>
       </div>
@@ -1236,7 +1417,7 @@
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <div>
           <h4 class="font-bold text-slate-900 text-base">✉️ 문의 · 개선의견 보내기</h4>
-          <p class="text-xs text-slate-500 mt-0.5">버그 제보, 추가 기능 아이디어, 궁금한 점을 편하게 남겨주세요.</p>
+          <p class="text-xs text-slate-500 mt-0.5">작성하신 의견은 <strong class="text-indigo-600">myongkkoyariong@gmail.com</strong>으로 전송됩니다.</p>
         </div>
         <button type="button" onclick="closeFeedbackModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 font-bold">✕</button>
       </div>
@@ -1262,9 +1443,14 @@
           <textarea id="fb-message-input" rows="4" required placeholder="원하시는 기능이나 불편했던 점을 자세히 적어주세요." class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
         </div>
 
-        <div class="flex items-center justify-end gap-2 pt-1">
-          <button type="button" onclick="closeFeedbackModal()" class="px-4 py-2.5 rounded-xl font-bold text-slate-600 hover:bg-slate-100">닫기</button>
-          <button type="submit" class="px-4 py-2.5 rounded-xl font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm">의견 전송하기</button>
+        <div class="flex items-center justify-between gap-2 pt-1 flex-wrap">
+          <a id="fb-mailto-link" href="mailto:myongkkoyariong@gmail.com?subject=[맞은자로]%20문의%20및%20개선의견" class="text-[11px] font-bold text-slate-500 hover:text-indigo-600 underline">
+            메일 앱으로 직접 보내기 ↗
+          </a>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="closeFeedbackModal()" class="px-4 py-2.5 rounded-xl font-bold text-slate-600 hover:bg-slate-100">닫기</button>
+            <button id="fb-submit-btn" type="submit" class="px-4 py-2.5 rounded-xl font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm disabled:opacity-60">메일로 전송하기</button>
+          </div>
         </div>
       </form>
 
@@ -1339,7 +1525,7 @@
       </div>
 
       <p class="text-[10px] text-slate-400 leading-relaxed">
-        * 다른 기기(PC·스마트폰)에서도 같은 Google 계정으로 로그인하면 투약 기록·재고·프로필·인바디 수치가 자동 동기화됩니다. (대용량 인바디 원본 사진은 기기에 보관되며 수치만 가볍게 동기화됩니다.)
+        * 다른 기기(PC·스마트폰)에서도 같은 Google 계정으로 로그인하면 투약 기록·재고·프로필·체성분 수치가 자동 동기화됩니다. (대용량 체성분 원본 사진은 기기에 보관되며 수치만 가볍게 동기화됩니다.)
       </p>
     </div>
   </div>
@@ -1379,8 +1565,8 @@
           <p><strong>[재고·플랜]</strong>에 보유 펜 개수를 넣으면 소진일과 단계별 로드맵이 나오고, <strong>[시뮬레이터]</strong>에서 주기·증량 곡선을 비교할 수 있습니다.</p>
         </div>
         <div class="rounded-xl bg-amber-50/70 border border-amber-100 p-3">
-          <div class="font-extrabold text-amber-900 mb-0.5">3. 인바디 사진·엑셀 & 클라우드 동기화</div>
-          <p><strong>[인바디]</strong>에서 사진이나 엑셀(.xlsx/.csv)을 올리고, 상단 <strong>[로그인]</strong>으로 Google 계정을 연결하면 기기 간 자동 동기화됩니다.</p>
+          <div class="font-extrabold text-amber-900 mb-0.5">3. 체성분 사진·엑셀 & 클라우드 동기화</div>
+          <p><strong>[체성분]</strong>에서 사진이나 엑셀(.xlsx/.csv)을 올리고, 상단 <strong>[로그인]</strong>으로 Google 계정을 연결하면 기기 간 자동 동기화됩니다.</p>
         </div>
       </div>
 
@@ -1421,7 +1607,72 @@
     const HALF_LIFE_DAYS = 5.0;
     const DOSES = [2.5, 5, 7.5, 10, 12.5, 15];
     const INTERVAL_OPTIONS = [1, 2, 3, 3.5, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
-    const INJECTION_SITES = ['좌복부', '우복부', '좌허벅지', '우허벅지'];
+    const INJECTION_SITE_GROUPS = [
+      { group: '복부 (배)', items: ['복부 왼쪽', '복부 오른쪽'] },
+      { group: '허벅지', items: ['허벅지 왼쪽', '허벅지 오른쪽'] },
+      { group: '팔뚝 (상완)', items: ['팔뚝 왼쪽', '팔뚝 오른쪽'] }
+    ];
+    const INJECTION_SITES = INJECTION_SITE_GROUPS.flatMap(g => g.items);
+    const SITE_LEGACY_MAP = {
+      '좌복부': '복부 왼쪽',
+      '우복부': '복부 오른쪽',
+      '좌허벅지': '허벅지 왼쪽',
+      '우허벅지': '허벅지 오른쪽'
+    };
+    const FEEDBACK_EMAIL = 'myongkkoyariong@gmail.com';
+    const THEME_STORAGE_KEY = 'mj_theme_pref_v1';
+    const THEME_PRESETS = {
+      indigo: {
+        label: '인디고',
+        swatch: '#4f46e5',
+        vars: {
+          '--accent-50': '#eef2ff', '--accent-100': '#e0e7ff', '--accent-200': '#c7d2fe',
+          '--accent-500': '#6366f1', '--accent-600': '#4f46e5', '--accent-700': '#4338ca',
+          '--accent-800': '#3730a3', '--accent-900': '#312e81',
+          '--accent-grad-from': '#4f46e5', '--accent-grad-via': '#4338ca', '--accent-grad-to': '#6d28d9'
+        }
+      },
+      emerald: {
+        label: '에메랄드',
+        swatch: '#059669',
+        vars: {
+          '--accent-50': '#ecfdf5', '--accent-100': '#d1fae5', '--accent-200': '#a7f3d0',
+          '--accent-500': '#10b981', '--accent-600': '#059669', '--accent-700': '#047857',
+          '--accent-800': '#065f46', '--accent-900': '#064e3b',
+          '--accent-grad-from': '#059669', '--accent-grad-via': '#047857', '--accent-grad-to': '#0f766e'
+        }
+      },
+      ocean: {
+        label: '오션',
+        swatch: '#0284c7',
+        vars: {
+          '--accent-50': '#f0f9ff', '--accent-100': '#e0f2fe', '--accent-200': '#bae6fd',
+          '--accent-500': '#0ea5e9', '--accent-600': '#0284c7', '--accent-700': '#0369a1',
+          '--accent-800': '#075985', '--accent-900': '#0c4a6e',
+          '--accent-grad-from': '#0284c7', '--accent-grad-via': '#0369a1', '--accent-grad-to': '#1d4ed8'
+        }
+      },
+      rose: {
+        label: '로즈',
+        swatch: '#e11d48',
+        vars: {
+          '--accent-50': '#fff1f2', '--accent-100': '#ffe4e6', '--accent-200': '#fecdd3',
+          '--accent-500': '#f43f5e', '--accent-600': '#e11d48', '--accent-700': '#be123c',
+          '--accent-800': '#9f1239', '--accent-900': '#881337',
+          '--accent-grad-from': '#e11d48', '--accent-grad-via': '#be123c', '--accent-grad-to': '#9333ea'
+        }
+      },
+      amber: {
+        label: '앰버',
+        swatch: '#d97706',
+        vars: {
+          '--accent-50': '#fffbeb', '--accent-100': '#fef3c7', '--accent-200': '#fde68a',
+          '--accent-500': '#f59e0b', '--accent-600': '#d97706', '--accent-700': '#b45309',
+          '--accent-800': '#92400e', '--accent-900': '#78350f',
+          '--accent-grad-from': '#d97706', '--accent-grad-via': '#b45309', '--accent-grad-to': '#ea580c'
+        }
+      }
+    };
     const BODY_TAGS = [
       { id: 'alcohol', label: '🍺 음주' },
       { id: 'cheat', label: '🍕 치팅' },
@@ -1562,7 +1813,7 @@
       } else {
         titleEl.textContent = '개인정보처리방침';
         bodyEl.innerHTML = `
-          <p><strong>1. 수집 및 저장 항목:</strong> 비로그인 상태에서는 모든 투약·인바디·재고 데이터가 사용자의 기기(브라우저 저장소)에만 저장됩니다. Google 로그인을 선택한 경우, 기기 간 동기화를 위해 Google 계정 식별자(UID), 이메일, 표시 이름과 사용자가 직접 입력한 트래킹 수치가 사용자 전용 클라우드 저장소에 분리 보관됩니다.</p>
+          <p><strong>1. 수집 및 저장 항목:</strong> 비로그인 상태에서는 모든 투약·체성분·재고 데이터가 사용자의 기기(브라우저 저장소)에만 저장됩니다. Google 로그인을 선택한 경우, 기기 간 동기화를 위해 Google 계정 식별자(UID), 이메일, 표시 이름과 사용자가 직접 입력한 트래킹 수치가 사용자 전용 클라우드 저장소에 분리 보관됩니다.</p>
           <p><strong>2. 제3자 제공 금지:</strong> 사용자의 건강·체중·투약 기록은 본인 계정 외 제3자에게 판매하거나 공유하지 않습니다.</p>
           <p><strong>3. 맞춤형 광고 및 쿠키:</strong> 본 웹사이트는 Google AdSense 또는 카카오 애드핏 등 제3자 광고 서비스를 포함할 수 있으며, 광고 사업자는 관련성 높은 광고 제공을 위해 브라우저 쿠키를 사용할 수 있습니다. 사용자는 브라우저 설정에서 쿠키를 거부할 수 있습니다.</p>
           <p><strong>4. 데이터 삭제:</strong> 사용자는 언제든지 앱 내 [전체 기록 초기화] 또는 로그아웃을 통해 저장된 데이터를 삭제·해제할 수 있습니다.</p>
@@ -1572,6 +1823,82 @@
     }
     function closePolicyModal() {
       document.getElementById('policy-modal').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 테마 색상 & 라이트/다크 모드
+    // =========================================================================
+    function getThemeAccentHex() {
+      const preset = THEME_PRESETS[state.theme?.color] || THEME_PRESETS.indigo;
+      return preset.swatch;
+    }
+    function isDarkMode() {
+      return state.theme?.mode === 'dark';
+    }
+    function applyTheme(redrawCharts = false) {
+      const mode = state.theme?.mode === 'dark' ? 'dark' : 'light';
+      const colorKey = THEME_PRESETS[state.theme?.color] ? state.theme.color : 'indigo';
+      const preset = THEME_PRESETS[colorKey];
+
+      document.documentElement.classList.toggle('dark', mode === 'dark');
+      Object.entries(preset.vars).forEach(([k, v]) => {
+        document.documentElement.style.setProperty(k, v);
+      });
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) metaTheme.setAttribute('content', mode === 'dark' ? '#0b1120' : preset.swatch);
+
+      const iconEl = document.getElementById('theme-header-icon');
+      if (iconEl) iconEl.textContent = mode === 'dark' ? '🌙' : '☀️';
+
+      if (typeof Chart !== 'undefined') {
+        Chart.defaults.color = mode === 'dark' ? '#cbd5e1' : '#64748b';
+        Chart.defaults.borderColor = mode === 'dark' ? 'rgba(148, 163, 184, 0.16)' : 'rgba(148, 163, 184, 0.22)';
+      }
+
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify({ mode, color: colorKey }));
+      } catch (_) {}
+
+      renderThemeModalUI();
+      if (redrawCharts) renderCurrentTab();
+    }
+    function renderThemeModalUI() {
+      document.querySelectorAll('.theme-mode-btn').forEach(btn => {
+        const active = btn.dataset.themeMode === (state.theme?.mode || 'light');
+        btn.className = `theme-mode-btn py-2.5 px-3 rounded-xl font-bold border transition-all flex items-center justify-center gap-1.5 ${
+          active ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+        }`;
+      });
+      const grid = document.getElementById('theme-color-grid');
+      if (grid) {
+        const cur = state.theme?.color || 'indigo';
+        grid.innerHTML = Object.entries(THEME_PRESETS).map(([key, p]) => {
+          const active = cur === key;
+          return `
+            <button type="button" onclick="setThemeColor('${key}')" class="flex flex-col items-center gap-1 p-2 rounded-xl border transition-all ${
+              active ? 'border-indigo-600 bg-indigo-50 ring-1 ring-indigo-500' : 'border-slate-200 bg-slate-50 hover:bg-slate-100'
+            }">
+              <span class="w-6 h-6 rounded-full shadow-xs border border-white/60" style="background-color:${p.swatch}"></span>
+              <span class="text-[10px] font-bold text-slate-700">${p.label}</span>
+            </button>`;
+        }).join('');
+      }
+    }
+    function openThemeModal() {
+      renderThemeModalUI();
+      document.getElementById('theme-modal').classList.remove('hidden');
+    }
+    function closeThemeModal() {
+      document.getElementById('theme-modal').classList.add('hidden');
+    }
+    function setThemeMode(mode) {
+      state.theme.mode = mode === 'dark' ? 'dark' : 'light';
+      applyTheme(true);
+    }
+    function setThemeColor(colorKey) {
+      if (!THEME_PRESETS[colorKey]) return;
+      state.theme.color = colorKey;
+      applyTheme(true);
     }
 
     const ONBOARDING_DISMISSED_KEY = 'mj_onboarding_seen_v1';
@@ -1645,6 +1972,12 @@
         showToast('문의 또는 개선의견 내용을 입력해 주세요.', 'error');
         return;
       }
+      const submitBtn = document.getElementById('fb-submit-btn');
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = '전송 중...';
+      }
+
       const entry = {
         id: `fb-${Date.now()}`,
         type,
@@ -1654,12 +1987,45 @@
       };
       state.feedbackHistory = [entry, ...(state.feedbackHistory || [])].slice(0, 20);
       saveAll();
+
+      let mailSent = false;
+      try {
+        const res = await fetch(`https://formsubmit.co/ajax/${FEEDBACK_EMAIL}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify({
+            _subject: `[맞은자로] ${type}`,
+            _template: 'table',
+            _captcha: 'false',
+            유형: type,
+            회신이메일: email || '미입력',
+            내용: message,
+            작성일시: entry.date
+          })
+        });
+        if (res.ok) mailSent = true;
+      } catch (_) {}
+
       if (window.CloudSync && typeof window.CloudSync.submitFeedbackToCloud === 'function') {
         try { await window.CloudSync.submitFeedbackToCloud(entry); } catch (_) {}
       }
+
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = '메일로 전송하기';
+      }
       document.getElementById('fb-message-input').value = '';
       renderFeedbackHistory();
-      showToast('소중한 의견이 접수되었습니다! 감사합니다.');
+
+      if (mailSent) {
+        showToast(`${FEEDBACK_EMAIL}로 의견이 전송되었습니다! 감사합니다.`);
+      } else {
+        const subject = encodeURIComponent(`[맞은자로] ${type}`);
+        const body = encodeURIComponent(`유형: ${type}\n회신 이메일: ${email || '미입력'}\n\n${message}`);
+        const mailtoLink = document.getElementById('fb-mailto-link');
+        if (mailtoLink) mailtoLink.href = `mailto:${FEEDBACK_EMAIL}?subject=${subject}&body=${body}`;
+        showToast('네트워크 제한으로 자동 전송에 실패해 기기에 저장했습니다. [메일 앱으로 직접 보내기]를 눌러주세요.', 'error');
+      }
     }
 
     function openAuthModal() {
@@ -1785,9 +2151,17 @@
     }
 
     const initialRegimen = loadStorage(STORAGE_KEYS.REGIMEN, { dose: 5, interval: 5 });
+    const initialTheme = loadStorage(THEME_STORAGE_KEY, { mode: 'light', color: 'indigo' });
+    const nowDateObj = new Date();
     const state = {
       activeTab: 'dashboard',
       stockSubTab: 'prefilled',
+      theme: {
+        mode: initialTheme?.mode === 'dark' ? 'dark' : 'light',
+        color: THEME_PRESETS[initialTheme?.color] ? initialTheme.color : 'indigo'
+      },
+      injCalYear: nowDateObj.getFullYear(),
+      injCalMonth: nowDateObj.getMonth(),
       regimen: initialRegimen,
       injections: loadStorage(STORAGE_KEYS.INJECTIONS, []),
       bodyLogs: loadStorage(STORAGE_KEYS.BODY_LOGS, []),
@@ -1951,7 +2325,7 @@
     function openResetConfirm() {
       openConfirm(
         '전체 기록 초기화',
-        '저장된 모든 투약 기록과 체중·인바디 기록을 삭제하고 깨끗한 첫 상태로 초기화할까요?',
+        '저장된 모든 투약 기록과 체중·체성분 기록을 삭제하고 깨끗한 첫 상태로 초기화할까요?',
         () => {
           state.regimen = { dose: 5, interval: 5 };
           state.injections = [];
@@ -1983,7 +2357,7 @@
         <div>• 신체 프로필: <strong>${profTxt}</strong></div>
         <div>• 보유 펜 재고: <strong>총 ${penStats.totalCount}개 (${penStats.totalMg}mg)</strong>${penStats.detailText ? ` · ${penStats.detailText}` : ''}</div>
         <div>• 투약 기록: <strong>${state.injections.length}건</strong></div>
-        <div>• 체중 · 인바디 기록: <strong>${state.bodyLogs.length}건</strong> (첨부 사진 ${photoCnt}장 포함)</div>
+        <div>• 체중 · 체성분 기록: <strong>${state.bodyLogs.length}건</strong> (첨부 사진 ${photoCnt}장 포함)</div>
         <div>• 식욕 억제 점수 기록: <strong>${appetiteCnt}일</strong></div>
       `;
       document.getElementById('backup-modal').classList.remove('hidden');
@@ -2031,7 +2405,7 @@
         }
         openConfirm(
           '백업 데이터 복원',
-          `투약 ${(d.injections || []).length}건, 인바디 ${(d.bodyLogs || []).length}건으로 현재 데이터를 복원할까요?`,
+          `투약 ${(d.injections || []).length}건, 체성분 ${(d.bodyLogs || []).length}건으로 현재 데이터를 복원할까요?`,
           () => {
             if (d.regimen) state.regimen = d.regimen;
             if (d.penStock) state.penStock = normalizePenStock(d.penStock, (d.regimen || state.regimen).dose);
@@ -2115,9 +2489,22 @@
         time: `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`
       };
     }
+    function normalizeSiteLabel(site) {
+      if (!site) return '';
+      return SITE_LEGACY_MAP[site] || site;
+    }
+    function getLastInjectionSiteInfo(sortedInj) {
+      if (sortedInj.length === 0) return null;
+      const last = sortedInj[sortedInj.length - 1];
+      if (!last.site) return null;
+      return {
+        site: normalizeSiteLabel(last.site),
+        date: last.date
+      };
+    }
     function getRecommendedSite(sortedInj) {
       if (sortedInj.length === 0) return INJECTION_SITES[0];
-      const lastSite = sortedInj[sortedInj.length - 1].site;
+      const lastSite = normalizeSiteLabel(sortedInj[sortedInj.length - 1].site);
       const idx = INJECTION_SITES.indexOf(lastSite);
       return idx >= 0 ? INJECTION_SITES[(idx + 1) % INJECTION_SITES.length] : INJECTION_SITES[0];
     }
@@ -2552,14 +2939,14 @@
             const b = bodyMap.get(d);
             weightArr.push(b ? b.weight : null);
           }
-
+          const accentHex = getThemeAccentHex();
           const datasets = [
             {
               label: '실제 체내 농도 (mg)',
               data: actualArr,
               yAxisID: 'yConc',
-              borderColor: '#4f46e5',
-              backgroundColor: 'rgba(79,70,229,0.16)',
+              borderColor: accentHex,
+              backgroundColor: `${accentHex}28`,
               fill: true,
               borderWidth: 2.5,
               tension: 0.25,
@@ -2578,7 +2965,7 @@
           ];
           const scales = {
             x: { ticks: { font: { size: 10 }, maxTicksLimit: 10 }, grid: { display: false } },
-            yConc: { position: 'left', beginAtZero: true, ticks: { font: { size: 10 }, color: '#4f46e5', callback: v => `${v}mg` } }
+            yConc: { position: 'left', beginAtZero: true, ticks: { font: { size: 10 }, color: accentHex, callback: v => `${v}mg` } }
           };
           if (weightArr.some(v => v != null)) {
             const wb = computeNiceBounds(weightArr, [], 'kg');
@@ -2636,14 +3023,136 @@
     }
     function selectInjSite(site) {
       document.getElementById('inj-site').value = site;
-      renderInjSiteButtons();
+      renderInjSiteButtons(getLastInjectionSiteInfo(getSortedInjections()));
     }
-    function renderInjSiteButtons() {
-      const cur = document.getElementById('inj-site').value || INJECTION_SITES[0];
-      document.getElementById('inj-site-buttons').innerHTML = INJECTION_SITES.map(site => `
-        <button type="button" onclick="selectInjSite('${site}')" class="py-2 rounded-lg text-xs font-bold border transition-colors ${
-          cur === site ? 'bg-indigo-50 border-indigo-500 text-indigo-700' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
-        }">${site}</button>`).join('');
+    function renderInjSiteButtons(lastSiteInfo = null) {
+      const cur = normalizeSiteLabel(document.getElementById('inj-site').value) || INJECTION_SITES[0];
+      const prevSite = lastSiteInfo?.site || '';
+      document.getElementById('inj-site-buttons').innerHTML = INJECTION_SITE_GROUPS.map(grp => `
+        <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-2 space-y-1.5">
+          <div class="text-[10px] font-extrabold text-slate-400 px-0.5">${grp.group}</div>
+          <div class="grid grid-cols-2 gap-1.5">
+            ${grp.items.map(site => {
+              const isSelected = cur === site;
+              const isPrev = prevSite === site;
+              const shortLabel = site.replace(/^[^\s]+\s+/, '');
+              return `
+                <button type="button" onclick="selectInjSite('${site}')" class="py-2 px-2 rounded-lg text-xs font-bold border transition-all flex items-center justify-center gap-1 ${
+                  isSelected
+                    ? 'bg-indigo-600 border-indigo-600 text-white shadow-xs'
+                    : isPrev
+                    ? 'bg-amber-50 border-amber-300 text-amber-800 hover:bg-amber-100'
+                    : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
+                }">
+                  <span>${shortLabel}</span>
+                  ${isPrev ? `<span class="text-[9px] px-1 py-0.5 rounded ${isSelected ? 'bg-white/20 text-white' : 'bg-amber-200/80 text-amber-900'}">직전</span>` : ''}
+                </button>`;
+            }).join('')}
+          </div>
+        </div>`).join('');
+    }
+    function shiftInjCalMonth(delta) {
+      let y = state.injCalYear;
+      let m = state.injCalMonth + delta;
+      if (m < 0) { m = 11; y--; }
+      if (m > 11) { m = 0; y++; }
+      state.injCalYear = y;
+      state.injCalMonth = m;
+      renderInjectionCalendar(getSortedInjections());
+    }
+    function renderInjectionCalendar(sortedInj) {
+      const today = getTodayStr();
+      const dose = Number(state.regimen.dose || 5);
+      const interval = Number(state.regimen.interval || 5);
+
+      const subEl = document.getElementById('inj-cal-sub');
+      if (subEl) {
+        subEl.textContent = sortedInj.length > 0
+          ? `마지막 투약(${formatShortDate(sortedInj[sortedInj.length - 1].date)}) + ${dose}mg / ${interval}일 주기 기준`
+          : `오늘 기준 ${dose}mg / ${interval}일 주기로 예상 일정을 보여줍니다.`;
+      }
+
+      // 향후 예정일 계산 (충분히 3개월치 계산)
+      const baseTs = sortedInj.length > 0
+        ? getInjTimestamp(sortedInj[sortedInj.length - 1])
+        : new Date(`${today}T18:00:00`).getTime();
+      const upcomingAll = [];
+      const projDateSet = new Set();
+      for (let i = 1; i <= 24; i++) {
+        const ts = baseTs + i * interval * 86400000;
+        const dt = new Date(ts);
+        const dateStr = formatDateStr(dt);
+        const timeStr = `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
+        projDateSet.add(dateStr);
+        upcomingAll.push({ index: i, date: dateStr, time: timeStr, dose });
+      }
+      const actualDateSet = new Set(sortedInj.map(i => i.date));
+
+      // 월간 달력 그리기
+      const y = state.injCalYear;
+      const m = state.injCalMonth;
+      const titleEl = document.getElementById('inj-cal-month-title');
+      if (titleEl) titleEl.textContent = `${y}년 ${m + 1}월`;
+
+      const firstDay = new Date(y, m, 1).getDay();
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+      const cells = [];
+      for (let i = 0; i < firstDay; i++) {
+        cells.push(`<div class="h-8"></div>`);
+      }
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dStr = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const isToday = dStr === today;
+        const isActual = actualDateSet.has(dStr);
+        const isProj = projDateSet.has(dStr);
+
+        let cellCls = 'text-slate-700 hover:bg-slate-100';
+        let dotHtml = '';
+        if (isActual) {
+          cellCls = 'bg-emerald-500 text-white font-extrabold shadow-xs';
+        } else if (isProj) {
+          cellCls = 'bg-indigo-600 text-white font-extrabold shadow-xs';
+        } else if (isToday) {
+          cellCls = 'bg-amber-100 border border-amber-400 text-amber-900 font-extrabold';
+        }
+        if (isToday && (isActual || isProj)) {
+          dotHtml = `<span class="w-1 h-1 rounded-full bg-amber-300 mt-0.5"></span>`;
+        }
+        cells.push(`
+          <div class="h-8 rounded-lg flex flex-col items-center justify-center leading-none ${cellCls}" title="${dStr}${isActual ? ' (투약 완료)' : isProj ? ' (투약 예정)' : ''}">
+            <span>${d}</span>
+            ${dotHtml}
+          </div>`);
+      }
+      const gridEl = document.getElementById('inj-cal-grid');
+      if (gridEl) gridEl.innerHTML = cells.join('');
+
+      // 다가오는 예정일 5회 리스트
+      const projInj = getProjectedInjections(sortedInj);
+      const listEl = document.getElementById('inj-upcoming-list');
+      if (listEl) {
+        listEl.innerHTML = upcomingAll.slice(0, 5).map((item, idx) => {
+          const dday = Math.round(diffDays(item.date, today));
+          const ddayTxt = dday === 0 ? '오늘' : dday > 0 ? `D-${dday}` : `${Math.abs(dday)}일 지남`;
+          const pre = calcConcOnDate(projInj.filter(p => p.date < item.date), item.date, false, item.time);
+          const post = Number((pre + item.dose).toFixed(1));
+          return `
+            <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border ${
+              idx === 0 ? 'bg-indigo-50/70 border-indigo-200' : 'bg-slate-50 border-slate-200/70'
+            } text-xs">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold shrink-0 ${
+                  dday <= 0 ? 'bg-rose-100 text-rose-700' : idx === 0 ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-slate-700'
+                }">${ddayTxt}</span>
+                <span class="font-bold text-slate-900 truncate">${formatShortDate(item.date)} (${getDayKor(item.date)}) ${item.time}</span>
+              </div>
+              <div class="text-right shrink-0">
+                <span class="font-extrabold text-indigo-700">${item.dose}mg</span>
+                <span class="text-[10px] text-slate-400 block">${pre.toFixed(1)}→${post}mg</span>
+              </div>
+            </div>`;
+        }).join('');
+      }
     }
     function deleteInjection(id) {
       openConfirm('투약 기록 삭제', '선택한 투약 기록을 삭제할까요? 체내 농도 계산에서 즉시 제외됩니다.', () => {
@@ -2672,46 +3181,53 @@
             : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
         }">${iv}일</button>`).join('');
 
-      const recSite = getRecommendedSite(sorted);
-      document.getElementById('inj-site-rec').textContent = `추천: ${recSite}`;
-      if (!document.getElementById('inj-site').value) {
-        document.getElementById('inj-site').value = recSite;
+      const lastSiteInfo = getLastInjectionSiteInfo(sorted);
+      const prevSiteEl = document.getElementById('inj-site-prev');
+      if (prevSiteEl) {
+        prevSiteEl.textContent = lastSiteInfo
+          ? `이전 투약 부위: ${lastSiteInfo.site} (${formatShortDate(lastSiteInfo.date)})`
+          : '이전 투약 부위: 기록 없음';
       }
-      renderInjSiteButtons();
+      if (!document.getElementById('inj-site').value) {
+        document.getElementById('inj-site').value = getRecommendedSite(sorted);
+      }
+      renderInjSiteButtons(lastSiteInfo);
 
       document.getElementById('inj-count').textContent = sorted.length;
       const listEl = document.getElementById('inj-list');
       if (sorted.length === 0) {
         listEl.innerHTML = `<div class="text-center py-10 text-slate-400 text-xs">기록된 투약 내역이 없습니다. 왼쪽에서 첫 투약을 기록해 보세요!</div>`;
-        return;
+      } else {
+        listEl.innerHTML = [...sorted].reverse().map((inj, idx) => {
+          const roundNum = sorted.length - idx;
+          const pre = calcConcOnDate(sorted, inj.date, false, inj.time);
+          const post = calcConcOnDate(sorted, inj.date, true, inj.time);
+          const siteDisp = normalizeSiteLabel(inj.site);
+          return `
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3.5 rounded-xl border border-slate-100 bg-slate-50/70">
+              <div class="flex items-start gap-3">
+                <div class="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 font-extrabold text-xs flex items-center justify-center shrink-0">${roundNum}차</div>
+                <div>
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="font-bold text-slate-900 text-sm">${inj.date} (${getDayKor(inj.date)}) ${inj.time || ''}</span>
+                    <span class="px-2 py-0.5 rounded-md bg-indigo-600 text-white text-xs font-bold">${inj.dose} mg</span>
+                    ${siteDisp ? `<span class="px-2 py-0.5 rounded-md bg-slate-200 text-slate-700 text-[11px] font-semibold">${escapeHtml(siteDisp)}</span>` : ''}
+                  </div>
+                  ${inj.memo ? `<p class="text-xs text-slate-500 mt-1">${escapeHtml(inj.memo)}</p>` : ''}
+                </div>
+              </div>
+              <div class="flex items-center justify-between sm:justify-end gap-3 pl-12 sm:pl-0">
+                <div class="text-right text-xs">
+                  <span class="text-slate-400 block">직전 → 직후 농도</span>
+                  <span class="font-bold text-slate-700">${pre.toFixed(1)} → <span class="text-indigo-600">${post.toFixed(1)} mg</span></span>
+                </div>
+                <button type="button" onclick="deleteInjection('${inj.id}')" class="px-2 py-1 text-xs font-bold text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg">삭제</button>
+              </div>
+            </div>`;
+        }).join('');
       }
 
-      listEl.innerHTML = [...sorted].reverse().map((inj, idx) => {
-        const roundNum = sorted.length - idx;
-        const pre = calcConcOnDate(sorted, inj.date, false, inj.time);
-        const post = calcConcOnDate(sorted, inj.date, true, inj.time);
-        return `
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3.5 rounded-xl border border-slate-100 bg-slate-50/70">
-            <div class="flex items-start gap-3">
-              <div class="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 font-extrabold text-xs flex items-center justify-center shrink-0">${roundNum}차</div>
-              <div>
-                <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="font-bold text-slate-900 text-sm">${inj.date} (${getDayKor(inj.date)}) ${inj.time || ''}</span>
-                  <span class="px-2 py-0.5 rounded-md bg-indigo-600 text-white text-xs font-bold">${inj.dose} mg</span>
-                  ${inj.site ? `<span class="px-2 py-0.5 rounded-md bg-slate-200 text-slate-700 text-[11px] font-semibold">${escapeHtml(inj.site)}</span>` : ''}
-                </div>
-                ${inj.memo ? `<p class="text-xs text-slate-500 mt-1">${escapeHtml(inj.memo)}</p>` : ''}
-              </div>
-            </div>
-            <div class="flex items-center justify-between sm:justify-end gap-3 pl-12 sm:pl-0">
-              <div class="text-right text-xs">
-                <span class="text-slate-400 block">직전 → 직후 농도</span>
-                <span class="font-bold text-slate-700">${pre.toFixed(1)} → <span class="text-indigo-600">${post.toFixed(1)} mg</span></span>
-              </div>
-              <button type="button" onclick="deleteInjection('${inj.id}')" class="px-2 py-1 text-xs font-bold text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg">삭제</button>
-            </div>
-          </div>`;
-      }).join('');
+      renderInjectionCalendar(sorted);
     }
 
     function setRoadmapPreset(preset) {
@@ -2746,50 +3262,105 @@
 
       const stages = [];
 
-      if (ownedDoses.length === 1) {
+      if (state.roadmapPreset === 'manual') {
+        // 매뉴얼형: 보유 용량을 낮은 용량부터 7일 정석 주기로 그대로 순서대로 증량 배치
+        ownedDoses.forEach((item, idx) => {
+          const role = idx === 0
+            ? '초기/시작 단계'
+            : idx === ownedDoses.length - 1
+            ? '최종 유지 단계'
+            : '단계별 증량';
+          stages.push({
+            title: `${item.dose}mg 매뉴얼 정석 (7일 주기 · ${role})`,
+            dose: item.dose,
+            interval: 7,
+            count: item.count
+          });
+        });
+      } else if (state.roadmapPreset === 'long') {
+        // 순수 테이퍼링(장기 유지): 본 감량 구간 없이 보유 재고 전체를 감량/단약 준비용 점진 감량 스케줄로 구성
+        if (ownedDoses.length === 1) {
+          const { dose, count } = ownedDoses[0];
+          if (count === 1) {
+            stages.push({
+              title: `${dose}mg 마무리 테이퍼링 (10일 주기)`,
+              dose,
+              interval: 10,
+              count: 1
+            });
+          } else if (count === 2) {
+            stages.push({ title: `${dose}mg 테이퍼링 1차 (10일 주기 · 간격 늘리기)`, dose, interval: 10, count: 1 });
+            stages.push({ title: `${dose}mg 테이퍼링 마무리 (14일 주기 · 격주 유지)`, dose, interval: 14, count: 1 });
+          } else {
+            const c1 = Math.max(1, Math.round(count * 0.3));
+            const c2 = Math.max(1, Math.round(count * 0.35));
+            const c3 = Math.max(1, count - c1 - c2);
+            const adjC1 = count - c2 - c3;
+            if (adjC1 > 0) {
+              stages.push({
+                title: `${dose}mg 테이퍼링 1차 (7일 주기 · 안정화)`,
+                dose,
+                interval: 7,
+                count: adjC1
+              });
+            }
+            stages.push({
+              title: `${dose}mg 테이퍼링 2차 (10일 주기 · 주간 ${(dose * 0.7).toFixed(1)}mg급)`,
+              dose,
+              interval: 10,
+              count: c2
+            });
+            stages.push({
+              title: `${dose}mg 테이퍼링 마무리 (14일 주기 · 격주 ${(dose * 0.5).toFixed(1)}mg급)`,
+              dose,
+              interval: 14,
+              count: c3
+            });
+          }
+        } else {
+          // 여러 용량 보유 시: 높은 용량 → 낮은 용량으로 서서히 내려오며 간격을 넓히는 순수 테이퍼링
+          const descDoses = [...ownedDoses].reverse();
+          descDoses.forEach((item, idx) => {
+            const isLast = idx === descDoses.length - 1;
+            if (!isLast) {
+              const stepIv = idx === 0 ? 7 : 10;
+              stages.push({
+                title: `${item.dose}mg 하향 테이퍼링 (${stepIv}일 주기 · 주간 ${(item.dose * 7 / stepIv).toFixed(1)}mg급)`,
+                dose: item.dose,
+                interval: stepIv,
+                count: item.count
+              });
+            } else if (item.count >= 2) {
+              const half = Math.ceil(item.count / 2);
+              const rest = item.count - half;
+              stages.push({
+                title: `${item.dose}mg 저용량 유지 (10일 주기 · 주간 ${(item.dose * 0.7).toFixed(1)}mg급)`,
+                dose: item.dose,
+                interval: 10,
+                count: half
+              });
+              if (rest > 0) {
+                stages.push({
+                  title: `${item.dose}mg 최종 마무리 (14일 격주 · 주간 ${(item.dose * 0.5).toFixed(1)}mg급)`,
+                  dose: item.dose,
+                  interval: 14,
+                  count: rest
+                });
+              }
+            } else {
+              stages.push({
+                title: `${item.dose}mg 최종 마무리 (14일 격주)`,
+                dose: item.dose,
+                interval: 14,
+                count: item.count
+              });
+            }
+          });
+        }
+      } else if (ownedDoses.length === 1) {
         const { dose, count } = ownedDoses[0];
 
-        if (state.roadmapPreset === 'long' && count >= 2) {
-          const taperCount = count >= 4 ? Math.max(1, Math.floor(count * 0.4)) : 1;
-          const baseCount = count - taperCount;
-          const baseIv = dose >= 10 ? 7 : 5;
-          const taperIv = 10;
-          const target5mgIv = dose > 5 ? Number(Math.min(14, Math.max(7, (dose / 5) * 7)).toFixed(1)) : taperIv;
-          if (baseCount > 0) {
-            stages.push({
-              title: `${dose}mg (${baseIv}일 주기 · 본 감량 유지)`,
-              dose,
-              interval: baseIv,
-              count: baseCount
-            });
-          }
-          if (dose > 5 && taperCount >= 2) {
-            const step1Cnt = Math.floor(taperCount / 2);
-            const step2Cnt = taperCount - step1Cnt;
-            stages.push({
-              title: `${dose}mg 테이퍼링 1차 (${taperIv}일 주기 · 주간 ${(dose * 0.7).toFixed(1)}mg급)`,
-              dose,
-              interval: taperIv,
-              count: step1Cnt,
-              isBridge: true
-            });
-            stages.push({
-              title: `${dose}mg 테이퍼링 2차 (${target5mgIv}일 주기 · 약 5mg 유지선)`,
-              dose,
-              interval: target5mgIv,
-              count: step2Cnt,
-              isBridge: true
-            });
-          } else {
-            stages.push({
-              title: `${dose}mg 테이퍼링 (${taperIv}일 주기 · ${dose <= 5 ? `약 ${(dose * 0.7).toFixed(1)}mg 유지` : '간격 넓히기'})`,
-              dose,
-              interval: taperIv,
-              count: taperCount,
-              isBridge: true
-            });
-          }
-        } else if (count === 1) {
+        if (count === 1) {
           stages.push({
             title: `${dose}mg (${state.regimen.interval}일 주기)`,
             dose,
@@ -2807,7 +3378,7 @@
             12.5:{ s1: 7, s2: 6, label1: '12.5mg 적응', label2: '14.6mg급 증량' }
           }[dose] || { s1: 7, s2: 5, label1: '1단계 유지', label2: '2단계 증량' };
 
-          const ratioMap = { balanced: 0.35, fast: 0.22, long: 0.55 };
+          const ratioMap = { balanced: 0.35, fast: 0.22 };
           let s1 = Math.max(1, Math.round(count * (ratioMap[state.roadmapPreset] || 0.35)));
           if (dose === 5 && count >= 3 && (count - s1) % 2 !== 0) {
             s1 = s1 > 1 ? s1 - 1 : s1 + 1;
@@ -2846,29 +3417,6 @@
             : idx === ownedDoses.length - 1
             ? '최종 집중'
             : '단계 유지';
-
-          if (state.roadmapPreset === 'long' && idx === ownedDoses.length - 1 && remaining >= 2) {
-            const taperCount = Math.max(1, Math.floor(remaining * 0.45));
-            const mainCount = remaining - taperCount;
-            if (mainCount > 0) {
-              stages.push({
-                title: `${item.dose}mg (${baseIv}일 주기 · 마무리 감량)`,
-                dose: item.dose,
-                interval: baseIv,
-                count: mainCount
-              });
-            }
-            const target5mgIv = item.dose > 5 ? Number(Math.min(14, Math.max(10, (item.dose / 5) * 7)).toFixed(1)) : 10;
-            stages.push({
-              title: `${item.dose}mg 테이퍼링 (10일 → ${target5mgIv}일 주기 · 약 5mg 유지선 전환)`,
-              dose: item.dose,
-              interval: 10,
-              count: taperCount,
-              isBridge: true
-            });
-            prevWeeklyEq = item.dose * (7 / 10);
-            return;
-          }
 
           if (prevWeeklyEq > 0 && (item.dose - prevWeeklyEq) >= 3.5 && remaining >= 2) {
             const softCount = remaining >= 4 ? 2 : 1;
@@ -4128,8 +4676,8 @@
           const datasets = [{
             label: `플랜 A: 내 재고 로드맵 (${rm.summaryLabel})`,
             data: sliceA,
-            borderColor: '#4f46e5',
-            backgroundColor: 'rgba(79,70,229,0.16)',
+            borderColor: getThemeAccentHex(),
+            backgroundColor: `${getThemeAccentHex()}28`,
             fill: true,
             borderWidth: 2.4,
             pointRadius: state.simZoomLevel >= 3 ? 2 : 0
@@ -4273,8 +4821,8 @@
         const datasets = [{
           label: `플랜 A (${s.doseA}mg / ${s.intervalA}일)`,
           data: arrA,
-          borderColor: '#4f46e5',
-          backgroundColor: 'rgba(79,70,229,0.16)',
+          borderColor: getThemeAccentHex(),
+          backgroundColor: `${getThemeAccentHex()}28`,
           fill: true,
           borderWidth: 2.5,
           pointRadius: state.simZoomLevel >= 3 ? 2.5 : 0
@@ -4607,7 +5155,7 @@
 
       if (filled.length > 0) {
         setAiScanStatus('success', `✅ ${sourceLabel} 완료: ${filled.join(' · ')} (확인 후 저장)`);
-        showToast(`${sourceLabel}로 인바디 수치가 입력되었습니다!`);
+        showToast(`${sourceLabel}로 체성분 수치가 입력되었습니다!`);
         return true;
       }
       setAiScanStatus('error', `${sourceLabel}에서 수치를 찾지 못했습니다. 직접 입력하거나 [AI 정밀 인식]을 눌러주세요.`);
@@ -4626,7 +5174,7 @@
 
     async function runOfflineOCR() {
       if (!state.photoDraft) {
-        showToast('먼저 인바디 사진을 선택해 주세요.', 'error');
+        showToast('먼저 체성분 사진을 선택해 주세요.', 'error');
         return;
       }
       if (typeof Tesseract === 'undefined') {
@@ -4639,7 +5187,7 @@
       ocrBtn.disabled = true;
       aiBtn.disabled = true;
       ocrBtn.textContent = 'OCR 읽는 중...';
-      setAiScanStatus('loading', '🔍 Fitdays·InBody 체성분표 레이아웃을 분석 중입니다...');
+      setAiScanStatus('loading', '🔍 Fitdays·체성분표 레이아웃을 분석 중입니다...');
 
       try {
         const processed = await preprocessImageForOCR(state.photoDraft, 'contrast');
@@ -4679,7 +5227,7 @@
 
     async function analyzeInbodyPhoto(autoFallbackToOcr = false) {
       if (!state.photoDraft) {
-        showToast('먼저 인바디 사진을 선택해 주세요.', 'error');
+        showToast('먼저 체성분 사진을 선택해 주세요.', 'error');
         return;
       }
 
@@ -4688,13 +5236,13 @@
       btn.disabled = true;
       ocrBtn.disabled = true;
       btn.textContent = 'AI 분석 중...';
-      setAiScanStatus('loading', '✨ AI가 인바디 사진에서 날짜·체중·체지방·골격근·BMR을 읽는 중입니다...');
+      setAiScanStatus('loading', '✨ AI가 체성분 사진에서 날짜·체중·체지방·골격근·BMR을 읽는 중입니다...');
 
       try {
         const base64ImageData = state.photoDraft.split(',')[1];
         const currentYear = new Date().getFullYear();
         const prompt = [
-          '이 이미지는 인바디(InBody) 결과지, Fitdays 체성분 분석 보고서, 또는 체중계 앱 캡처입니다.',
+          '이 이미지는 체성분 분석 결과지, Fitdays 체성분 분석 보고서, 또는 체중계 앱 캡처입니다.',
           '이미지에서 아래 항목을 정확히 읽어 JSON으로 반환하세요.',
           `- date: 측정 날짜 (YYYY-MM-DD 형식. 연도가 생략된 경우 ${currentYear}년으로 추정, 날짜가 전혀 보이지 않으면 빈 문자열 "")`,
           '- weight: 체중 (kg 단위 숫자)',
@@ -4784,9 +5332,9 @@
         }
         const msg =
           err?.message === 'NO_API_KEY'
-            ? '저장된 Gemini API 키가 없습니다. 아래 [더 정밀한 AI 인식용 키 설정]에서 AIza... 키를 저장해 주세요.'
+            ? '저장된 Gemini API 키가 없습니다. 아래 [더 정밀한 AI 인식용 키 설정]에서 AIza... 또는 AQ... 키를 저장해 주세요.'
             : err?.message === 'INVALID_KEY_FORMAT'
-            ? 'API 키 형식이 올바르지 않습니다. Google AI Studio에서 발급한 AIza... 키를 공백 없이 붙여넣어 주세요.'
+            ? 'API 키 형식이 올바르지 않습니다. Google AI Studio에서 발급한 AIza... 또는 AQ... 키를 공백 없이 붙여넣어 주세요.'
             : `AI 인식 실패 (${err?.message || '키 또는 할당량 확인'}). [🔍 내장 OCR 인식]도 함께 써보세요.`;
         setAiScanStatus('error', msg);
       } finally {
@@ -4859,25 +5407,25 @@
       renderBody();
       const checked = analyzeBodyLogsWithAnomalyFilter(getSortedBodyLogs()).find(b => b.date === date);
       if (checked?.inbodyAnomaly) {
-        showToast(`${formatShortDate(date)} 저장 완료! (${checked.anomalyReason}로 인바디 수치는 그래프에서 제외됨)`, 'error');
+        showToast(`${formatShortDate(date)} 저장 완료! (${checked.anomalyReason}로 체성분 수치는 그래프에서 제외됨)`, 'error');
       } else {
-        showToast(`${formatShortDate(date)} 체중·인바디가 저장되었습니다!`);
+        showToast(`${formatShortDate(date)} 체중·체성분이 저장되었습니다!`);
       }
     });
 
     function deleteBodyLog(id) {
-      openConfirm('인바디 기록 삭제', '이 날짜의 체중 및 사진 기록을 삭제할까요?', () => {
+      openConfirm('체성분 기록 삭제', '이 날짜의 체중 및 사진 기록을 삭제할까요?', () => {
         state.bodyLogs = state.bodyLogs.filter(b => b.id !== id);
         saveAll();
         renderBody();
-        showToast('인바디 기록이 삭제되었습니다.');
+        showToast('체성분 기록이 삭제되었습니다.');
       });
     }
     function openLightbox(id) {
       const log = state.bodyLogs.find(b => b.id === id);
       if (!log || !log.photo) return;
       const conc = calcConcOnDate(getSortedInjections(), log.date, true);
-      document.getElementById('lightbox-title').textContent = `${log.date} (${getDayKor(log.date)}) 인바디 기록`;
+      document.getElementById('lightbox-title').textContent = `${log.date} (${getDayKor(log.date)}) 체성분 기록`;
       document.getElementById('lightbox-sub').textContent =
         `체중 ${log.weight}kg${log.bodyFat != null ? ` · 지방 ${log.bodyFat}kg` : ''}${log.muscle != null ? ` · 골격근 ${log.muscle}kg` : ''} · 농도 ${conc.toFixed(1)}mg`;
       document.getElementById('lightbox-img').src = log.photo;
@@ -5477,7 +6025,7 @@
                   const notes = [];
                   const tLabels = formatTagLabels(row?.tags);
                   if (tLabels.length > 0) notes.push(`태그: ${tLabels.join(' ')}`);
-                  if (row?.inbodyAnomaly) notes.push(`⚠️ 인바디 제외 (${row.anomalyReason})`);
+                  if (row?.inbodyAnomaly) notes.push(`⚠️ 체성분 제외 (${row.anomalyReason})`);
                   else if (row?.weightOnly) notes.push('⚖️ 체중만 측정');
                   return notes.join('\n');
                 }
@@ -5694,7 +6242,7 @@
       const moreBtn = document.getElementById('body-more-btn');
 
       if (sortedBody.length === 0) {
-        listEl.innerHTML = `<div class="text-center py-10 text-slate-400 text-xs">기록된 인바디 데이터가 없습니다. 사진을 올리거나 엑셀 파일을 불러와 보세요.</div>`;
+        listEl.innerHTML = `<div class="text-center py-10 text-slate-400 text-xs">기록된 체성분 데이터가 없습니다. 사진을 올리거나 엑셀 파일을 불러와 보세요.</div>`;
         moreBtn.classList.add('hidden');
         return;
       }
@@ -5707,7 +6255,7 @@
           `<span class="px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold">${lbl}</span>`
         ).join('');
         const statusBadge = log.inbodyAnomaly
-          ? `<span class="px-1.5 py-0.5 rounded bg-rose-50 border border-rose-200 text-rose-700 text-[10px] font-bold">⚠️ 인바디 이상치 제외</span>`
+          ? `<span class="px-1.5 py-0.5 rounded bg-rose-50 border border-rose-200 text-rose-700 text-[10px] font-bold">⚠️ 체성분 이상치 제외</span>`
           : log.weightOnly
           ? `<span class="px-1.5 py-0.5 rounded bg-slate-200/80 text-slate-600 text-[10px] font-bold">⚖️ 체중만 측정</span>`
           : '';
@@ -5731,9 +6279,9 @@
                     : `${log.bodyFat != null ? `<span class="font-semibold text-rose-600">지방 ${log.bodyFat}kg</span>` : ''}${log.muscle != null ? `<span class="font-semibold text-emerald-600">근육 ${log.muscle}kg</span>` : ''}${log.bmr != null ? `<span class="font-semibold text-amber-600">BMR ${log.bmr}</span>` : ''}`}
                 </div>
                 ${log.inbodyAnomaly
-                  ? `<p class="text-[11px] font-semibold text-amber-800 mt-1">※ ${escapeHtml(log.anomalyReason)} — 인바디 측정 오류로 판단되어 그래프·통계에서 제외하고 체중만 반영했습니다.</p>`
+                  ? `<p class="text-[11px] font-semibold text-amber-800 mt-1">※ ${escapeHtml(log.anomalyReason)} — 체성분 측정 오류로 판단되어 그래프·통계에서 제외하고 체중만 반영했습니다.</p>`
                   : log.weightOnly
-                  ? `<p class="text-[11px] text-slate-400 mt-0.5">인바디 미측정 날짜 (체중 수치만 그래프에 반영됨)</p>`
+                  ? `<p class="text-[11px] text-slate-400 mt-0.5">체성분 미측정 날짜 (체중 수치만 그래프에 반영됨)</p>`
                   : ''}
                 ${log.memo ? `<p class="text-xs text-slate-500 mt-0.5">${escapeHtml(log.memo)}</p>` : ''}
               </div>
@@ -6077,13 +6625,13 @@
       saveAll();
       closeExcelModal();
       renderBody();
-      showToast(`${incoming.length}일 치 인바디 기록이 ${mode === 'replace' ? '교체' : '병합'}되었습니다!`);
+      showToast(`${incoming.length}일 치 체성분 기록이 ${mode === 'replace' ? '교체' : '병합'}되었습니다!`);
     }
 
     function exportBodyExcel() {
       const sorted = getSortedBodyLogs();
       if (sorted.length === 0) {
-        showToast('내보낼 인바디 기록이 없습니다.', 'error');
+        showToast('내보낼 체성분 기록이 없습니다.', 'error');
         return;
       }
       if (typeof XLSX === 'undefined') {
@@ -6101,9 +6649,9 @@
       }));
       const ws = XLSX.utils.json_to_sheet(rows);
       const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, '인바디기록');
-      XLSX.writeFile(wb, `마운자로_인바디_백업_${getTodayStr()}.xlsx`);
-      showToast('인바디 기록을 엑셀로 저장했습니다.');
+      XLSX.utils.book_append_sheet(wb, ws, '체성분기록');
+      XLSX.writeFile(wb, `마운자로_체성분_백업_${getTodayStr()}.xlsx`);
+      showToast('체성분 기록을 엑셀로 저장했습니다.');
     }
 
     // =========================================================================
@@ -6114,6 +6662,7 @@
       if (appInitialized) return;
       appInitialized = true;
       try {
+        applyTheme(false);
         const today = getTodayStr();
         const injDateEl = document.getElementById('inj-date');
         const bodyDateEl = document.getElementById('body-date');
@@ -6292,7 +6841,7 @@
           card.innerHTML = `
             <div class="font-bold text-slate-800">현재 비로그인 (게스트) 상태입니다</div>
             <p class="text-[11px] text-slate-500 leading-relaxed">
-              Google 계정으로 로그인하면 내 투약 기록·재고·인바디 수치가 계정에 안전하게 개별 저장되어 다른 기기에서도 그대로 이어서 볼 수 있습니다.
+              Google 계정으로 로그인하면 내 투약 기록·재고·체성분 수치가 계정에 안전하게 개별 저장되어 다른 기기에서도 그대로 이어서 볼 수 있습니다.
             </p>
           `;
         }
