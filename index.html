@@ -1,10 +1,15 @@
 <!DOCTYPE html>
+<!--
+  맞은자로 (https://majeunjaro.github.io/)
+  Copyright (c) 2026 맞은자로. All rights reserved.
+  본 웹사이트의 디자인, UI 구조, 약동학 시뮬레이션 로직 및 콘텐츠의 무단 복제·변형·재배포를 금합니다.
+-->
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#4f46e5" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%234f46e5'/%3E%3Cstop offset='100%25' stop-color='%237c3aed'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cg transform='rotate(-45 32 32)' fill='none' stroke='%23ffffff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='25' y='16' width='14' height='26' rx='3' fill='%23ffffff' fill-opacity='0.2'/%3E%3Cline x1='32' y1='8' x2='32' y2='16'/%3E%3Cline x1='26' y1='8' x2='38' y2='8'/%3E%3Cline x1='22' y1='42' x2='42' y2='42'/%3E%3Cline x1='32' y1='42' x2='32' y2='55'/%3E%3Cline x1='28' y1='24' x2='33' y2='24'/%3E%3Cline x1='28' y1='30' x2='35' y2='30'/%3E%3Cline x1='28' y1='36' x2='33' y2='36'/%3E%3C/g%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%234f46e5'/%3E%3Cstop offset='100%25' stop-color='%237c3aed'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cg transform='rotate(225 32 32)' fill='none' stroke='%23ffffff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='25' y='16' width='14' height='26' rx='3' fill='%23ffffff' fill-opacity='0.2'/%3E%3Cline x1='32' y1='8' x2='32' y2='16'/%3E%3Cline x1='26' y1='8' x2='38' y2='8'/%3E%3Cline x1='22' y1='42' x2='42' y2='42'/%3E%3Cline x1='32' y1='42' x2='32' y2='55'/%3E%3Cline x1='28' y1='24' x2='33' y2='24'/%3E%3Cline x1='28' y1='30' x2='35' y2='30'/%3E%3Cline x1='28' y1='36' x2='33' y2='36'/%3E%3C/g%3E%3C/svg%3E" />
   <title>맞은자로 · 마운자로 체내 농도 & 체성분 트래커</title>
   <meta name="description" content="마운자로(터제파타이드) 반감기 5일 기반 체내 농도 계산기, 투약 주기 시뮬레이터, 보유 펜 재고·퀵펜 클릭 계산, 체중·체성분 변화 그래프를 무료로 기록하고 관리하세요." />
   <meta name="keywords" content="마운자로, 터제파타이드, 마운자로 반감기, 체내 농도 계산기, 마운자로 5일 주기, 마운자로 퀵펜 클릭, 체성분 트래커, 맞은자로" />
@@ -1391,7 +1396,7 @@
     <!-- 반응형 광고 배너 슬롯 #2 (하단 공통) -->
     <div id="ad-slot-bottom" class="ad-slot-container pt-1"></div>
 
-    <!-- 서비스 안내 · 개인정보처리방침 · 면책조항 · 문의/개선의견 푸터 -->
+<!-- 서비스 안내 · 개인정보처리방침 · 면책조항 · 문의/개선의견 푸터 -->
     <footer class="pt-4 pb-2 border-t border-slate-200/80 text-center space-y-2">
       <p class="text-[11px] text-slate-400 leading-relaxed max-w-2xl mx-auto">
         맞은자로는 티르제파타이드 평균 반감기(약 5일) 기반의 참고용 개인 기록 도구이며, 의학적 진단·처방·투약 지시를 대체하지 않습니다. 용량 및 주기 변경은 반드시 담당 의료진과 상의하세요.
@@ -1409,6 +1414,9 @@
         <span class="text-slate-300">·</span>
         <button type="button" onclick="openAuthModal()" class="hover:text-indigo-600 underline underline-offset-2">클라우드 동기화 / 계정</button>
       </div>
+      <p class="pt-1 text-[11px] text-slate-400">
+        © 2026 맞은자로 (majeunjaro.github.io). All rights reserved. 무단 복제 및 재배포 금지.
+      </p>
     </footer>
   </main>
 
@@ -7609,5 +7617,6 @@ const AD_CONFIG = {
 
     initCloudEngine();
   </script>
+  
 </body>
 </html>
