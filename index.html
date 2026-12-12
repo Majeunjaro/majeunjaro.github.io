@@ -5,6 +5,27 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#4f46e5" />
   <title>맞은자로 · 마운자로 체내 농도 & 체성분 트래커</title>
+  <meta name="description" content="마운자로(터제파타이드) 반감기 5일 기반 체내 농도 계산기, 투약 주기 시뮬레이터, 보유 펜 재고·퀵펜 클릭 계산, 체중·체성분 변화 그래프를 무료로 기록하고 관리하세요." />
+  <meta name="keywords" content="마운자로, 터제파타이드, 마운자로 반감기, 체내 농도 계산기, 마운자로 5일 주기, 마운자로 퀵펜 클릭, 체성분 트래커, 맞은자로" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://majeunjaro.github.io/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="ko_KR" />
+  <meta property="og:title" content="맞은자로 · 마운자로 체내 농도 & 체성분 트래커" />
+  <meta property="og:description" content="반감기 5일 기반 마운자로 체내 농도 시뮬레이터, 보유 펜 로드맵, 퀵펜 클릭 계산기, 체중·체성분 변화 트래커" />
+  <meta property="og:url" content="https://majeunjaro.github.io/" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "맞은자로",
+    "url": "https://majeunjaro.github.io/",
+    "applicationCategory": "HealthApplication",
+    "operatingSystem": "Web",
+    "inLanguage": "ko",
+    "description": "마운자로(터제파타이드) 평균 반감기(약 5일) 기반의 체내 농도 추정, 투약 기록, 보유 펜 로드맵 및 체성분 변화 기록 웹 도구"
+  }
+  </script>
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -282,6 +303,72 @@
         <div id="appetite-analysis-box" class="rounded-xl bg-indigo-50/60 border border-indigo-100 p-3 text-xs text-slate-700 leading-relaxed"></div>
       </div>
 
+      <!-- 오늘의 수분 · 단백질 · 공복 타이머 보조 트래커 -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">💧 오늘의 수분 · 단백질 · 공복 루틴</h2>
+            <p class="text-xs text-slate-500 mt-0.5">식욕이 강하게 눌릴수록 탈수와 근손실을 막기 위해 물과 단백질 최소치를 원터치로 체크하세요.</p>
+          </div>
+          <span id="habit-date-badge" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600">오늘 기록</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+          <!-- 수분 섭취 -->
+          <div class="rounded-xl bg-sky-50/70 border border-sky-200/70 p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="font-extrabold text-sky-900">💧 수분 섭취</span>
+              <span id="habit-water-text" class="font-extrabold text-sky-700">0 / 2,000 mL</span>
+            </div>
+            <div class="w-full h-2 bg-white/80 rounded-full overflow-hidden border border-sky-100">
+              <div id="habit-water-bar" class="h-full bg-sky-500 rounded-full transition-all duration-300" style="width: 0%;"></div>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button type="button" onclick="adjustWater(-250)" class="py-1.5 rounded-lg bg-white hover:bg-sky-100 border border-sky-200 text-sky-800 font-bold">-250</button>
+              <button type="button" onclick="adjustWater(250)" class="py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-bold">+1컵(250)</button>
+              <button type="button" onclick="adjustWater(500)" class="py-1.5 rounded-lg bg-sky-700 hover:bg-sky-800 text-white font-bold">+500mL</button>
+            </div>
+          </div>
+
+          <!-- 단백질 섭취 -->
+          <div class="rounded-xl bg-emerald-50/70 border border-emerald-200/70 p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="font-extrabold text-emerald-900">🥩 단백질 섭취</span>
+              <span id="habit-protein-text" class="font-extrabold text-emerald-700">0 / 80 g</span>
+            </div>
+            <div class="w-full h-2 bg-white/80 rounded-full overflow-hidden border border-emerald-100">
+              <div id="habit-protein-bar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 0%;"></div>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button type="button" onclick="adjustProtein(-10)" class="py-1.5 rounded-lg bg-white hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-bold">-10g</button>
+              <button type="button" onclick="adjustProtein(15)" class="py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">+15g</button>
+              <button type="button" onclick="adjustProtein(25)" class="py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold">+쉐이크(25g)</button>
+            </div>
+          </div>
+
+          <!-- 공복 타이머 -->
+          <div class="rounded-xl bg-amber-50/70 border border-amber-200/70 p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="font-extrabold text-amber-900">⏱️ 공복 타이머</span>
+              <select id="fasting-goal-select" onchange="setFastingGoal(Number(this.value))" class="px-1.5 py-0.5 rounded-md border border-amber-200 bg-white text-[11px] font-bold text-amber-800">
+                <option value="16">목표 16시간</option>
+                <option value="18">목표 18시간</option>
+                <option value="23">목표 23시간</option>
+                <option value="36">목표 36시간</option>
+                <option value="48">목표 48시간</option>
+              </select>
+            </div>
+            <div class="flex items-baseline justify-between">
+              <span id="fasting-elapsed-text" class="text-lg font-extrabold text-amber-900">대기 중</span>
+              <span id="fasting-pct-text" class="text-[11px] font-bold text-amber-700">0%</span>
+            </div>
+            <button id="fasting-toggle-btn" type="button" onclick="toggleFastingTimer()" class="w-full py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold transition-colors">
+              ▶ 공복 시작하기
+            </button>
+          </div>
+        </div>
+      </div>
+
       <!-- 반응형 광고 배너 슬롯 #1 (대시보드 중간) -->
       <div id="ad-slot-mid" class="ad-slot-container"></div>
 
@@ -405,6 +492,52 @@
           참고 기준: 식약처 국내 품목정보(터제파타이드) 및 공개 약동학 자료(반감기 약 5일, Tmax 8~72시간/중앙값 24시간, 정상상태 약 4주). 국내 허가사항 및 실제 공급 용량은 식약처·의료기관·약국 안내를 우선합니다.
         </p>
       </div>
+
+      <!-- 실전 심층 가이드 칼럼 (약동학 · 근육 보존 · 체중 정체기 해석) -->
+      <article class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+        <div>
+          <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">실전 가이드 칼럼</span>
+          <h2 class="text-base font-bold text-slate-900 mt-1">📚 마운자로 감량 효율을 높이는 3가지 핵심 원리</h2>
+          <p class="text-xs text-slate-500 mt-0.5">반감기 누적 구조, 저칼로리 구간에서의 근육·기초대사량 방어, 그리고 체중 정체기를 정확히 해석하는 기준을 정리했습니다.</p>
+        </div>
+
+        <div class="space-y-2.5 text-xs text-slate-600 leading-relaxed">
+          <details open class="rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 space-y-2">
+            <summary class="font-extrabold text-slate-900 text-sm cursor-pointer">1. 반감기 5일의 수학: 왜 4~5일 차에 식욕이 돌아오고 3~4주 차에 효과가 강해질까?</summary>
+            <p class="pt-1">
+              터제파타이드의 평균 반감기는 약 5일(120시간)입니다. 표준 7일 주기로 주사를 맞으면 다음 주사 직전(7일 차)에 이전 투여량의 약 <strong>38%</strong>가 체내에 남아 있는 상태에서 새 용량이 겹쳐집니다. 따라서 1회 차보다 2~3회 차, 그리고 4회 차(항정 상태)로 갈수록 체내 최고 농도(Peak)와 최저 농도(Trough)가 계단식으로 높아집니다.
+            </p>
+            <p>
+              예를 들어 <strong>5mg을 7일 간격</strong>으로 안정기에 도달시키면 투여 직후 약 8.1mg까지 올라갔다가 7일 차에는 약 3.1mg까지 내려옵니다. 반면 <strong>7.5mg을 7일 간격</strong>으로 맞으면 약 4.6~12.1mg 사이에서 움직입니다. 5일 차 전후로 배고픔(Food Noise)이 올라오는 것은 반감기 5일을 지나면서 체내 농도가 개인의 식욕 억제 마지노선 아래로 내려가기 때문이며, 대시보드의 [식욕 억제 점수]를 3일 이상 기록하면 나만의 마지노선 농도를 데이터로 파악할 수 있습니다.
+            </p>
+            <p class="text-[11px] text-slate-500">
+              ※ 실제 투여 간격이나 용량 변경은 개인의 위장 내약성과 건강 상태에 따라 위험할 수 있으므로 반드시 담당 의료진과 상의 후 결정해야 합니다.
+            </p>
+          </details>
+
+          <details class="rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 space-y-2">
+            <summary class="font-extrabold text-slate-900 text-sm cursor-pointer">2. 초저칼로리·단식 병행 시 기초대사량(BMR)과 골격근을 지키는 법</summary>
+            <p class="pt-1">
+              식욕 억제가 강하게 작동하면 하루 섭취 열량이 기초대사량(BMR)의 절반 이하로 급감하거나 수분 섭취가 크게 줄기 쉽습니다. 이 상태가 길어지면 체지방과 함께 <strong>체수분과 골격근량</strong>이 빠르게 감소하고, 결과적으로 기초대사량이 떨어져 감량 속도가 둔화되는 역효과가 나타납니다.
+            </p>
+            <ul class="list-disc list-inside space-y-1 text-slate-600">
+              <li><strong>단백질 우선 섭취:</strong> 한 끼를 적게 먹더라도 계란, 닭가슴살, 생선, 무가당 단백질 쉐이크 등으로 최소 체중(kg) × 0.8~1.2g 수준의 단백질을 우선 채우는 것이 근육 보존에 유리합니다.</li>
+              <li><strong>수분과 전해질 보충:</strong> 체수분이 빠지면 체성분 측정기(BIA)에서 근육량과 기초대사량이 실제보다 낮게 측정될 뿐만 아니라 변비·어지럼증·피로감이 심해집니다. 하루 2L 안팎의 물과 적절한 전해질 섭취를 권장합니다.</li>
+              <li><strong>장기 단식 후 보식:</strong> 24~48시간 이상 공복을 유지했다면 기름진 음식이나 고당분 대신 따뜻한 국물, 부드러운 단백질 위주로 천천히 위장 부담을 줄여야 합니다.</li>
+            </ul>
+          </details>
+
+          <details class="rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 space-y-2">
+            <summary class="font-extrabold text-slate-900 text-sm cursor-pointer">3. 하루 만에 +1~2kg 뛰었을 때: 수분 정체(가짜 체중)와 진짜 체지방 구분하기</summary>
+            <p class="pt-1">
+              순수 체지방 1kg을 늘리려면 평소 소비 열량 외에 약 <strong>7,700kcal</strong>를 추가로 섭취해야 합니다. 따라서 외식·음주·국물 요리 다음 날 체중이 1~2kg 이상 갑자기 뛰었다면 대부분 지방이 아니라 <strong>나트륨과 탄수화물(글리코겐)이 끌어안은 수분 및 위장 내용물</strong>입니다.
+            </p>
+            <p>
+              특히 마운자로는 위 배출 속도를 늦추는 작용이 있어 식사 후 음식물이 소화관에 머무는 시간이 평소보다 깁니다. 단기 반등에 놀라 무리하게 굶기보다는, [체중 · 체성분] 탭의 <strong>7일 이동평균 추세선</strong>과 <strong>체지방량(kg)·골격근량(kg)</strong>의 2~4주 흐름을 기준으로 판단하고 48~72시간 동안 염분과 알코올만 줄여 수분을 정리하는 것이 훨씬 안정적입니다.
+            </p>
+          </details>
+        </div>
+      </article>
     </section>
 
     <!-- ======================================================================
@@ -875,6 +1008,32 @@
           <canvas id="sim-chart"></canvas>
         </div>
       </div>
+
+      <!-- 플랜 A 회차별 예상 체내 농도 상세표 -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">📋 플랜 A 회차별 예상 농도 타임라인</h3>
+            <p id="sim-schedule-sub" class="text-xs text-slate-500 mt-0.5">각 투약 회차별 직전 잔류량과 투약 직후 최고 농도(Peak)를 한눈에 확인합니다.</p>
+          </div>
+          <span id="sim-schedule-badge" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700">총 0회</span>
+        </div>
+        <div class="overflow-x-auto rounded-xl border border-slate-200 max-h-80 overflow-y-auto">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-50 text-slate-500 font-bold border-b border-slate-200 sticky top-0">
+              <tr>
+                <th class="px-3 py-2">회차</th>
+                <th class="px-3 py-2">예상 시점</th>
+                <th class="px-3 py-2">투여량</th>
+                <th class="px-3 py-2">직전 잔류량</th>
+                <th class="px-3 py-2">직후 최고(Peak)</th>
+                <th class="px-3 py-2">단계 / 비고</th>
+              </tr>
+            </thead>
+            <tbody id="sim-schedule-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
     </section>
 
     <!-- ======================================================================
@@ -947,6 +1106,20 @@
           </div>
           <div id="profile-progress-sub" class="flex flex-wrap items-center justify-between gap-1 text-[11px] text-slate-500"></div>
         </div>
+      </div>
+
+      <!-- 누적 감량 & 체성분 변화 리포트 요약 카드 -->
+      <div id="body-report-card" class="hidden bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">🏆 누적 감량 · 체성분 변화 리포트</h2>
+            <p id="body-report-sub" class="text-xs text-slate-500 mt-0.5">시작일부터 최신 기록까지의 누적 변화와 근육 보존 흐름을 요약합니다.</p>
+          </div>
+          <button type="button" onclick="copyBodyReportText()" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition-colors">
+            📋 요약 복사하기
+          </button>
+        </div>
+        <div id="body-report-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs"></div>
       </div>
 
       <!-- 체중 · 체성분 변화 그래프 카드 (최상단 배치) -->
@@ -1220,6 +1393,8 @@
         맞은자로는 티르제파타이드 평균 반감기(약 5일) 기반의 참고용 개인 기록 도구이며, 의학적 진단·처방·투약 지시를 대체하지 않습니다. 용량 및 주기 변경은 반드시 담당 의료진과 상의하세요.
       </p>
       <div class="flex items-center justify-center gap-3 text-[11px] font-semibold text-slate-500 flex-wrap">
+        <button type="button" onclick="openPolicyModal('about')" class="hover:text-indigo-600 underline underline-offset-2">서비스 소개</button>
+        <span class="text-slate-300">·</span>
         <button type="button" onclick="openPolicyModal('privacy')" class="hover:text-indigo-600 underline underline-offset-2">개인정보처리방침</button>
         <span class="text-slate-300">·</span>
         <button type="button" onclick="openPolicyModal('disclaimer')" class="hover:text-indigo-600 underline underline-offset-2">면책조항</button>
@@ -1732,7 +1907,9 @@
       STOCK_HISTORY: 'mj_apk_stock_hist_v1',
       KWIKPEN: 'mj_apk_kwikpen_v1',
       APPETITE: 'mj_apk_appetite_v1',
-      FEEDBACK: 'mj_apk_feedback_v1'
+      FEEDBACK: 'mj_apk_feedback_v1',
+      DAILY_HABITS: 'mj_apk_habits_v1',
+      FASTING: 'mj_apk_fasting_v1'
     };
     const KWIKPEN_TARGET_DOSES = [1.25, 2.5, 3.75, 5, 6.25, 7.5, 10, 12.5, 15];
     const APPETITE_SCORES = [
@@ -1826,7 +2003,20 @@
     function openPolicyModal(kind) {
       const titleEl = document.getElementById('policy-modal-title');
       const bodyEl = document.getElementById('policy-modal-body');
-      if (kind === 'disclaimer') {
+      if (kind === 'about') {
+        titleEl.textContent = '서비스 소개 (맞은자로)';
+        bodyEl.innerHTML = `
+          <p><strong>맞은자로</strong>는 마운자로(터제파타이드) 사용자가 투약 이력, 보유 펜 재고, 체중 및 체성분 변화를 한곳에서 직관적으로 정리할 수 있도록 제작된 무료 개인 기록 웹 도구입니다.</p>
+          <p><strong>주요 제공 기능:</strong></p>
+          <ul class="list-disc list-inside space-y-1">
+            <li><strong>반감기 5일 기반 체내 농도 추정:</strong> 기록된 투약 날짜와 시각을 바탕으로 오늘과 향후 예상 체내 농도 및 회차별 피크/잔류량을 시각화합니다.</li>
+            <li><strong>재고 관리 & 로드맵 · 퀵펜 계산기:</strong> 프리필드 펜과 다회용 퀵펜(클릭 기준)의 소진 예정일과 단계별 분배 일정을 계산합니다.</li>
+            <li><strong>체성분 변화 그래프 & AI/OCR 인식:</strong> 체성분표 사진 인식(내장 OCR·선택형 AI)과 엑셀(.xlsx/.csv) 업로드로 장기 추세를 추적합니다.</li>
+            <li><strong>개인정보 우선 설계:</strong> 회원가입 없이 브라우저에 단독 저장하거나, 원할 때만 본인 Google 계정 전용 클라우드에 동기화할 수 있습니다.</li>
+          </ul>
+          <p><strong>운영 문의:</strong> 개선 제안 및 오류 제보는 푸터의 [문의 · 개선의견 보내기] 또는 <strong>${FEEDBACK_EMAIL}</strong>로 연락해 주세요.</p>
+        `;
+      } else if (kind === 'disclaimer') {
         titleEl.textContent = '면책조항 (의료 고지)';
         bodyEl.innerHTML = `
           <p><strong>1. 참고용 계산 도구:</strong> 맞은자로(이하 '서비스')가 제공하는 체내 약물 농도 곡선, 단계별 증량 로드맵, 퀵펜 클릭 수 계산, AI 맞춤 추천은 공개된 평균 반감기(약 5일) 수학 모델에 기반한 참고용 정보입니다.</p>
@@ -2213,6 +2403,8 @@
       kwikpen: normalizeKwikpen(loadStorage(STORAGE_KEYS.KWIKPEN, null)),
       appetiteLogs: loadStorage(STORAGE_KEYS.APPETITE, {}),
       feedbackHistory: loadStorage(STORAGE_KEYS.FEEDBACK, []),
+      dailyHabits: loadStorage(STORAGE_KEYS.DAILY_HABITS, {}),
+      fasting: loadStorage(STORAGE_KEYS.FASTING, { active: false, startTs: null, goalHours: 16 }),
       roadmapPreset: 'balanced',
       inspectDate: getTodayStr(),
       sim: { doseA: 5, intervalA: 5, compare: true, doseB: 7.5, intervalB: 7 },
@@ -2258,6 +2450,8 @@
         stockHistory: state.stockHistory,
         kwikpen: state.kwikpen,
         appetiteLogs: state.appetiteLogs,
+        dailyHabits: state.dailyHabits,
+        fasting: state.fasting,
         updatedAt: Date.now()
       };
     }
@@ -2278,6 +2472,8 @@
           state.stockHistory = [];
           state.kwikpen = normalizeKwikpen(null);
           state.appetiteLogs = {};
+          state.dailyHabits = {};
+          state.fasting = { active: false, startTs: null, goalHours: 16 };
           saveAll(true);
           renderAll();
         }
@@ -2297,6 +2493,8 @@
       if (Array.isArray(d.stockHistory)) state.stockHistory = d.stockHistory;
       if (d.kwikpen) state.kwikpen = normalizeKwikpen(d.kwikpen);
       if (d.appetiteLogs && typeof d.appetiteLogs === 'object') state.appetiteLogs = d.appetiteLogs;
+      if (d.dailyHabits && typeof d.dailyHabits === 'object') state.dailyHabits = d.dailyHabits;
+      if (d.fasting && typeof d.fasting === 'object') state.fasting = d.fasting;
       saveAll(true);
       renderAll();
     }
@@ -2323,6 +2521,8 @@
         localStorage.setItem(STORAGE_KEYS.KWIKPEN, JSON.stringify(state.kwikpen));
         localStorage.setItem(STORAGE_KEYS.APPETITE, JSON.stringify(state.appetiteLogs));
         localStorage.setItem(STORAGE_KEYS.FEEDBACK, JSON.stringify(state.feedbackHistory));
+        localStorage.setItem(STORAGE_KEYS.DAILY_HABITS, JSON.stringify(state.dailyHabits));
+        localStorage.setItem(STORAGE_KEYS.FASTING, JSON.stringify(state.fasting));
       } catch (e) {
         showToast('저장 공간이 부족합니다. 오래된 사진을 정리해 주세요.', 'error');
       }
@@ -2377,6 +2577,8 @@
           state.stockHistory = [];
           state.kwikpen = normalizeKwikpen(null);
           state.appetiteLogs = {};
+          state.dailyHabits = {};
+          state.fasting = { active: false, startTs: null, goalHours: 16 };
           state.inspectDate = getTodayStr();
           saveAll();
           renderAll();
@@ -2420,7 +2622,9 @@
           profile: state.profile,
           injections: state.injections,
           bodyLogs: state.bodyLogs,
-          appetiteLogs: state.appetiteLogs
+          appetiteLogs: state.appetiteLogs,
+          dailyHabits: state.dailyHabits,
+          fasting: state.fasting
         }
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -2457,6 +2661,8 @@
             if (Array.isArray(d.injections)) state.injections = d.injections;
             if (Array.isArray(d.bodyLogs)) state.bodyLogs = d.bodyLogs;
             if (d.appetiteLogs && typeof d.appetiteLogs === 'object') state.appetiteLogs = d.appetiteLogs;
+            if (d.dailyHabits && typeof d.dailyHabits === 'object') state.dailyHabits = d.dailyHabits;
+            if (d.fasting && typeof d.fasting === 'object') state.fasting = d.fasting;
             saveAll();
             closeBackupModal();
             renderAll();
@@ -2748,6 +2954,103 @@
         box.innerHTML = `<div>보통(3점) 위주로 기록 중입니다. 식욕이 특히 잘 잡힌 날(4~5점)과 허기진 날(1~2점)이 쌓이면 정확한 마지노선을 계산합니다.</div>`;
       }
     }
+
+    // =========================================================================
+    // 데일리 수분 · 단백질 · 공복 타이머 보조 트래커
+    // =========================================================================
+    function getHabitForDate(dateStr) {
+      const cur = state.dailyHabits?.[dateStr];
+      return {
+        water: Math.max(0, Number(cur?.water || 0)),
+        protein: Math.max(0, Number(cur?.protein || 0))
+      };
+    }
+    function adjustWater(deltaMl) {
+      const d = state.inspectDate || getTodayStr();
+      const h = getHabitForDate(d);
+      const next = Math.max(0, Math.min(8000, h.water + deltaMl));
+      state.dailyHabits[d] = { ...h, water: next };
+      saveAll();
+      renderDailyHabitWidget();
+      if (deltaMl > 0) showToast(`💧 수분 +${deltaMl}mL 기록 (누적 ${next.toLocaleString()}mL)`);
+    }
+    function adjustProtein(deltaG) {
+      const d = state.inspectDate || getTodayStr();
+      const h = getHabitForDate(d);
+      const next = Math.max(0, Math.min(400, h.protein + deltaG));
+      state.dailyHabits[d] = { ...h, protein: next };
+      saveAll();
+      renderDailyHabitWidget();
+      if (deltaG > 0) showToast(`🥩 단백질 +${deltaG}g 기록 (누적 ${next}g)`);
+    }
+    function setFastingGoal(hours) {
+      state.fasting = { ...(state.fasting || {}), goalHours: Number(hours) || 16 };
+      saveAll();
+      renderDailyHabitWidget();
+    }
+    function toggleFastingTimer() {
+      const f = state.fasting || { active: false, startTs: null, goalHours: 16 };
+      if (f.active) {
+        const hrs = f.startTs ? ((Date.now() - f.startTs) / 3600000).toFixed(1) : '0.0';
+        state.fasting = { active: false, startTs: null, goalHours: f.goalHours || 16 };
+        saveAll();
+        renderDailyHabitWidget();
+        showToast(`⏱️ 공복 종료! 총 ${hrs}시간 공복을 완료했습니다.`);
+      } else {
+        state.fasting = { active: true, startTs: Date.now(), goalHours: f.goalHours || 16 };
+        saveAll();
+        renderDailyHabitWidget();
+        showToast(`⏱️ 공복 타이머를 시작했습니다 (목표 ${state.fasting.goalHours}시간).`);
+      }
+    }
+    function renderDailyHabitWidget() {
+      const today = getTodayStr();
+      const d = state.inspectDate || today;
+      const h = getHabitForDate(d);
+      const waterGoal = 2000;
+      const proteinGoal = 80;
+
+      const badge = document.getElementById('habit-date-badge');
+      if (badge) badge.textContent = d === today ? '오늘 기록' : `${formatShortDate(d)} 기록`;
+
+      const wText = document.getElementById('habit-water-text');
+      const wBar = document.getElementById('habit-water-bar');
+      if (wText) wText.textContent = `${h.water.toLocaleString()} / ${waterGoal.toLocaleString()} mL`;
+      if (wBar) wBar.style.width = `${Math.min(100, Math.round((h.water / waterGoal) * 100))}%`;
+
+      const pText = document.getElementById('habit-protein-text');
+      const pBar = document.getElementById('habit-protein-bar');
+      if (pText) pText.textContent = `${h.protein} / ${proteinGoal} g`;
+      if (pBar) pBar.style.width = `${Math.min(100, Math.round((h.protein / proteinGoal) * 100))}%`;
+
+      const f = state.fasting || { active: false, startTs: null, goalHours: 16 };
+      const goalSel = document.getElementById('fasting-goal-select');
+      if (goalSel) goalSel.value = String(f.goalHours || 16);
+
+      const elText = document.getElementById('fasting-elapsed-text');
+      const pctText = document.getElementById('fasting-pct-text');
+      const btn = document.getElementById('fasting-toggle-btn');
+      if (f.active && f.startTs) {
+        const diffMs = Math.max(0, Date.now() - f.startTs);
+        const totalMin = Math.floor(diffMs / 60000);
+        const hh = Math.floor(totalMin / 60);
+        const mm = totalMin % 60;
+        const pct = Math.min(100, Math.round((diffMs / ((f.goalHours || 16) * 3600000)) * 100));
+        if (elText) elText.textContent = `${hh}시간 ${String(mm).padStart(2, '0')}분`;
+        if (pctText) pctText.textContent = pct >= 100 ? '🎉 목표 달성!' : `${pct}%`;
+        if (btn) {
+          btn.textContent = '⏹ 공복 종료하기';
+          btn.className = 'w-full py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold transition-colors';
+        }
+      } else {
+        if (elText) elText.textContent = '대기 중';
+        if (pctText) pctText.textContent = `목표 ${f.goalHours || 16}h`;
+        if (btn) {
+          btn.textContent = '▶ 공복 시작하기';
+          btn.className = 'w-full py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold transition-colors';
+        }
+      }
+    }
     function getSteadyMetrics(dose, interval) {
       const decay = Math.pow(0.5, interval / HALF_LIFE_DAYS);
       const peak = dose / (1 - decay);
@@ -2963,6 +3266,9 @@
 
       // 식욕 억제 체감 점수 & 마지노선 분석 카드
       renderAppetiteCard(sortedInj, projInj, today);
+
+      // 데일리 수분 · 단백질 · 공복 타이머 위젯
+      renderDailyHabitWidget();
 
       // 통합 타임라인 차트 (최근 21일 ~ 향후 14일)
       const hasData = sortedInj.length > 0 || sortedBody.length > 0;
@@ -4481,6 +4787,28 @@
       showToast(`내 기본 주기가 ${state.sim.doseA}mg / ${state.sim.intervalA}일 주기로 변경되었습니다.`);
     }
 
+    function renderSimScheduleTable(rows, subText) {
+      const tbody = document.getElementById('sim-schedule-tbody');
+      const subEl = document.getElementById('sim-schedule-sub');
+      const badgeEl = document.getElementById('sim-schedule-badge');
+      if (!tbody) return;
+      if (subEl && subText) subEl.textContent = subText;
+      if (badgeEl) badgeEl.textContent = `총 ${rows.length}회`;
+      if (!rows || rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="px-3 py-6 text-center text-slate-400">표시할 투약 스케줄이 없습니다.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = rows.map(r => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-3 py-2 font-extrabold text-indigo-700">${r.round}회</td>
+          <td class="px-3 py-2 font-semibold text-slate-800 whitespace-nowrap">${escapeHtml(r.when)}</td>
+          <td class="px-3 py-2 font-bold text-slate-900">${r.dose} mg</td>
+          <td class="px-3 py-2 text-slate-600">${r.pre.toFixed(2)} mg</td>
+          <td class="px-3 py-2 font-extrabold text-indigo-700">${r.post.toFixed(2)} mg</td>
+          <td class="px-3 py-2 text-[11px] text-slate-500">${escapeHtml(r.note)}</td>
+        </tr>`).join('');
+    }
+
     function renderSimulator(disableAnim = false) {
       attachSimChartGestures();
 
@@ -4576,6 +4904,7 @@
           document.getElementById('sim-chart-sub').textContent = '보유 펜 재고를 입력하면 비교 곡선이 그려집니다.';
           document.getElementById('sim-zoom-status').textContent = '재고 없음';
           document.getElementById('sim-zoom-reset').classList.add('hidden');
+          renderSimScheduleTable([], '보유 펜 재고를 입력하면 회차별 예상 농도표가 표시됩니다.');
           if (charts.sim) { charts.sim.destroy(); charts.sim = null; }
           return;
         }
@@ -4590,6 +4919,27 @@
           ...basePastEvents,
           ...rm.schedule.map(ev => ({ ts: ev.ts, dose: Number(ev.dose) }))
         ];
+
+        // 로드맵 회차별 예상 농도표 생성
+        const rmTableRows = rm.schedule.map(ev => {
+          let pre = 0;
+          for (const prevEv of eventsA) {
+            if (prevEv.ts < ev.ts - 1000) {
+              const elapsed = (ev.ts - prevEv.ts) / 86400000;
+              pre += prevEv.dose * Math.pow(0.5, elapsed / HALF_LIFE_DAYS);
+            }
+          }
+          const dtStr = formatDateStr(new Date(ev.ts));
+          return {
+            round: ev.index,
+            when: `${dtStr} (${getDayKor(dtStr)})`,
+            dose: ev.dose,
+            pre,
+            post: pre + Number(ev.dose),
+            note: `${ev.stageTitle} · ${ev.interval}일 주기`
+          };
+        });
+        renderSimScheduleTable(rmTableRows, `내 재고 로드맵 (${rm.summaryLabel}) 기준 전체 ${rmTableRows.length}회 예상 농도입니다.`);
 
         const eventsB = [...basePastEvents];
         let planBEndTs = roadmapEndTs;
@@ -4800,6 +5150,26 @@
         <div class="bg-indigo-50/70 rounded-xl p-2"><span class="text-[10px] text-slate-500 block">주간 환산</span><span class="text-sm font-extrabold text-indigo-700">${mA.weeklyEq}mg</span></div>
         <div class="bg-indigo-50/70 rounded-xl p-2"><span class="text-[10px] text-slate-500 block">안정기 최고</span><span class="text-sm font-extrabold text-indigo-700">${mA.peak}mg</span></div>
         <div class="bg-indigo-50/70 rounded-xl p-2"><span class="text-[10px] text-slate-500 block">안정기 최저</span><span class="text-sm font-extrabold text-indigo-700">${mA.trough}mg</span></div>`;
+
+      // 직접 설정 플랜 A 회차별 예상 농도표 생성 (최대 12회)
+      const customRows = [];
+      const customShots = Math.min(16, Math.max(8, Math.floor(totalCustomDays / s.intervalA) + 1));
+      let runningConc = 0;
+      for (let idx = 0; idx < customShots; idx++) {
+        const dayNum = Number((idx * s.intervalA).toFixed(1));
+        const pre = idx === 0 ? 0 : runningConc * Math.pow(0.5, s.intervalA / HALF_LIFE_DAYS);
+        const post = pre + s.doseA;
+        runningConc = post;
+        customRows.push({
+          round: idx + 1,
+          when: `${dayNum}일차`,
+          dose: s.doseA,
+          pre,
+          post,
+          note: idx === 0 ? '첫 투여 시작' : idx >= 4 ? '안정기(항정상태) 근접' : '체내 누적 상승 구간'
+        });
+      }
+      renderSimScheduleTable(customRows, `플랜 A (${s.doseA}mg / ${s.intervalA}일 주기) 기준 ${customRows.length}회차 누적 변화표입니다.`);
 
       const rec = getAiRecommendedPlan();
       const recTagsHtml = (rec.tags || []).map(t =>
@@ -5641,6 +6011,108 @@
       }
     }
 
+    function renderBodySummaryReport(sortedBody, analyzedBody) {
+      const card = document.getElementById('body-report-card');
+      const grid = document.getElementById('body-report-grid');
+      const sub = document.getElementById('body-report-sub');
+      if (!card || !grid) return;
+
+      if (!sortedBody || sortedBody.length < 2) {
+        card.classList.add('hidden');
+        return;
+      }
+      card.classList.remove('hidden');
+
+      const first = sortedBody[0];
+      const latest = sortedBody[sortedBody.length - 1];
+      const totalDays = Math.max(1, Math.round(diffDays(latest.date, first.date)));
+      const weightDelta = Number((latest.weight - first.weight).toFixed(1));
+      const minWeight = Math.min(...sortedBody.map(b => b.weight));
+
+      const validFats = analyzedBody.filter(b => b.effBodyFat != null);
+      const fatDelta = validFats.length >= 2
+        ? Number((validFats[validFats.length - 1].effBodyFat - validFats[0].effBodyFat).toFixed(1))
+        : null;
+      const minFat = validFats.length > 0 ? Math.min(...validFats.map(b => b.effBodyFat)) : null;
+
+      const validMuscles = analyzedBody.filter(b => b.effMuscle != null);
+      const muscleDelta = validMuscles.length >= 2
+        ? Number((validMuscles[validMuscles.length - 1].effMuscle - validMuscles[0].effMuscle).toFixed(1))
+        : null;
+
+      const cutoff7 = addDays(latest.date, -7);
+      const ref7 = sortedBody.find(b => b.date >= cutoff7 && b.date !== latest.date);
+      const weekDelta = ref7 ? Number((latest.weight - ref7.weight).toFixed(1)) : null;
+
+      if (sub) {
+        sub.textContent = `${first.date} ~ ${latest.date} (총 ${totalDays}일 · ${sortedBody.length}회 측정 기록 기준)`;
+      }
+
+      grid.innerHTML = `
+        <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3">
+          <span class="text-[10px] font-bold text-slate-500 block">누적 체중 변화</span>
+          <span class="text-base font-extrabold ${weightDelta <= 0 ? 'text-emerald-600' : 'text-rose-600'}">${weightDelta > 0 ? '+' : ''}${weightDelta} kg</span>
+          <span class="text-[10px] text-slate-400 block mt-0.5">${first.weight} → ${latest.weight}kg (최저 ${minWeight}kg)</span>
+        </div>
+        <div class="rounded-xl bg-rose-50/60 border border-rose-100 p-3">
+          <span class="text-[10px] font-bold text-slate-500 block">순수 체지방 변화</span>
+          <span class="text-base font-extrabold ${fatDelta != null && fatDelta <= 0 ? 'text-rose-600' : 'text-slate-700'}">${fatDelta != null ? `${fatDelta > 0 ? '+' : ''}${fatDelta} kg` : '-'}</span>
+          <span class="text-[10px] text-slate-400 block mt-0.5">${minFat != null ? `역대 최저 지방 ${minFat}kg` : '체지방 기록 대기'}</span>
+        </div>
+        <div class="rounded-xl bg-emerald-50/60 border border-emerald-100 p-3">
+          <span class="text-[10px] font-bold text-slate-500 block">골격근량 변화</span>
+          <span class="text-base font-extrabold ${muscleDelta != null && muscleDelta >= 0 ? 'text-emerald-700' : 'text-amber-700'}">${muscleDelta != null ? `${muscleDelta > 0 ? '+' : ''}${muscleDelta} kg` : '-'}</span>
+          <span class="text-[10px] text-slate-400 block mt-0.5">${muscleDelta != null ? (muscleDelta >= -0.5 ? '근육 보존 우수 💪' : '단백질·수분 보강 권장') : '골격근 기록 대기'}</span>
+        </div>
+        <div class="rounded-xl bg-indigo-50/70 border border-indigo-100 p-3">
+          <span class="text-[10px] font-bold text-slate-500 block">최근 7일 변화</span>
+          <span class="text-base font-extrabold text-indigo-700">${weekDelta != null ? `${weekDelta > 0 ? '+' : ''}${weekDelta} kg` : '-'}</span>
+          <span class="text-[10px] text-slate-400 block mt-0.5">주 평균 ${((weightDelta / totalDays) * 7).toFixed(2)}kg 페이스</span>
+        </div>`;
+    }
+
+    function copyBodyReportText() {
+      const sortedBody = getSortedBodyLogs();
+      if (sortedBody.length < 2) {
+        showToast('복사할 누적 기록이 부족합니다.', 'error');
+        return;
+      }
+      const analyzedBody = analyzeBodyLogsWithAnomalyFilter(sortedBody);
+      const first = sortedBody[0];
+      const latest = sortedBody[sortedBody.length - 1];
+      const totalDays = Math.max(1, Math.round(diffDays(latest.date, first.date)));
+      const wDelta = Number((latest.weight - first.weight).toFixed(1));
+      const validFats = analyzedBody.filter(b => b.effBodyFat != null);
+      const validMuscles = analyzedBody.filter(b => b.effMuscle != null);
+      const lines = [
+        `[맞은자로 체성분 리포트 · ${totalDays}일차]`,
+        `• 기간: ${first.date} ~ ${latest.date} (${sortedBody.length}회 측정)`,
+        `• 체중: ${first.weight}kg → ${latest.weight}kg (${wDelta > 0 ? '+' : ''}${wDelta}kg)`
+      ];
+      if (validFats.length >= 2) {
+        const fd = Number((validFats[validFats.length - 1].effBodyFat - validFats[0].effBodyFat).toFixed(1));
+        lines.push(`• 체지방: ${validFats[0].effBodyFat}kg → ${validFats[validFats.length - 1].effBodyFat}kg (${fd > 0 ? '+' : ''}${fd}kg)`);
+      }
+      if (validMuscles.length >= 2) {
+        const md = Number((validMuscles[validMuscles.length - 1].effMuscle - validMuscles[0].effMuscle).toFixed(1));
+        lines.push(`• 골격근: ${validMuscles[0].effMuscle}kg → ${validMuscles[validMuscles.length - 1].effMuscle}kg (${md > 0 ? '+' : ''}${md}kg)`);
+      }
+
+      const ta = document.createElement('textarea');
+      ta.value = lines.join('\n');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('누적 체성분 요약 리포트가 클립보드에 복사되었습니다!');
+      } catch (_) {
+        showToast('복사에 실패했습니다.', 'error');
+      }
+      ta.remove();
+    }
+
     function setGoalWeight(val) {
       const n = parseFloat(val);
       state.goalWeight = (!isNaN(n) && n > 20 && n < 250) ? Number(n.toFixed(1)) : null;
@@ -6156,6 +6628,7 @@
       const analyzedBody = analyzeBodyLogsWithAnomalyFilter(sortedBody);
       const sortedInj = getSortedInjections();
       renderBodyProfile(sortedBody);
+      renderBodySummaryReport(sortedBody, analyzedBody);
 
       let filtered = analyzedBody;
       if (state.bodyRange !== 'all' && analyzedBody.length > 0) {
@@ -6718,6 +7191,11 @@
         renderAdSlots();
         switchTab('dashboard');
         maybeShowFirstVisitOnboarding();
+        setInterval(() => {
+          if (state.activeTab === 'dashboard' && state.fasting?.active) {
+            renderDailyHabitWidget();
+          }
+        }, 60000);
       } catch (err) {
         console.error('initApp error:', err);
       }
