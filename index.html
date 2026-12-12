@@ -430,12 +430,12 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 class="text-base font-bold text-slate-900">🧭 보유 펜 기반 단계별 증량 로드맵</h3>
-              <p class="text-xs text-slate-500 mt-0.5">보유 중인 모든 용량(2.5~15mg)을 낮은 용량부터 순서대로, 큰 공백은 징검다리 주기로 자동 배치합니다.</p>
+              <p class="text-xs text-slate-500 mt-0.5">보유 중인 모든 용량(2.5~15mg)을 낮은 용량부터 순서대로, 큰 공백은 징검다리·테이퍼링 주기로 자동 배치합니다.</p>
             </div>
-            <div class="flex items-center gap-1.5">
+            <div class="flex items-center gap-1.5 flex-wrap">
               <button type="button" onclick="setRoadmapPreset('balanced')" data-rm="balanced" class="roadmap-preset-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border">밸런스형</button>
               <button type="button" onclick="setRoadmapPreset('fast')" data-rm="fast" class="roadmap-preset-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border">빠른 증량</button>
-              <button type="button" onclick="setRoadmapPreset('long')" data-rm="long" class="roadmap-preset-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border">장기 유지</button>
+              <button type="button" onclick="setRoadmapPreset('long')" data-rm="long" class="roadmap-preset-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border">장기 유지(테이퍼링)</button>
             </div>
           </div>
 
@@ -595,12 +595,12 @@
 
           <!-- 플랜 A - 내 재고 로드맵 영역 -->
           <div id="plan-a-roadmap-body" class="hidden space-y-3">
-            <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
               <span class="text-xs font-bold text-slate-600">로드맵 스타일 선택</span>
-              <div class="flex items-center gap-1">
+              <div class="flex items-center gap-1 flex-wrap">
                 <button type="button" onclick="setRoadmapPreset('balanced')" data-rm="balanced" class="roadmap-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border">밸런스형</button>
                 <button type="button" onclick="setRoadmapPreset('fast')" data-rm="fast" class="roadmap-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border">빠른 증량</button>
-                <button type="button" onclick="setRoadmapPreset('long')" data-rm="long" class="roadmap-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border">장기 유지</button>
+                <button type="button" onclick="setRoadmapPreset('long')" data-rm="long" class="roadmap-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border">장기 유지(테이퍼링)</button>
               </div>
             </div>
             <div id="sim-roadmap-summary" class="space-y-2.5"></div>
@@ -953,14 +953,19 @@
             <!-- 선택용 Gemini AI 키 설정 -->
             <div class="pt-0.5">
               <button type="button" onclick="toggleApiKeyBox()" class="text-[10px] font-semibold text-slate-400 hover:text-indigo-600 underline">
-                더 정밀한 AI 인식용 키 설정 (선택 · 없어도 OCR 작동)
+                더 정밀한 AI 인식용 키 설정 (무료 Gemini 키 연결 방법 보기)
               </button>
-              <div id="api-key-box" class="hidden mt-1.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
-                <p class="text-[10px] text-slate-500 leading-relaxed">
-                  키가 없어도 무료 내장 OCR로 바로 인식됩니다. 복잡한 사진의 인식률을 더 높이고 싶을 때만 무료 Gemini API 키를 넣어주세요.
+              <div id="api-key-box" class="hidden mt-1.5 p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-[11px]">
+                <p class="text-slate-600 leading-relaxed font-semibold">
+                  무료 Gemini API 키 연결 순서 (약 1분 소요):
                 </p>
-                <div class="flex items-center gap-1.5">
-                  <input id="custom-api-key-input" type="password" placeholder="AIza..." class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500" />
+                <ol class="list-decimal list-inside text-[10px] text-slate-500 space-y-1 leading-relaxed">
+                  <li>Google AI Studio (<strong class="text-slate-700">aistudio.google.com</strong>)에 Google 계정으로 접속합니다.</li>
+                  <li>왼쪽 메뉴에서 <strong class="text-slate-700">Get API key</strong> → <strong class="text-slate-700">Create API key</strong>를 눌러 키를 발급받습니다.</li>
+                  <li>발급된 <code class="px-1 py-0.5 rounded bg-slate-200 text-slate-700">AIza...</code> 키를 아래 입력칸에 붙여넣고 <strong class="text-slate-700">저장</strong>을 누릅니다.</li>
+                </ol>
+                <div class="flex items-center gap-1.5 pt-0.5">
+                  <input id="custom-api-key-input" type="password" placeholder="AIza... (여기에 붙여넣기)" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500" />
                   <button type="button" onclick="saveCustomApiKey()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-white text-[11px] font-bold">저장</button>
                 </div>
               </div>
@@ -2691,7 +2696,7 @@
               <div class="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 font-extrabold text-xs flex items-center justify-center shrink-0">${roundNum}차</div>
               <div>
                 <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="font-bold text-slate-900 text-sm">${inj.date} (${getDayKor(inj.date)}) ${inj.time || '18:00'}</span>
+                  <span class="font-bold text-slate-900 text-sm">${inj.date} (${getDayKor(inj.date)}) ${inj.time || ''}</span>
                   <span class="px-2 py-0.5 rounded-md bg-indigo-600 text-white text-xs font-bold">${inj.dose} mg</span>
                   ${inj.site ? `<span class="px-2 py-0.5 rounded-md bg-slate-200 text-slate-700 text-[11px] font-semibold">${escapeHtml(inj.site)}</span>` : ''}
                 </div>
@@ -2744,22 +2749,55 @@
       if (ownedDoses.length === 1) {
         const { dose, count } = ownedDoses[0];
 
-        if (count === 1) {
+        if (state.roadmapPreset === 'long' && count >= 2) {
+          const taperCount = count >= 4 ? Math.max(1, Math.floor(count * 0.4)) : 1;
+          const baseCount = count - taperCount;
+          const baseIv = dose >= 10 ? 7 : 5;
+          const taperIv = 10;
+          const target5mgIv = dose > 5 ? Number(Math.min(14, Math.max(7, (dose / 5) * 7)).toFixed(1)) : taperIv;
+          if (baseCount > 0) {
+            stages.push({
+              title: `${dose}mg (${baseIv}일 주기 · 본 감량 유지)`,
+              dose,
+              interval: baseIv,
+              count: baseCount
+            });
+          }
+          if (dose > 5 && taperCount >= 2) {
+            const step1Cnt = Math.floor(taperCount / 2);
+            const step2Cnt = taperCount - step1Cnt;
+            stages.push({
+              title: `${dose}mg 테이퍼링 1차 (${taperIv}일 주기 · 주간 ${(dose * 0.7).toFixed(1)}mg급)`,
+              dose,
+              interval: taperIv,
+              count: step1Cnt,
+              isBridge: true
+            });
+            stages.push({
+              title: `${dose}mg 테이퍼링 2차 (${target5mgIv}일 주기 · 약 5mg 유지선)`,
+              dose,
+              interval: target5mgIv,
+              count: step2Cnt,
+              isBridge: true
+            });
+          } else {
+            stages.push({
+              title: `${dose}mg 테이퍼링 (${taperIv}일 주기 · ${dose <= 5 ? `약 ${(dose * 0.7).toFixed(1)}mg 유지` : '간격 넓히기'})`,
+              dose,
+              interval: taperIv,
+              count: taperCount,
+              isBridge: true
+            });
+          }
+        } else if (count === 1) {
           stages.push({
-            title: `1단계 · ${dose}mg (${state.regimen.interval}일 주기)`,
+            title: `${dose}mg (${state.regimen.interval}일 주기)`,
             dose,
             interval: Number(state.regimen.interval || 7),
             count: 1
           });
         } else if (dose >= 15) {
-          if (state.roadmapPreset === 'long' && count >= 4) {
-            const s1 = Math.ceil(count / 2);
-            const s2 = count - s1;
-            stages.push({ title: `1단계 · 15mg 정석 유지 (7일 주기)`, dose: 15, interval: 7, count: s1 });
-            stages.push({ title: `2단계 · 15mg 테이퍼링 (10일 주기)`, dose: 15, interval: 10, count: s2 });
-          } else {
-            stages.push({ title: `1단계 · 15mg 최대 용량 유지 (7일 주기)`, dose: 15, interval: 7, count });
-          }
+          stages.push({ title: `15mg 최대 용량 유지 (7일 주기)`, dose: 15, interval: 7, count });
         } else {
           const intervalConfig = {
             2.5: { s1: 7, s2: 5, label1: '초기 적응', label2: '3.5mg급 증량' },
@@ -2778,14 +2816,14 @@
           const s2 = count - s1;
 
           stages.push({
-            title: `1단계 · ${dose}mg ${intervalConfig.s1}일 주기 (${intervalConfig.label1})`,
+            title: `${dose}mg ${intervalConfig.s1}일 주기 (${intervalConfig.label1})`,
             dose,
             interval: intervalConfig.s1,
             count: s1
           });
           if (s2 > 0) {
             stages.push({
-              title: `2단계 · ${dose}mg ${intervalConfig.s2}일 주기 (${intervalConfig.label2})`,
+              title: `${dose}mg ${intervalConfig.s2}일 주기 (${intervalConfig.label2})`,
               dose,
               interval: intervalConfig.s2,
               count: s2
@@ -2808,6 +2846,29 @@
             : idx === ownedDoses.length - 1
             ? '최종 집중'
             : '단계 유지';
+
+          if (state.roadmapPreset === 'long' && idx === ownedDoses.length - 1 && remaining >= 2) {
+            const taperCount = Math.max(1, Math.floor(remaining * 0.45));
+            const mainCount = remaining - taperCount;
+            if (mainCount > 0) {
+              stages.push({
+                title: `${item.dose}mg (${baseIv}일 주기 · 마무리 감량)`,
+                dose: item.dose,
+                interval: baseIv,
+                count: mainCount
+              });
+            }
+            const target5mgIv = item.dose > 5 ? Number(Math.min(14, Math.max(10, (item.dose / 5) * 7)).toFixed(1)) : 10;
+            stages.push({
+              title: `${item.dose}mg 테이퍼링 (10일 → ${target5mgIv}일 주기 · 약 5mg 유지선 전환)`,
+              dose: item.dose,
+              interval: 10,
+              count: taperCount,
+              isBridge: true
+            });
+            prevWeeklyEq = item.dose * (7 / 10);
+            return;
+          }
 
           if (prevWeeklyEq > 0 && (item.dose - prevWeeklyEq) >= 3.5 && remaining >= 2) {
             const softCount = remaining >= 4 ? 2 : 1;
@@ -4279,14 +4340,24 @@
       const box = document.getElementById('api-key-box');
       box.classList.toggle('hidden');
       if (!box.classList.contains('hidden')) {
-        document.getElementById('custom-api-key-input').value = localStorage.getItem(CUSTOM_API_KEY_STORAGE) || '';
+        document.getElementById('custom-api-key-input').value = getStoredGeminiApiKey();
+      }
+    }
+    function getStoredGeminiApiKey() {
+      try {
+        const raw = localStorage.getItem(CUSTOM_API_KEY_STORAGE) || '';
+        return String(raw).trim().replace(/^["']|["']$/g, '');
+      } catch {
+        return '';
       }
     }
     function saveCustomApiKey() {
-      const val = document.getElementById('custom-api-key-input').value.trim();
+      const val = String(document.getElementById('custom-api-key-input').value || '')
+        .trim()
+        .replace(/^["']|["']$/g, '');
       if (val) {
         localStorage.setItem(CUSTOM_API_KEY_STORAGE, val);
-        showToast('AI API 키가 저장되었습니다.');
+        showToast('AI API 키가 저장되었습니다. [✨ AI 정밀 인식]을 눌러보세요.');
       } else {
         localStorage.removeItem(CUSTOM_API_KEY_STORAGE);
         showToast('저장된 AI 키를 삭제했습니다.');
@@ -4371,11 +4442,12 @@
       const compact = text.replace(/\s+/g, ' ');
 
       let date = '';
-      const dm = compact.match(/(20\d{2})\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})/);
+      const dm = compact.match(/(?:20\d{2}|2[1-6])\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})/);
       if (dm) {
-        const mo = Number(dm[2]), dy = Number(dm[3]);
+        const rawYear = dm[0].match(/20\d{2}/)?.[0] || `20${dm[0].slice(0, 2)}`;
+        const mo = Number(dm[1]), dy = Number(dm[2]);
         if (mo >= 1 && mo <= 12 && dy >= 1 && dy <= 31) {
-          date = `${dm[1]}-${String(mo).padStart(2, '0')}-${String(dy).padStart(2, '0')}`;
+          date = `${rawYear}-${String(mo).padStart(2, '0')}-${String(dy).padStart(2, '0')}`;
         }
       } else {
         const mdm = compact.match(/(?:측정|일시|기록)?[^0-9]{0,8}(\d{1,2})\s*[/월.-]\s*(\d{1,2})/);
@@ -4387,9 +4459,10 @@
         }
       }
 
-      const pickNumberFromLineAndNeighbors = (lineIdx, patterns, minVal, maxVal) => {
+      const pickNumberFromLineAndNeighbors = (lineIdx, patterns, minVal, maxVal, preferDecimal = true) => {
         const candidateLines = [lines[lineIdx]];
         if (lineIdx + 1 < lines.length) candidateLines.push(lines[lineIdx + 1]);
+        if (lineIdx + 2 < lines.length) candidateLines.push(lines[lineIdx + 2]);
         if (lineIdx - 1 >= 0) candidateLines.push(lines[lineIdx - 1]);
         for (const target of candidateLines) {
           if (!target) continue;
@@ -4400,20 +4473,26 @@
               if (!isNaN(v) && v >= minVal && v <= maxVal) return v;
             }
           }
-          const numMatches = [...target.matchAll(/(\d{1,4}(?:\.\d{1,2})?)/g)];
-          for (const nm of numMatches) {
-            const v = parseFloat(nm[1]);
-            if (!isNaN(v) && v >= minVal && v <= maxVal) return v;
+          const numMatches = [...target.matchAll(/(\d{1,4}(?:\.\d{1,2})?)/g)]
+            .map(nm => parseFloat(nm[1]))
+            .filter(v => !isNaN(v) && v >= minVal && v <= maxVal);
+          if (numMatches.length > 0) {
+            if (preferDecimal) {
+              const dec = numMatches.find(v => !Number.isInteger(v));
+              if (dec !== undefined) return dec;
+            }
+            return numMatches[0];
           }
         }
         return null;
       };
 
-      const searchByKeywords = (keywords, patterns, minVal, maxVal) => {
+      const searchByKeywords = (keywords, patterns, minVal, maxVal, excludeKeywords = [], preferDecimal = true) => {
         for (let i = 0; i < lines.length; i++) {
           const low = lines[i].toLowerCase().replace(/\s+/g, '');
+          if (excludeKeywords.some(ex => low.includes(ex))) continue;
           if (keywords.some(k => low.includes(k))) {
-            const val = pickNumberFromLineAndNeighbors(i, patterns, minVal, maxVal);
+            const val = pickNumberFromLineAndNeighbors(i, patterns, minVal, maxVal, preferDecimal);
             if (val !== null) return val;
           }
         }
@@ -4428,30 +4507,38 @@
       };
 
       const weight = searchByKeywords(
-        ['체중', '몸무게', 'weight'],
+        ['체중', '몸무게', '무게', 'weight'],
         [
-          /(?:체\s*중|몸\s*무\s*게|Weight)[^0-9]{0,18}(\d{2,3}\.\d{1,2})/,
-          /(?:체\s*중|몸\s*무\s*게|Weight)[^0-9]{0,18}(\d{2,3})\s*kg/i
+          /(?:체\s*중|몸\s*무\s*게|무\s*게|Weight)[^0-9]{0,28}(\d{2,3}\.\d{1,2})/,
+          /(?:체\s*중|몸\s*무\s*게|무\s*게|Weight)[^0-9]{0,28}(\d{2,3})\s*kg/i,
+          /(\d{2,3}\.\d{1,2})\s*kg\s*(?:체중|무게|측정)/i
         ],
         30,
-        260
+        260,
+        ['목표', '적정', '제지방', '무지방', '조절', '평균', '표준']
       );
 
       let bodyFat = searchByKeywords(
         ['체지방량', '지방량', 'bodyfatmass', 'fatmass'],
         [
-          /(?:체\s*지\s*방\s*량|지\s*방\s*량|Body\s*Fat\s*Mass)[^0-9%]{0,20}(\d{1,3}\.\d{1,2})\s*(?:kg)?/i
+          /(?:체\s*지\s*방\s*량|지\s*방\s*량|Body\s*Fat\s*Mass)[^0-9%]{0,28}(\d{1,3}\.\d{1,2})\s*(?:kg)?/i,
+          /(?:체\s*지\s*방)[^0-9%]{0,28}(\d{1,3}\.\d{1,2})\s*kg/i
         ],
-        3,
-        160
+        1.5,
+        160,
+        ['조절', '목표', '기준', '평균']
       );
 
       if (bodyFat === null) {
         const fatGeneric = searchByKeywords(
           ['체지방'],
-          [/(?:체\s*지\s*방)[^0-9%]{0,16}(\d{1,3}\.\d{1,2})\s*kg/i],
-          3,
-          160
+          [
+            /(?:체\s*지\s*방)[^0-9%]{0,28}(\d{1,3}\.\d{1,2})\s*kg/i,
+            /(?:체\s*지\s*방)[^0-9%]{0,28}(\d{1,3}\.\d{1,2})/i
+          ],
+          1.5,
+          160,
+          ['체지방률', '체지방율', '조절', '목표']
         );
         if (fatGeneric !== null) bodyFat = fatGeneric;
       }
@@ -4459,7 +4546,7 @@
       if (bodyFat === null && weight !== null) {
         const fatPct = searchByKeywords(
           ['체지방률', '체지방율', 'fatrate'],
-          [/(?:체\s*지\s*방\s*률|체\s*지\s*방\s*율|Fat\s*Rate)[^0-9]{0,16}(\d{1,2}\.\d{1,2})\s*%?/i],
+          [/(?:체\s*지\s*방\s*률|체\s*지\s*방\s*율|Fat\s*Rate)[^0-9]{0,24}(\d{1,2}\.\d{1,2})\s*%?/i],
           4,
           75
         );
@@ -4469,19 +4556,24 @@
       const muscle = searchByKeywords(
         ['골격근량', '골격근', 'skeletalmuscle'],
         [
-          /(?:골\s*격\s*근\s*량|골\s*격\s*근|Skeletal\s*Muscle)[^0-9]{0,20}(\d{1,2}\.\d{1,2})/i
+          /(?:골\s*격\s*근\s*량|골\s*격\s*근|Skeletal\s*Muscle)[^0-9]{0,28}(\d{1,2}\.\d{1,2})/i,
+          /(\d{1,2}\.\d{1,2})\s*(?:kg)?\s*골\s*격\s*근/i
         ],
         10,
-        90
+        90,
+        ['조절', '지수', 'smi', '비율', '균형']
       );
 
       const bmr = searchByKeywords(
-        ['기초대사량', '기초대사', 'bmr', 'metabolism'],
+        ['기초대사량', '기초대사', '기초대사율', 'bmr', 'metabolism'],
         [
-          /(?:기\s*초\s*대\s*사\s*량|기\s*초\s*대\s*사|BMR)[^0-9]{0,18}(\d{3,4})\s*(?:kcal)?/i
+          /(?:기\s*초\s*대\s*사\s*량|기\s*초\s*대\s*사|기\s*초\s*대\s*사\s*율|BMR)[^0-9]{0,26}(\d{3,4})\s*(?:kcal)?/i,
+          /(\d{3,4})\s*kcal/i
         ],
         700,
-        4500
+        4500,
+        [],
+        false
       );
 
       return { date, weight, bodyFat, muscle, bmr };
@@ -4612,52 +4704,91 @@
           '- note: 인식된 체지방률(%)이나 신체점수 등 핵심 메모 1줄 (없으면 빈 문자열)'
         ].join('\n');
 
-        const apiKey = localStorage.getItem(CUSTOM_API_KEY_STORAGE) || '';
-        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+        const apiKey = getStoredGeminiApiKey();
+        if (!apiKey) {
+          throw new Error('NO_API_KEY');
+        }
+        if (!/^AIza[A-Za-z0-9_-]{20,}$/.test(apiKey)) {
+          throw new Error('INVALID_KEY_FORMAT');
+        }
 
-        const res = await fetch(apiUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{
-              role: 'user',
-              parts: [
-                { text: prompt },
-                { inlineData: { mimeType: 'image/jpeg', data: base64ImageData } }
-              ]
-            }],
-            generationConfig: {
-              responseMimeType: 'application/json',
-              responseSchema: {
-                type: 'OBJECT',
-                properties: {
-                  date: { type: 'STRING' },
-                  weight: { type: 'NUMBER', nullable: true },
-                  bodyFat: { type: 'NUMBER', nullable: true },
-                  muscle: { type: 'NUMBER', nullable: true },
-                  bmr: { type: 'NUMBER', nullable: true },
-                  note: { type: 'STRING' }
-                }
+        const models = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-3.6-flash'];
+        let parsed = null;
+        let lastErrMsg = '';
+
+        const payload = {
+          contents: [{
+            role: 'user',
+            parts: [
+              { text: prompt },
+              { inlineData: { mimeType: 'image/jpeg', data: base64ImageData } }
+            ]
+          }],
+          generationConfig: {
+            responseMimeType: 'application/json',
+            responseSchema: {
+              type: 'OBJECT',
+              properties: {
+                date: { type: 'STRING' },
+                weight: { type: 'NUMBER', nullable: true },
+                bodyFat: { type: 'NUMBER', nullable: true },
+                muscle: { type: 'NUMBER', nullable: true },
+                bmr: { type: 'NUMBER', nullable: true },
+                note: { type: 'STRING' }
               }
             }
-          })
-        });
-        if (!res.ok) throw new Error(`API ${res.status}`);
-        const result = await res.json();
-        const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (!text) throw new Error('응답 없음');
+          }
+        };
 
-        const parsed = JSON.parse(text);
+        for (const modelName of models) {
+          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
+          const res = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (!res.ok) {
+            let detail = `HTTP ${res.status}`;
+            try {
+              const errJson = await res.json();
+              detail = errJson?.error?.message || detail;
+            } catch (_) {}
+            lastErrMsg = detail;
+            if (res.status === 400 || res.status === 403 || res.status === 429) {
+              break;
+            }
+            continue;
+          }
+          const result = await res.json();
+          const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (!text) {
+            lastErrMsg = '빈 응답';
+            continue;
+          }
+          parsed = JSON.parse(text);
+          break;
+        }
+
+        if (!parsed) {
+          throw new Error(lastErrMsg || 'AI 응답을 받지 못했습니다.');
+        }
+
         applyRecognizedValues(parsed, 'AI 정밀 인식');
       } catch (err) {
-        if (autoFallbackToOcr) {
+        if (err?.message === 'NO_API_KEY' && autoFallbackToOcr) {
           btn.disabled = false;
           ocrBtn.disabled = false;
           btn.textContent = '✨ AI 정밀 인식';
           await runOfflineOCR();
           return;
         }
-        setAiScanStatus('error', 'AI 인식에 실패했습니다. 왼쪽 [🔍 내장 OCR 인식] 버튼은 키 없이 바로 작동합니다!');
+        const msg =
+          err?.message === 'NO_API_KEY'
+            ? '저장된 Gemini API 키가 없습니다. 아래 [더 정밀한 AI 인식용 키 설정]에서 AIza... 키를 저장해 주세요.'
+            : err?.message === 'INVALID_KEY_FORMAT'
+            ? 'API 키 형식이 올바르지 않습니다. Google AI Studio에서 발급한 AIza... 키를 공백 없이 붙여넣어 주세요.'
+            : `AI 인식 실패 (${err?.message || '키 또는 할당량 확인'}). [🔍 내장 OCR 인식]도 함께 써보세요.`;
+        setAiScanStatus('error', msg);
       } finally {
         btn.disabled = false;
         ocrBtn.disabled = false;
