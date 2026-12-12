@@ -1926,18 +1926,18 @@
     // =========================================================================
     // 광고 배너 설정 (GitHub Pages 배포 시 본인 광고 ID만 채워 넣으세요)
     // =========================================================================
-    const AD_CONFIG = {
-      provider: 'adsense', // 'adsense' (구글 애드센스) | 'adfit' (카카오 애드핏) | 'none' (숨김)
-      adsenseClient: '',   // 예: 'ca-pub-1234567890123456'
+const AD_CONFIG = {
+      provider: 'adsense',
+      adsenseClient: 'ca-pub-2816192577648403',
       slots: {
-        mid: '',           // 대시보드 중간 배너 슬롯 ID (예: '1111111111')
-        bottom: ''         // 하단 공통 배너 슬롯 ID (예: '2222222222')
-      },
-      adfitUnits: {
-        mid: '',           // 카카오 애드핏 사용 시 광고단위 ID (예: 'DAN-xxxxxxxxxxxx')
+        mid: '',
         bottom: ''
       },
-      showPreviewPlaceholder: false // 승인 신청 시 깨끗한 화면 유지를 위해 기본 false (테스트 시 true)
+      adfitUnits: {
+        mid: '',
+        bottom: ''
+      },
+      showPreviewPlaceholder: false
     };
 
     function renderAdSlots() {
