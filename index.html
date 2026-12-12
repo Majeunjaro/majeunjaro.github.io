@@ -4708,7 +4708,7 @@
         if (!apiKey) {
           throw new Error('NO_API_KEY');
         }
-        if (!/^AIza[A-Za-z0-9_-]{20,}$/.test(apiKey)) {
+        if (!/^(AIza|AQ\.)[A-Za-z0-9._-]{15,}$/.test(apiKey)) {
           throw new Error('INVALID_KEY_FORMAT');
         }
 
