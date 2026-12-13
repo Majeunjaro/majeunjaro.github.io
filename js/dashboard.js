@@ -1,0 +1,396 @@
+// =========================================================================
+// 마즌자로 · 대시보드 모듈 (js/dashboard.js)
+// 오늘의 농도 · 일별 스크롤 · 권장 부위 · 퀵펜 진행 카드 · 식욕 마지노선 · 수분/단백질/공복 · 타임라인 차트
+// =========================================================================
+
+function setInspectDate(dateStr) {
+  if (!dateStr) return;
+  state.inspectDate = dateStr;
+  renderDashboard();
+}
+
+function shiftInspectDate(delta) {
+  state.inspectDate = addDays(state.inspectDate, delta);
+  renderDashboard();
+}
+
+// =========================================================================
+// 식욕 억제 점수 (1~5점) & 마지노선 농도 분석
+// =========================================================================
+function setAppetiteScore(score) {
+  const d = state.inspectDate;
+  if (state.appetiteLogs[d] === score) {
+    delete state.appetiteLogs[d];
+    saveAll();
+    renderDashboard();
+    showToast(`${formatShortDate(d)} 식욕 점수를 취소했습니다.`);
+    return;
+  }
+  state.appetiteLogs[d] = score;
+  saveAll();
+  renderDashboard();
+  const meta = APPETITE_SCORES.find(x => x.score === score);
+  showToast(`${formatShortDate(d)} 식욕 억제 ${score}점(${meta.label}) 기록 완료!`);
+}
+
+function renderAppetiteCard(sortedInj, projInj, today) {
+  const d = state.inspectDate;
+  const conc = d > today ? calcConcOnDate(projInj, d, true) : calcConcOnDate(sortedInj, d, true);
+  const curScore = state.appetiteLogs[d] || null;
+  document.getElementById('appetite-date-label').textContent = d === today ? '오늘' : `${formatShortDate(d)} (${getDayKor(d)})`;
+  document.getElementById('appetite-conc-label').textContent = `${conc.toFixed(2)}mg`;
+
+  const entries = Object.entries(state.appetiteLogs || {})
+    .filter(([, sc]) => sc >= 1 && sc <= 5)
+    .map(([dateStr, score]) => ({ date: dateStr, score, conc: calcConcOnDate(sortedInj, dateStr, true) }));
+  document.getElementById('appetite-count-badge').textContent = `누적 ${entries.length}일 기록`;
+
+  document.getElementById('appetite-score-buttons').innerHTML = APPETITE_SCORES.map(item => `
+    <button type="button" onclick="setAppetiteScore(${item.score})" class="flex flex-col items-center justify-center py-2.5 px-1 rounded-xl border transition-all ${
+      curScore === item.score
+        ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm scale-[1.02]'
+        : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-indigo-50/60'
+    }">
+      <span class="text-base leading-none">${item.emoji}</span>
+      <span class="text-xs font-extrabold mt-1">${item.score}점</span>
+      <span class="text-[10px] font-semibold mt-0.5 ${curScore === item.score ? 'text-indigo-100' : 'text-slate-500'}">${item.label}</span>
+    </button>`).join('');
+
+  const box = document.getElementById('appetite-analysis-box');
+  const valid = entries.filter(e => e.conc > 0);
+  if (valid.length < 3) {
+    box.innerHTML = `<div>식욕 억제 점수를 <strong>${3 - valid.length}일 더</strong> 기록하면(투약 기록 포함), 내 몸의 <strong>입터짐 마지노선 농도(mg)</strong>를 자동으로 분석해 드립니다.</div>`;
+    return;
+  }
+  const low = valid.filter(e => e.score <= 2);
+  const high = valid.filter(e => e.score >= 4);
+  const avgOf = arr => arr.length ? arr.reduce((s, x) => s + x.conc, 0) / arr.length : null;
+  const lowAvg = avgOf(low), highAvg = avgOf(high);
+
+  if (lowAvg !== null && highAvg !== null) {
+    const th = ((lowAvg + highAvg) / 2).toFixed(1);
+    box.innerHTML = `
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+        <span class="font-extrabold text-indigo-800">🎯 내 식욕 억제 마지노선: 약 ${th} mg</span>
+        <span class="text-[11px] font-bold text-slate-500">허기 평균 ${lowAvg.toFixed(1)}mg · 잘 잡힘 평균 ${highAvg.toFixed(1)}mg</span>
+      </div>
+      <p class="text-[11px] text-slate-600">체내 농도가 <strong>${th}mg</strong> 아래로 떨어지면 식욕이 살아나는 패턴입니다.</p>`;
+  } else if (highAvg !== null) {
+    box.innerHTML = `<div class="font-extrabold text-emerald-700">✅ 현재까지 식욕 억제 매우 양호 (평균 ${highAvg.toFixed(1)}mg)</div>`;
+  } else if (lowAvg !== null) {
+    box.innerHTML = `<div class="font-extrabold text-rose-700">⚠️ 최근 식욕 억제 부족 신호 (${Math.max(...low.map(e => e.conc)).toFixed(1)}mg 이하에서 허기 발생)</div>`;
+  } else {
+    box.innerHTML = `<div>보통(3점) 위주로 기록 중입니다.</div>`;
+  }
+}
+
+// =========================================================================
+// 데일리 수분 · 단백질 · 공복 타이머 (체중 비례 권장 목표 + 체성분 연동)
+// =========================================================================
+function adjustWater(deltaMl) {
+  const d = state.inspectDate || getTodayStr();
+  const h = getHabitForDate(d);
+  const next = Math.max(0, Math.min(8000, h.water + deltaMl));
+  state.dailyHabits[d] = { ...h, water: next };
+  saveAll();
+  renderDailyHabitWidget();
+  if (deltaMl > 0) showToast(`💧 수분 +${deltaMl}mL 기록 (누적 ${next.toLocaleString()}mL · 체성분 기록에 연동됨)`);
+}
+
+function adjustProtein(deltaG) {
+  const d = state.inspectDate || getTodayStr();
+  const h = getHabitForDate(d);
+  const next = Math.max(0, Math.min(400, h.protein + deltaG));
+  state.dailyHabits[d] = { ...h, protein: next };
+  saveAll();
+  renderDailyHabitWidget();
+  if (deltaG > 0) showToast(`🥩 단백질 +${deltaG}g 기록 (누적 ${next}g · 체성분 기록에 연동됨)`);
+}
+
+function setFastingGoal(hours) {
+  state.fasting = { ...(state.fasting || {}), goalHours: Number(hours) || 16 };
+  saveAll();
+  renderDailyHabitWidget();
+}
+
+function toggleFastingTimer() {
+  const f = state.fasting || { active: false, startTs: null, goalHours: 16 };
+  if (f.active) {
+    const hrsNum = f.startTs ? Number(((Date.now() - f.startTs) / 3600000).toFixed(1)) : 0;
+    const today = getTodayStr();
+    const prevH = getHabitForDate(today);
+    state.dailyHabits[today] = { ...prevH, fastingHours: Math.max(prevH.fastingHours || 0, hrsNum) };
+    state.fasting = { active: false, startTs: null, goalHours: f.goalHours || 16 };
+    saveAll();
+    renderDailyHabitWidget();
+    showToast(`⏱️ 공복 종료! 총 ${hrsNum.toFixed(1)}시간 공복이 체성분 기록에 반영되었습니다.`);
+  } else {
+    state.fasting = { active: true, startTs: Date.now(), goalHours: f.goalHours || 16 };
+    saveAll();
+    renderDailyHabitWidget();
+    showToast(`⏱️ 공복 타이머를 시작했습니다 (목표 ${state.fasting.goalHours}시간).`);
+  }
+}
+
+function renderDailyHabitWidget() {
+  const today = getTodayStr();
+  const d = state.inspectDate || today;
+  const h = getHabitForDate(d);
+  const goals = getRecommendedHabitGoals(d);
+
+  document.getElementById('habit-date-badge').textContent = d === today ? '오늘 기록' : `${formatShortDate(d)} 기록`;
+  document.getElementById('habit-water-text').textContent = `${h.water.toLocaleString()} / ${goals.waterGoal.toLocaleString()} mL`;
+  document.getElementById('habit-water-bar').style.width = `${Math.min(100, Math.round((h.water / goals.waterGoal) * 100))}%`;
+  document.getElementById('habit-water-sub').textContent = goals.refWeight ? `체중 ${goals.refWeight}kg × 30mL 기준 권장` : '체중 입력 시 30mL/kg 자동 계산';
+
+  document.getElementById('habit-protein-text').textContent = `${h.protein} / ${goals.proteinGoal} g`;
+  document.getElementById('habit-protein-bar').style.width = `${Math.min(100, Math.round((h.protein / goals.proteinGoal) * 100))}%`;
+  document.getElementById('habit-protein-sub').textContent = goals.refWeight ? `체중 ${goals.refWeight}kg × 1.2g 근손실 방어 권장` : '체중 입력 시 1.2g/kg 자동 계산';
+
+  const f = state.fasting || { active: false, startTs: null, goalHours: 16 };
+  document.getElementById('fasting-goal-select').value = String(f.goalHours || 16);
+  const elText = document.getElementById('fasting-elapsed-text');
+  const pctText = document.getElementById('fasting-pct-text');
+  const btn = document.getElementById('fasting-toggle-btn');
+
+  if (f.active && f.startTs) {
+    const diffMs = Math.max(0, Date.now() - f.startTs);
+    const totalMin = Math.floor(diffMs / 60000);
+    const pct = Math.min(100, Math.round((diffMs / ((f.goalHours || 16) * 3600000)) * 100));
+    elText.textContent = `${Math.floor(totalMin / 60)}시간 ${String(totalMin % 60).padStart(2, '0')}분`;
+    pctText.textContent = pct >= 100 ? '🎉 목표 달성!' : `${pct}%`;
+    btn.textContent = '⏹ 공복 종료하기';
+    btn.className = 'w-full py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold transition-colors';
+  } else {
+    elText.textContent = '대기 중';
+    pctText.textContent = `목표 ${f.goalHours || 16}h`;
+    btn.textContent = '▶ 공복 시작하기';
+    btn.className = 'w-full py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold transition-colors';
+  }
+}
+
+// =========================================================================
+// 대시보드 권장 부위 & 현재 퀵펜 진행 현황 카드
+// =========================================================================
+function renderDashboardSiteSummary(sortedInj) {
+  const el = document.getElementById('dash-site-summary');
+  if (!el) return;
+  const recSite = getRecommendedSite(sortedInj);
+  const lastSite = getLastInjectionSiteInfo(sortedInj);
+  el.innerHTML = `
+    <span>🎯 다음 권장 부위: <strong>${escapeHtml(recSite)}</strong></span>
+    <span class="text-[10px] font-semibold text-emerald-700">${lastSite ? `직전: ${escapeHtml(lastSite.site)}` : '로테이션 추천'}</span>`;
+}
+
+function renderDashboardKwikpenCard() {
+  const card = document.getElementById('dash-kwikpen-card');
+  if (!card || typeof getKwikpenOverview !== 'function' || typeof calcKwikpenMetrics !== 'function') return;
+  const ov = getKwikpenOverview();
+  if (!ov.ap && ov.unopenedPens <= 0) {
+    card.classList.add('hidden');
+    return;
+  }
+  card.classList.remove('hidden');
+  const kp = state.kwikpen;
+  const m = calcKwikpenMetrics(ov.ap ? ov.ap.penDose : kp.penDose, kp.targetDose, kp.interval, kp.includeGoldenDose);
+  const pct = ov.ap && ov.ap.totalMg > 0 ? Math.min(100, Math.round((ov.ap.usedMg / ov.ap.totalMg) * 100)) : 0;
+  const ddayText = ov.daysLeft30 == null
+    ? '개봉 전'
+    : ov.daysLeft30 >= 0
+      ? `개봉 후 30일 기한 D-${ov.daysLeft30}`
+      : `개봉 30일 ${Math.abs(ov.daysLeft30)}일 초과`;
+
+  card.innerHTML = `
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="w-7 h-7 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center text-sm font-bold">🔄</span>
+        <div>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <h3 class="text-sm font-extrabold text-slate-900">현재 퀵펜 진행 현황</h3>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${ov.daysLeft30 != null && ov.daysLeft30 <= 5 ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'}">${ddayText}</span>
+          </div>
+          <p class="text-[11px] text-slate-500 mt-0.5">${
+            ov.ap
+              ? `${ov.ap.penDose}mg 퀵펜 → 1회 ${kp.targetDose}mg (${m.clicksRounded}클릭) · 잔여 ${ov.activeRemMg}mg (${ov.activeShotsLeft}회분)`
+              : `미개봉 퀵펜 ${ov.unopenedPens}개 보유 · 설정 ${kp.targetDose}mg (${m.clicksRounded}클릭)`
+          }</p>
+        </div>
+      </div>
+      <button type="button" onclick="state.stockSubTab='kwikpen'; switchTab('stock');" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-xs font-bold transition-colors">재고/나눠맞기 →</button>
+    </div>
+    ${ov.ap ? `
+      <div class="space-y-1">
+        <div class="flex justify-between text-[11px] font-bold">
+          <span class="text-slate-600">사용: ${ov.ap.usedMg}mg (${ov.ap.shotsCount || 0}회)</span>
+          <span class="text-indigo-700">총량 ${ov.ap.totalMg}mg</span>
+        </div>
+        <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+          <div class="h-full bg-gradient-to-r from-amber-500 to-indigo-600 rounded-full" style="width:${pct}%"></div>
+        </div>
+      </div>` : ''}
+    <div class="grid grid-cols-2 gap-2.5 pt-1 text-xs">
+      <div class="rounded-xl bg-slate-50 border border-slate-200/70 p-2.5">
+        <span class="text-[10px] font-bold text-slate-500 block">총 투약 가능 횟수</span>
+        <span class="text-sm font-extrabold text-slate-900">${ov.totalShotsLeft}회분 (총 ${ov.totalRemMg}mg)</span>
+      </div>
+      <div class="rounded-xl bg-indigo-50/70 border border-indigo-100 p-2.5">
+        <span class="text-[10px] font-bold text-indigo-600 block">예상 소진일 (${kp.interval}일 주기)</span>
+        <span class="text-sm font-extrabold text-indigo-900">${ov.runoutDate ? `${formatShortDate(ov.runoutDate)} (${ov.totalDaysLeft}일분)` : '재고 추가 필요'}</span>
+      </div>
+    </div>`;
+}
+
+// =========================================================================
+// 대시보드 메인 렌더링
+// =========================================================================
+function renderDashboard() {
+  const today = getTodayStr();
+  const sortedInj = getSortedInjections();
+  const projInj = getProjectedInjections(sortedInj);
+  const sortedBody = getSortedBodyLogs();
+  const inspect = state.inspectDate;
+
+  const concActual = calcConcOnDate(sortedInj, inspect, true);
+  const concProj = calcConcOnDate(projInj, inspect, true);
+  const displayConc = inspect > today ? concProj : concActual;
+
+  document.getElementById('dash-conc-title').textContent =
+    inspect === today ? '오늘의 예상 체내 농도' : `${formatShortDate(inspect)} (${getDayKor(inspect)}) 예상 체내 농도`;
+  document.getElementById('dash-conc-value').textContent = displayConc.toFixed(2);
+
+  if (sortedInj.length === 0) {
+    document.getElementById('dash-conc-sub').textContent = '아직 투약 기록이 없습니다. [투약 기록] 탭에서 첫 주사일을 등록해 주세요.';
+  } else if (inspect > today && concProj !== concActual) {
+    document.getElementById('dash-conc-sub').textContent = `* 예정 투약 반영 시 수치 (추가 투약 없을 시 ${concActual.toFixed(2)}mg)`;
+  } else {
+    document.getElementById('dash-conc-sub').textContent = '반감기 5일(120시간) 기준 누적 잔류량 · 투약 후 24~48시간에 혈중 최고점 도달';
+  }
+
+  document.getElementById('dash-date-input').value = inspect;
+  document.getElementById('dash-today-btn').classList.toggle('hidden', inspect === today);
+
+  const stripEl = document.getElementById('dash-forecast-strip');
+  const stripItems = [];
+  for (let offset = -30; offset <= 14; offset++) {
+    const d = addDays(today, offset);
+    const label = offset === -1 ? '어제' : offset === 0 ? '오늘' : offset === 1 ? '내일' : offset === 2 ? '모레' : offset > 0 ? `+${offset}일` : `${offset}일`;
+    const val = offset > 0 ? calcConcOnDate(projInj, d, true) : calcConcOnDate(sortedInj, d, true);
+    const hasActual = sortedInj.some(i => i.date === d);
+    const hasProj = projInj.some(i => i.isProjected && i.date === d);
+    const isSel = d === inspect;
+    stripItems.push(`
+      <button type="button" data-strip-date="${d}" onclick="setInspectDate('${d}')" class="shrink-0 w-14 flex flex-col items-center py-2 px-1 rounded-xl transition-all ${
+        isSel ? 'bg-white text-indigo-700 shadow-sm scale-[1.03]' : 'bg-white/10 text-white hover:bg-white/20'
+      }">
+        <span class="text-[10px] font-bold ${isSel ? 'text-indigo-500' : 'text-indigo-200'}">${label}</span>
+        <span class="text-xs font-extrabold mt-0.5">${val.toFixed(1)}</span>
+        <span class="text-[9px] mt-0.5 h-3 flex items-center">
+          ${hasActual ? '<span class="px-1 rounded bg-emerald-400/90 text-emerald-950 font-bold">투약</span>'
+            : hasProj ? '<span class="px-1 rounded bg-amber-300/90 text-amber-950 font-bold">예정</span>'
+            : `<span class="opacity-65">${formatShortDate(d)}</span>`}
+        </span>
+      </button>`);
+  }
+  stripEl.innerHTML = stripItems.join('');
+  requestAnimationFrame(() => {
+    const activeBtn = stripEl.querySelector(`[data-strip-date="${inspect}"]`);
+    if (activeBtn) stripEl.scrollLeft = Math.max(0, activeBtn.offsetLeft - stripEl.clientWidth / 2 + activeBtn.clientWidth / 2);
+  });
+
+  const nextSched = getNextInjectionSchedule(sortedInj);
+  const ddayEl = document.getElementById('dash-dday-badge');
+  document.getElementById('dash-regimen-text').textContent = `설정 주기: ${state.regimen.dose}mg / ${state.regimen.interval}일마다`;
+
+  if (nextSched) {
+    const dday = Math.round(diffDays(nextSched.date, today));
+    ddayEl.textContent = dday === 0 ? 'D-Day (오늘)' : dday > 0 ? `D-${dday}` : `${Math.abs(dday)}일 지남`;
+    ddayEl.className = `text-xs font-bold px-2.5 py-0.5 rounded-full ${dday <= 0 ? 'bg-rose-100 text-rose-700' : 'bg-indigo-50 text-indigo-700'}`;
+    document.getElementById('dash-next-date').textContent = `${formatShortDate(nextSched.date)} (${getDayKor(nextSched.date)}) ${nextSched.time}`;
+    const pre = calcConcOnDate(sortedInj, nextSched.date, false, nextSched.time);
+    document.getElementById('dash-next-pre').textContent = `${pre.toFixed(2)} mg`;
+    document.getElementById('dash-next-post').textContent = `${(pre + Number(state.regimen.dose)).toFixed(2)} mg`;
+  } else {
+    ddayEl.textContent = '기록 없음';
+    ddayEl.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600';
+    document.getElementById('dash-next-date').textContent = '첫 투약을 등록해 주세요';
+    document.getElementById('dash-next-pre').textContent = '0.00 mg';
+    document.getElementById('dash-next-post').textContent = `${Number(state.regimen.dose).toFixed(2)} mg`;
+  }
+
+  const penInfo = getPenRunoutInfo(sortedInj);
+  const penSumEl = document.getElementById('dash-pen-summary');
+  if (penInfo) {
+    penSumEl.textContent = `💉 프리필드 펜 ${penInfo.totalCount}개 (${penInfo.totalMg}mg) · 소진 예정 ${penInfo.runoutDate}`;
+    penSumEl.classList.remove('hidden');
+  } else {
+    penSumEl.classList.add('hidden');
+  }
+
+  renderDashboardSiteSummary(sortedInj);
+  renderDashboardKwikpenCard();
+
+  const analyzedBody = typeof analyzeBodyLogsWithAnomalyFilter === 'function'
+    ? analyzeBodyLogsWithAnomalyFilter(sortedBody)
+    : sortedBody.map(b => ({ ...b, effBodyFat: b.bodyFat, effMuscle: b.muscle, effBmr: b.bmr }));
+  const getLatestPair = (field) => {
+    const valid = analyzedBody.filter(b => b[field] != null);
+    return { val: valid.length > 0 ? valid[valid.length - 1][field] : null, prev: valid.length > 1 ? valid[valid.length - 2][field] : null };
+  };
+  const wPair = getLatestPair('weight'), fPair = getLatestPair('effBodyFat'), mPair = getLatestPair('effMuscle'), bPair = getLatestPair('effBmr');
+  const kpis = [
+    { label: '최신 체중', val: wPair.val, prev: wPair.prev, unit: 'kg', goodDown: true, color: 'text-slate-900' },
+    { label: '체지방량', val: fPair.val, prev: fPair.prev, unit: 'kg', goodDown: true, color: 'text-rose-600' },
+    { label: '골격근량', val: mPair.val, prev: mPair.prev, unit: 'kg', goodDown: false, color: 'text-emerald-600' },
+    { label: '기초대사량', val: bPair.val, prev: bPair.prev, unit: 'kcal', goodDown: false, color: 'text-amber-600' }
+  ];
+  document.getElementById('dash-kpi-grid').innerHTML = kpis.map(k => {
+    const diff = (k.val != null && k.prev != null) ? Number((k.val - k.prev).toFixed(1)) : null;
+    const isGood = diff === null ? null : (k.goodDown ? diff <= 0 : diff >= 0);
+    return `
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <div class="text-xs font-semibold text-slate-500">${k.label}</div>
+        <div class="text-2xl font-extrabold mt-1 ${k.color}">${k.val != null ? k.val : '-'}<span class="text-xs font-semibold text-slate-400 ml-1">${k.unit}</span></div>
+        <div class="mt-1 text-[11px] font-semibold">${diff !== null ? `<span class="${isGood ? 'text-emerald-600' : 'text-rose-500'}">직전 대비 ${diff > 0 ? '+' + diff : diff} ${k.unit}</span>` : '<span class="text-slate-400">기록 대기 중</span>'}</div>
+      </div>`;
+  }).join('');
+
+  renderAppetiteCard(sortedInj, projInj, today);
+  renderDailyHabitWidget();
+
+  const hasData = sortedInj.length > 0 || sortedBody.length > 0;
+  document.getElementById('timeline-empty').classList.toggle('hidden', hasData);
+  if (typeof Chart !== 'undefined') {
+    if (charts.timeline) charts.timeline.destroy();
+    if (hasData) {
+      const bodyMap = new Map(sortedBody.map(b => [b.date, b]));
+      const labels = [], actualArr = [], projArr = [], weightArr = [];
+      for (let offset = -21; offset <= 14; offset++) {
+        const d = addDays(today, offset);
+        labels.push(offset === 0 ? `${formatShortDate(d)}(오늘)` : formatShortDate(d));
+        actualArr.push(offset <= 0 ? calcConcOnDate(sortedInj, d, true) : null);
+        projArr.push(offset >= 0 ? calcConcOnDate(projInj, d, true) : null);
+        const b = bodyMap.get(d);
+        weightArr.push(b ? b.weight : null);
+      }
+      const accentHex = getThemeAccentHex();
+      const datasets = [
+        { label: '실제 체내 농도 (mg)', data: actualArr, yAxisID: 'yConc', borderColor: accentHex, backgroundColor: `${accentHex}28`, fill: true, borderWidth: 2.5, tension: 0.25, pointRadius: 0 },
+        { label: '예정 주기 예상 농도 (mg)', data: projArr, yAxisID: 'yConc', borderColor: '#8b5cf6', borderWidth: 2, borderDash: [5, 4], tension: 0.25, pointRadius: 0 }
+      ];
+      const scales = {
+        x: { ticks: { font: { size: 10 }, maxTicksLimit: 10 }, grid: { display: false } },
+        yConc: { position: 'left', beginAtZero: true, ticks: { font: { size: 10 }, color: accentHex, callback: v => `${v}mg` } }
+      };
+      if (weightArr.some(v => v != null)) {
+        const wb = typeof computeNiceBounds === 'function' ? computeNiceBounds(weightArr, [], 'kg') : { min: undefined, max: undefined };
+        scales.yWeight = { position: 'right', min: wb.min, max: wb.max, grid: { drawOnChartArea: false }, ticks: { font: { size: 10 }, color: '#059669', callback: v => `${v}kg` } };
+        datasets.push({ label: '체중 (kg)', data: weightArr, yAxisID: 'yWeight', borderColor: '#059669', backgroundColor: '#059669', borderWidth: 2.5, spanGaps: true, tension: 0.25, pointRadius: 3.5 });
+      }
+      charts.timeline = new Chart(document.getElementById('timeline-chart'), {
+        type: 'line',
+        data: { labels, datasets },
+        options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, scales, plugins: { legend: { labels: { boxWidth: 11, font: { size: 11 } } } } }
+      });
+    }
+  }
+}
