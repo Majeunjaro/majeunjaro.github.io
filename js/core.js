@@ -1,0 +1,830 @@
+// =========================================================================
+// 마즌자로 · 공통 핵심 모듈 (js/core.js)
+// 상수 · 상태 · 저장소 · 테마 · PWA · 모달 · 약동학(PK) · 캘린더(.ics) · 초기화
+// =========================================================================
+const HALF_LIFE_DAYS = 5.0;
+const DOSES = [2.5, 5, 7.5, 10, 12.5, 15];
+const INTERVAL_OPTIONS = [1, 2, 3, 3.5, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
+const INJECTION_SITE_GROUPS = [
+  { group: '복부 (배)', items: ['복부 왼쪽', '복부 오른쪽'] },
+  { group: '허벅지', items: ['허벅지 왼쪽', '허벅지 오른쪽'] },
+  { group: '팔뚝 (상완)', items: ['팔뚝 왼쪽', '팔뚝 오른쪽'] }
+];
+const INJECTION_SITES = INJECTION_SITE_GROUPS.flatMap(g => g.items);
+const SITE_LEGACY_MAP = {
+  '좌복부': '복부 왼쪽', '우복부': '복부 오른쪽',
+  '좌허벅지': '허벅지 왼쪽', '우허벅지': '허벅지 오른쪽'
+};
+const FEEDBACK_EMAIL = 'myongkkoyariong@gmail.com';
+const THEME_STORAGE_KEY = 'mj_theme_pref_v1';
+const THEME_PRESETS = {
+  indigo: {
+    label: '인디고', swatch: '#4f46e5',
+    vars: {
+      '--accent-50': '#eef2ff', '--accent-100': '#e0e7ff', '--accent-200': '#c7d2fe',
+      '--accent-500': '#6366f1', '--accent-600': '#4f46e5', '--accent-700': '#4338ca',
+      '--accent-800': '#3730a3', '--accent-900': '#312e81',
+      '--accent-grad-from': '#4f46e5', '--accent-grad-via': '#4338ca', '--accent-grad-to': '#6d28d9'
+    }
+  },
+  emerald: {
+    label: '에메랄드', swatch: '#059669',
+    vars: {
+      '--accent-50': '#ecfdf5', '--accent-100': '#d1fae5', '--accent-200': '#a7f3d0',
+      '--accent-500': '#10b981', '--accent-600': '#059669', '--accent-700': '#047857',
+      '--accent-800': '#065f46', '--accent-900': '#064e3b',
+      '--accent-grad-from': '#059669', '--accent-grad-via': '#047857', '--accent-grad-to': '#0f766e'
+    }
+  },
+  ocean: {
+    label: '오션', swatch: '#0284c7',
+    vars: {
+      '--accent-50': '#f0f9ff', '--accent-100': '#e0f2fe', '--accent-200': '#bae6fd',
+      '--accent-500': '#0ea5e9', '--accent-600': '#0284c7', '--accent-700': '#0369a1',
+      '--accent-800': '#075985', '--accent-900': '#0c4a6e',
+      '--accent-grad-from': '#0284c7', '--accent-grad-via': '#0369a1', '--accent-grad-to': '#1d4ed8'
+    }
+  },
+  rose: {
+    label: '로즈', swatch: '#e11d48',
+    vars: {
+      '--accent-50': '#fff1f2', '--accent-100': '#ffe4e6', '--accent-200': '#fecdd3',
+      '--accent-500': '#f43f5e', '--accent-600': '#e11d48', '--accent-700': '#be123c',
+      '--accent-800': '#9f1239', '--accent-900': '#881337',
+      '--accent-grad-from': '#e11d48', '--accent-grad-via': '#be123c', '--accent-grad-to': '#9333ea'
+    }
+  },
+  amber: {
+    label: '앰버', swatch: '#d97706',
+    vars: {
+      '--accent-50': '#fffbeb', '--accent-100': '#fef3c7', '--accent-200': '#fde68a',
+      '--accent-500': '#f59e0b', '--accent-600': '#d97706', '--accent-700': '#b45309',
+      '--accent-800': '#92400e', '--accent-900': '#78350f',
+      '--accent-grad-from': '#d97706', '--accent-grad-via': '#b45309', '--accent-grad-to': '#ea580c'
+    }
+  }
+};
+const BODY_TAGS = [
+  { id: 'alcohol', label: '🍺 음주' },
+  { id: 'cheat', label: '🍕 치팅' },
+  { id: 'fast', label: '🔥 단식' },
+  { id: 'nausea', label: '🤢 울렁거림' },
+  { id: 'hungry', label: '⚡ 식욕폭발' },
+  { id: 'workout', label: '💪 운동' }
+];
+const STORAGE_KEYS = {
+  REGIMEN: 'mj_apk_regimen_v1',
+  INJECTIONS: 'mj_apk_injections_v1',
+  BODY_LOGS: 'mj_apk_body_v1',
+  GOAL_WEIGHT: 'mj_apk_goal_v1',
+  PROFILE: 'mj_apk_profile_v1',
+  PEN_STOCK: 'mj_apk_pen_stock_v1',
+  STOCK_HISTORY: 'mj_apk_stock_hist_v1',
+  KWIKPEN: 'mj_apk_kwikpen_v1',
+  APPETITE: 'mj_apk_appetite_v1',
+  FEEDBACK: 'mj_apk_feedback_v1',
+  DAILY_HABITS: 'mj_apk_habits_v1',
+  FASTING: 'mj_apk_fasting_v1'
+};
+const KWIKPEN_TARGET_DOSES = [1.25, 2.5, 3.75, 5, 6.25, 7.5, 10, 12.5, 15];
+const APPETITE_SCORES = [
+  { score: 1, emoji: '⚡', label: '입터짐' },
+  { score: 2, emoji: '😋', label: '허기짐' },
+  { score: 3, emoji: '🙂', label: '보통' },
+  { score: 4, emoji: '💪', label: '잘 잡힘' },
+  { score: 5, emoji: '🔥', label: '완벽 차단' }
+];
+const CUSTOM_API_KEY_STORAGE = 'mj_custom_gemini_key_v1';
+const ONBOARDING_DISMISSED_KEY = 'mj_onboarding_seen_v1';
+const ICS_PREF_KEY = 'mj_ics_pref_v1';
+
+const AD_CONFIG = {
+  provider: 'adsense',
+  adsenseClient: 'ca-pub-2816192577648403',
+  slots: { mid: '', bottom: '' },
+  adfitUnits: { mid: '', bottom: '' },
+  showPreviewPlaceholder: false
+};
+
+// =========================================================================
+// 날짜 · 문자열 · 정규화 유틸리티
+// =========================================================================
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function loadStorage(key, fallback) {
+  try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; }
+  catch { return fallback; }
+}
+function formatDateStr(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function parseDateStr(str) {
+  const [y, m, d] = str.split('-').map(Number);
+  return new Date(y, m - 1, d, 12, 0, 0);
+}
+function getTodayStr() { return formatDateStr(new Date()); }
+function addDays(dateStr, days) {
+  const dt = parseDateStr(dateStr);
+  dt.setDate(dt.getDate() + Math.round(days));
+  return formatDateStr(dt);
+}
+function diffDays(a, b) { return (parseDateStr(a).getTime() - parseDateStr(b).getTime()) / 86400000; }
+function formatShortDate(str) { if (!str) return ''; const [, m, d] = str.split('-'); return `${Number(m)}/${Number(d)}`; }
+function getDayKor(str) { return ['일', '월', '화', '수', '목', '금', '토'][parseDateStr(str).getDay()]; }
+
+function normalizePenStock(raw, fallbackDose = 5) {
+  const byDose = { '2.5': 0, '5': 0, '7.5': 0, '10': 0, '12.5': 0, '15': 0 };
+  if (raw && raw.byDose && typeof raw.byDose === 'object') {
+    DOSES.forEach(d => { const v = parseInt(raw.byDose[String(d)], 10); byDose[String(d)] = (!isNaN(v) && v > 0) ? Math.min(999, v) : 0; });
+  } else if (raw && typeof raw.count === 'number' && raw.count > 0) {
+    const key = String(DOSES.includes(Number(fallbackDose)) ? Number(fallbackDose) : 5);
+    byDose[key] = Math.min(999, Math.round(raw.count));
+  }
+  return { byDose, autoDeduct: raw?.autoDeduct !== false };
+}
+
+function normalizeKwikpen(raw) {
+  const defStock = { '2.5': 0, '5': 0, '7.5': 0, '10': 0, '12.5': 0, '15': 0 };
+  if (raw && raw.stock && typeof raw.stock === 'object') {
+    DOSES.forEach(d => { const v = parseInt(raw.stock[String(d)], 10); defStock[String(d)] = (!isNaN(v) && v > 0) ? Math.min(999, v) : 0; });
+  }
+  let activePen = null;
+  if (raw && raw.activePen && Number(raw.activePen.penDose) > 0) {
+    const pd = Number(raw.activePen.penDose);
+    const incG = Boolean(raw.activePen.includeGoldenDose);
+    const tot = Number(raw.activePen.totalMg) > 0 ? Number(raw.activePen.totalMg) : pd * (incG ? 5 : 4);
+    activePen = {
+      penDose: pd,
+      totalMg: Number(tot.toFixed(2)),
+      usedMg: Math.max(0, Number(Number(raw.activePen.usedMg || 0).toFixed(2))),
+      openedDate: raw.activePen.openedDate || getTodayStr(),
+      shotsCount: Math.max(0, parseInt(raw.activePen.shotsCount, 10) || 0),
+      includeGoldenDose: incG
+    };
+  }
+  return {
+    penDose: DOSES.includes(Number(raw?.penDose)) ? Number(raw.penDose) : 15,
+    targetDose: Number(raw?.targetDose) > 0 ? Number(raw.targetDose) : 5,
+    interval: Number(raw?.interval) >= 1 ? Number(raw.interval) : 7,
+    includeGoldenDose: Boolean(raw?.includeGoldenDose),
+    stock: defStock,
+    activePen
+  };
+}
+
+function normalizeProfile(raw) {
+  const gender = raw?.gender === 'female' ? 'female' : 'male';
+  const h = parseFloat(raw?.height);
+  const height = (!isNaN(h) && h >= 100 && h <= 230) ? Number(h.toFixed(1)) : null;
+  return { gender, height };
+}
+
+// =========================================================================
+// 전역 상태 & 차트 인스턴스
+// =========================================================================
+const initialRegimen = loadStorage(STORAGE_KEYS.REGIMEN, { dose: 5, interval: 5 });
+const initialTheme = loadStorage(THEME_STORAGE_KEY, { mode: 'light', color: 'indigo' });
+const nowDateObj = new Date();
+const state = {
+  activeTab: 'dashboard',
+  stockSubTab: 'prefilled',
+  theme: {
+    mode: initialTheme?.mode === 'dark' ? 'dark' : 'light',
+    color: THEME_PRESETS[initialTheme?.color] ? initialTheme.color : 'indigo'
+  },
+  injCalYear: nowDateObj.getFullYear(),
+  injCalMonth: nowDateObj.getMonth(),
+  regimen: initialRegimen,
+  injections: loadStorage(STORAGE_KEYS.INJECTIONS, []),
+  bodyLogs: loadStorage(STORAGE_KEYS.BODY_LOGS, []),
+  goalWeight: loadStorage(STORAGE_KEYS.GOAL_WEIGHT, null),
+  profile: normalizeProfile(loadStorage(STORAGE_KEYS.PROFILE, null)),
+  penStock: normalizePenStock(loadStorage(STORAGE_KEYS.PEN_STOCK, null), initialRegimen.dose),
+  stockHistory: loadStorage(STORAGE_KEYS.STOCK_HISTORY, []),
+  kwikpen: normalizeKwikpen(loadStorage(STORAGE_KEYS.KWIKPEN, null)),
+  appetiteLogs: loadStorage(STORAGE_KEYS.APPETITE, {}),
+  feedbackHistory: loadStorage(STORAGE_KEYS.FEEDBACK, []),
+  dailyHabits: loadStorage(STORAGE_KEYS.DAILY_HABITS, {}),
+  fasting: loadStorage(STORAGE_KEYS.FASTING, { active: false, startTs: null, goalHours: 16 }),
+  roadmapPreset: 'balanced',
+  inspectDate: getTodayStr(),
+  sim: { doseA: 5, intervalA: 5, compare: true, doseB: 7.5, intervalB: 7 },
+  planAMode: 'custom',
+  planBMode: 'step',
+  simBStages: [
+    { dose: 5, interval: 7, count: 4 },
+    { dose: 7.5, interval: 7, count: 4 },
+    { dose: 10, interval: 7, count: 8 }
+  ],
+  simZoomLevel: 1,
+  simZoomPan: 0,
+  bodyRange: 'all',
+  bodyGroup: 'day',
+  bodyAgg: 'avg',
+  bodyFocus: 'weight',
+  showConcOverlay: true,
+  showTrendLine: true,
+  showGoalLine: true,
+  zoomLevel: 1,
+  zoomPan: 1,
+  isFullscreenOpen: false,
+  visibleBodyCount: 20,
+  selectedBodyTags: [],
+  photoDraft: null,
+  excel: null,
+  confirmAction: null
+};
+
+const charts = { timeline: null, sim: null, body: null, fullscreenBody: null };
+
+// =========================================================================
+// 저장 · 백업 · 클라우드 직렬화
+// =========================================================================
+function exportStatePayload(includePhotos = false) {
+  return {
+    regimen: state.regimen,
+    injections: state.injections,
+    bodyLogs: includePhotos ? state.bodyLogs : state.bodyLogs.map(({ photo, ...rest }) => rest),
+    goalWeight: state.goalWeight,
+    profile: state.profile,
+    penStock: state.penStock,
+    stockHistory: state.stockHistory,
+    kwikpen: state.kwikpen,
+    appetiteLogs: state.appetiteLogs,
+    dailyHabits: state.dailyHabits,
+    fasting: state.fasting,
+    updatedAt: Date.now()
+  };
+}
+
+function applyCloudPayload(d, resetIfEmpty = false) {
+  const localPhotoByDate = new Map((state.bodyLogs || []).filter(b => b.photo).map(b => [b.date, b.photo]));
+  if (!d || typeof d !== 'object') {
+    if (resetIfEmpty) {
+      state.regimen = { dose: 5, interval: 5 };
+      state.injections = [];
+      state.bodyLogs = [];
+      state.goalWeight = null;
+      state.profile = normalizeProfile(null);
+      state.penStock = normalizePenStock(null);
+      state.stockHistory = [];
+      state.kwikpen = normalizeKwikpen(null);
+      state.appetiteLogs = {};
+      state.dailyHabits = {};
+      state.fasting = { active: false, startTs: null, goalHours: 16 };
+      saveAll(true);
+      renderAll();
+    }
+    return;
+  }
+  if (d.regimen) state.regimen = d.regimen;
+  if (Array.isArray(d.injections)) state.injections = d.injections;
+  if (Array.isArray(d.bodyLogs)) state.bodyLogs = d.bodyLogs.map(b => ({ ...b, photo: b.photo || localPhotoByDate.get(b.date) || null }));
+  if (d.goalWeight !== undefined) state.goalWeight = d.goalWeight;
+  if (d.profile) state.profile = normalizeProfile(d.profile);
+  if (d.penStock) state.penStock = normalizePenStock(d.penStock, (d.regimen || state.regimen).dose);
+  if (Array.isArray(d.stockHistory)) state.stockHistory = d.stockHistory;
+  if (d.kwikpen) state.kwikpen = normalizeKwikpen(d.kwikpen);
+  if (d.appetiteLogs && typeof d.appetiteLogs === 'object') state.appetiteLogs = d.appetiteLogs;
+  if (d.dailyHabits && typeof d.dailyHabits === 'object') state.dailyHabits = d.dailyHabits;
+  if (d.fasting && typeof d.fasting === 'object') state.fasting = d.fasting;
+  saveAll(true);
+  renderAll();
+}
+
+function saveAll(skipCloudSync = false) {
+  try {
+    localStorage.setItem(STORAGE_KEYS.REGIMEN, JSON.stringify(state.regimen));
+    localStorage.setItem(STORAGE_KEYS.INJECTIONS, JSON.stringify(state.injections));
+    localStorage.setItem(STORAGE_KEYS.BODY_LOGS, JSON.stringify(state.bodyLogs));
+    localStorage.setItem(STORAGE_KEYS.GOAL_WEIGHT, JSON.stringify(state.goalWeight));
+    localStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(state.profile));
+    localStorage.setItem(STORAGE_KEYS.PEN_STOCK, JSON.stringify(state.penStock));
+    localStorage.setItem(STORAGE_KEYS.STOCK_HISTORY, JSON.stringify(state.stockHistory));
+    localStorage.setItem(STORAGE_KEYS.KWIKPEN, JSON.stringify(state.kwikpen));
+    localStorage.setItem(STORAGE_KEYS.APPETITE, JSON.stringify(state.appetiteLogs));
+    localStorage.setItem(STORAGE_KEYS.FEEDBACK, JSON.stringify(state.feedbackHistory));
+    localStorage.setItem(STORAGE_KEYS.DAILY_HABITS, JSON.stringify(state.dailyHabits));
+    localStorage.setItem(STORAGE_KEYS.FASTING, JSON.stringify(state.fasting));
+  } catch (e) {
+    showToast('저장 공간이 부족합니다. 오래된 사진을 정리해 주세요.', 'error');
+  }
+  if (!skipCloudSync && window.CloudSync?.schedulePush) window.CloudSync.schedulePush();
+}
+
+// =========================================================================
+// 토스트 · 확인 · 백업 · 초기화 · 스크롤 · 광고
+// =========================================================================
+let toastTimer = null;
+function showToast(msg, type = 'success') {
+  const box = document.getElementById('toast-box'), inner = document.getElementById('toast-inner');
+  if (!box || !inner) return;
+  inner.textContent = msg;
+  inner.className = `px-4 py-3 rounded-xl shadow-lg text-xs font-bold pointer-events-auto ${type === 'error' ? 'bg-rose-600 text-white' : 'bg-slate-900 text-white'}`;
+  box.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => box.classList.add('hidden'), 3200);
+}
+
+function openConfirm(title, message, onOk) {
+  document.getElementById('confirm-title').textContent = title;
+  document.getElementById('confirm-message').textContent = message;
+  state.confirmAction = onOk;
+  document.getElementById('confirm-modal').classList.remove('hidden');
+}
+function closeConfirmModal() {
+  document.getElementById('confirm-modal').classList.add('hidden');
+  state.confirmAction = null;
+}
+
+function openResetConfirm() {
+  openConfirm('전체 기록 초기화', '저장된 모든 투약 기록과 체중·체성분 기록을 삭제하고 깨끗한 첫 상태로 초기화할까요?', () => {
+    applyCloudPayload(null, true);
+    state.inspectDate = getTodayStr();
+    showToast('모든 기록이 초기화되었습니다.');
+  });
+}
+
+function scrollPageEdge(direction) {
+  const targetY = direction === 'top' ? 0 : Math.max(document.body.scrollHeight, document.documentElement.scrollHeight);
+  window.scrollTo({ top: targetY, behavior: 'smooth' });
+}
+
+function renderAdSlots() {
+  [{ key: 'mid', elId: 'ad-slot-mid' }, { key: 'bottom', elId: 'ad-slot-bottom' }].forEach(({ key, elId }) => {
+    const el = document.getElementById(elId);
+    if (!el) return;
+    if (AD_CONFIG.provider === 'none') { el.innerHTML = ''; el.classList.add('hidden'); return; }
+    el.classList.remove('hidden');
+    if (AD_CONFIG.provider === 'adsense' && AD_CONFIG.adsenseClient && AD_CONFIG.slots[key]) {
+      el.innerHTML = `<div class="rounded-2xl bg-white border border-slate-200/80 p-2 overflow-hidden text-center"><span class="block text-[9px] text-slate-400 font-semibold mb-1">AD</span><ins class="adsbygoogle" style="display:block" data-ad-client="${escapeHtml(AD_CONFIG.adsenseClient)}" data-ad-slot="${escapeHtml(AD_CONFIG.slots[key])}" data-ad-format="auto" data-full-width-responsive="true"></ins></div>`;
+      try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (_) {}
+      return;
+    }
+    el.innerHTML = '';
+  });
+}
+
+function openBackupModal() {
+  const photoCnt = state.bodyLogs.filter(b => b.photo).length;
+  const penStats = getTotalPenStats();
+  const kpOverview = typeof getKwikpenOverview === 'function' ? getKwikpenOverview() : { unopenedPens: 0, ap: null, activeRemMg: 0 };
+  const appetiteCnt = Object.keys(state.appetiteLogs || {}).length;
+  const profTxt = `${state.profile.gender === 'female' ? '여성' : '남성'}${state.profile.height ? ` · ${state.profile.height}cm` : ''}${state.goalWeight ? ` · 목표 ${state.goalWeight}kg` : ''}`;
+  document.getElementById('backup-summary-box').innerHTML = `
+    <div>• 기본 주기: <strong>${state.regimen.dose}mg / ${state.regimen.interval}일 주기</strong></div>
+    <div>• 신체 프로필: <strong>${profTxt}</strong></div>
+    <div>• 프리필드 펜 재고: <strong>총 ${penStats.totalCount}개 (${penStats.totalMg}mg)</strong></div>
+    <div>• 퀵펜 재고: <strong>미개봉 ${kpOverview.unopenedPens}펜${kpOverview.ap ? ` + 개봉 ${kpOverview.ap.penDose}mg (잔여 ${kpOverview.activeRemMg}mg)` : ''}</strong></div>
+    <div>• 투약 기록: <strong>${state.injections.length}건</strong></div>
+    <div>• 체중 · 체성분 기록: <strong>${state.bodyLogs.length}건</strong> (첨부 사진 ${photoCnt}장 포함)</div>
+    <div>• 식욕 억제 점수 기록: <strong>${appetiteCnt}일</strong></div>`;
+  document.getElementById('backup-modal').classList.remove('hidden');
+}
+function closeBackupModal() { document.getElementById('backup-modal').classList.add('hidden'); }
+function exportFullBackupJson() {
+  const payload = { app: 'mounjaro-tracker', version: 5, exportedAt: new Date().toISOString(), data: exportStatePayload(true) };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = `마즌자로_전체백업_${getTodayStr()}.json`;
+  document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+  showToast('전체 데이터 백업 파일(.json)이 저장되었습니다.');
+}
+async function importFullBackupJson(e) {
+  const file = e.target.files?.[0]; if (!file) return;
+  try {
+    const parsed = JSON.parse(await file.text());
+    const d = parsed?.data || parsed;
+    if (!Array.isArray(d.injections) && !Array.isArray(d.bodyLogs)) throw new Error('올바른 백업 파일이 아닙니다.');
+    openConfirm('백업 데이터 복원', `투약 ${(d.injections || []).length}건, 체성분 ${(d.bodyLogs || []).length}건으로 현재 데이터를 복원할까요?`, () => {
+      applyCloudPayload(d, false); closeBackupModal(); showToast('백업 데이터가 성공적으로 복원되었습니다!');
+    });
+  } catch (err) { showToast(err.message || '백업 파일 오류', 'error'); }
+  finally { e.target.value = ''; }
+}
+
+// =========================================================================
+// 테마 · 정책 · 가이드 · 문의 · 로그인 모달 · PWA 설치
+// =========================================================================
+function getThemeAccentHex() { return (THEME_PRESETS[state.theme?.color] || THEME_PRESETS.indigo).swatch; }
+function applyTheme(redrawCharts = false) {
+  const mode = state.theme?.mode === 'dark' ? 'dark' : 'light';
+  const colorKey = THEME_PRESETS[state.theme?.color] ? state.theme.color : 'indigo';
+  const preset = THEME_PRESETS[colorKey];
+  document.documentElement.classList.toggle('dark', mode === 'dark');
+  Object.entries(preset.vars).forEach(([k, v]) => document.documentElement.style.setProperty(k, v));
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme) metaTheme.setAttribute('content', mode === 'dark' ? '#0b1120' : preset.swatch);
+  const iconEl = document.getElementById('theme-header-icon');
+  if (iconEl) iconEl.textContent = mode === 'dark' ? '🌙' : '☀️';
+  if (typeof Chart !== 'undefined') {
+    Chart.defaults.color = mode === 'dark' ? '#cbd5e1' : '#64748b';
+    Chart.defaults.borderColor = mode === 'dark' ? 'rgba(148, 163, 184, 0.16)' : 'rgba(148, 163, 184, 0.22)';
+  }
+  try { localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify({ mode, color: colorKey })); } catch (_) {}
+  renderThemeModalUI();
+  if (redrawCharts) renderCurrentTab();
+}
+function renderThemeModalUI() {
+  document.querySelectorAll('.theme-mode-btn').forEach(btn => {
+    const active = btn.dataset.themeMode === (state.theme?.mode || 'light');
+    btn.className = `theme-mode-btn py-2.5 px-3 rounded-xl font-bold border transition-all flex items-center justify-center gap-1.5 ${
+      active ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+    }`;
+  });
+  const grid = document.getElementById('theme-color-grid');
+  if (grid) {
+    const cur = state.theme?.color || 'indigo';
+    grid.innerHTML = Object.entries(THEME_PRESETS).map(([key, p]) => `
+      <button type="button" onclick="setThemeColor('${key}')" class="flex flex-col items-center gap-1 p-2 rounded-xl border transition-all ${
+        cur === key ? 'border-indigo-600 bg-indigo-50 ring-1 ring-indigo-500' : 'border-slate-200 bg-slate-50 hover:bg-slate-100'
+      }">
+        <span class="w-6 h-6 rounded-full shadow-xs border border-white/60" style="background-color:${p.swatch}"></span>
+        <span class="text-[10px] font-bold text-slate-700">${p.label}</span>
+      </button>`).join('');
+  }
+}
+function openThemeModal() { renderThemeModalUI(); document.getElementById('theme-modal').classList.remove('hidden'); }
+function closeThemeModal() { document.getElementById('theme-modal').classList.add('hidden'); }
+function setThemeMode(mode) { state.theme.mode = mode === 'dark' ? 'dark' : 'light'; applyTheme(true); }
+function setThemeColor(colorKey) { if (!THEME_PRESETS[colorKey]) return; state.theme.color = colorKey; applyTheme(true); }
+
+function openPolicyModal(kind) {
+  const titleEl = document.getElementById('policy-modal-title'), bodyEl = document.getElementById('policy-modal-body');
+  if (kind === 'about') {
+    titleEl.textContent = '서비스 소개 (마즌자로)';
+    bodyEl.innerHTML = `<p><strong>마즌자로</strong>는 마운자로(터제파타이드) 사용자가 투약 이력, 보유 펜 재고, 퀵펜 나눠맞기 잔여량, 체중 및 체성분 변화를 한곳에서 직관적으로 정리할 수 있도록 제작된 무료 개인 기록 웹 도구입니다.</p><p><strong>운영 문의:</strong> 개선 제안 및 오류 제보는 푸터의 [문의 · 개선의견 보내기] 또는 <strong>${FEEDBACK_EMAIL}</strong>로 연락해 주세요.</p>`;
+  } else if (kind === 'disclaimer') {
+    titleEl.textContent = '면책조항 (의료 고지)';
+    bodyEl.innerHTML = `<p><strong>1. 참고용 계산 도구:</strong> 마즌자로가 제공하는 체내 약물 농도 곡선, 단계별 증량 로드맵, 퀵펜 클릭 수 계산은 공개된 평균 반감기(약 5일) 수학 모델에 기반한 참고용 정보입니다.</p><p><strong>2. 의학적 대체 불가:</strong> 본 서비스의 모든 정보는 의학적 진단, 처방, 치료 또는 전문 의료진의 투약 지도를 대체하지 않습니다. 실제 투여 용량 및 주기 변경은 반드시 처방 의사·약사와 상의 후 결정하시기 바랍니다.</p>`;
+  } else {
+    titleEl.textContent = '개인정보처리방침';
+    bodyEl.innerHTML = `<p><strong>1. 수집 및 저장 항목:</strong> 비로그인 상태에서는 모든 투약·체성분·재고 데이터가 사용자의 기기(브라우저 저장소)에만 저장됩니다. Google 로그인을 선택한 경우 기기 간 동기화를 위해 Google 계정 식별자(UID), 이메일, 이름과 사용자가 직접 입력한 트래킹 수치가 개인 클라우드에 분리 보관됩니다.</p><p><strong>2. 제3자 제공 금지:</strong> 사용자의 건강·체중·투약 기록은 본인 계정 외 제3자에게 판매하거나 공유하지 않습니다.</p>`;
+  }
+  document.getElementById('policy-modal').classList.remove('hidden');
+}
+function closePolicyModal() { document.getElementById('policy-modal').classList.add('hidden'); }
+function openOnboardingModal() { document.getElementById('onboarding-modal').classList.remove('hidden'); }
+function closeOnboardingModal() { document.getElementById('onboarding-modal').classList.add('hidden'); }
+function dismissOnboardingForever() { try { localStorage.setItem(ONBOARDING_DISMISSED_KEY, '1'); } catch (_) {} closeOnboardingModal(); }
+function maybeShowFirstVisitOnboarding() { try { if (!localStorage.getItem(ONBOARDING_DISMISSED_KEY)) openOnboardingModal(); } catch (_) {} }
+
+function selectFeedbackType(type) {
+  document.getElementById('fb-type-input').value = type;
+  document.querySelectorAll('.fb-type-btn').forEach(btn => {
+    const active = btn.dataset.fbType === type;
+    btn.className = `fb-type-btn py-2 rounded-xl font-bold border transition-all ${active ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}`;
+  });
+}
+function renderFeedbackHistory() {
+  const list = Array.isArray(state.feedbackHistory) ? state.feedbackHistory : [];
+  const wrap = document.getElementById('feedback-history-wrap'), box = document.getElementById('feedback-history-list');
+  if (list.length === 0) { wrap.classList.add('hidden'); return; }
+  wrap.classList.remove('hidden');
+  box.innerHTML = list.slice(0, 5).map(item => `<div class="rounded-xl bg-slate-50 border border-slate-200/70 p-2.5 space-y-0.5"><div class="flex items-center justify-between text-[10px] font-bold text-slate-400"><span class="text-indigo-700">${escapeHtml(item.type)}</span><span>${escapeHtml(item.date)}</span></div><p class="text-xs text-slate-700 whitespace-pre-wrap break-words">${escapeHtml(item.message)}</p></div>`).join('');
+}
+function openFeedbackModal() { selectFeedbackType(document.getElementById('fb-type-input').value || '개선 제안'); renderFeedbackHistory(); document.getElementById('feedback-modal').classList.remove('hidden'); }
+function closeFeedbackModal() { document.getElementById('feedback-modal').classList.add('hidden'); }
+function clearFeedbackHistory() { state.feedbackHistory = []; saveAll(); renderFeedbackHistory(); showToast('전송 내역을 지웠습니다.'); }
+async function submitFeedback(e) {
+  e.preventDefault();
+  const type = document.getElementById('fb-type-input').value || '개선 제안';
+  const email = document.getElementById('fb-email-input').value.trim();
+  const message = document.getElementById('fb-message-input').value.trim();
+  if (!message) { showToast('문의 또는 개선의견 내용을 입력해 주세요.', 'error'); return; }
+  const submitBtn = document.getElementById('fb-submit-btn');
+  if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = '전송 중...'; }
+  const entry = { id: `fb-${Date.now()}`, type, email, message, date: `${getTodayStr()} ${new Date().toTimeString().slice(0, 5)}` };
+  state.feedbackHistory = [entry, ...(state.feedbackHistory || [])].slice(0, 20);
+  saveAll();
+  let mailSent = false;
+  try {
+    const res = await fetch(`https://formsubmit.co/ajax/${FEEDBACK_EMAIL}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify({ _subject: `[마즌자로] ${type}`, _template: 'table', _captcha: 'false', 유형: type, 회신이메일: email || '미입력', 내용: message, 작성일시: entry.date })
+    });
+    if (res.ok) mailSent = true;
+  } catch (_) {}
+  if (window.CloudSync?.submitFeedbackToCloud) { try { await window.CloudSync.submitFeedbackToCloud(entry); } catch (_) {} }
+  if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = '메일로 전송하기'; }
+  document.getElementById('fb-message-input').value = '';
+  renderFeedbackHistory();
+  if (mailSent) showToast(`${FEEDBACK_EMAIL}로 의견이 전송되었습니다! 감사합니다.`);
+  else showToast('자동 전송에 실패해 기기에 저장했습니다. [메일 앱으로 직접 보내기]를 눌러주세요.', 'error');
+}
+
+function openAuthModal() { if (window.CloudSync?.renderModal) window.CloudSync.renderModal(); document.getElementById('auth-modal').classList.remove('hidden'); }
+function closeAuthModal() { document.getElementById('auth-modal').classList.add('hidden'); }
+function toggleCloudConfigForm() {
+  const form = document.getElementById('cloud-cfg-form'), icon = document.getElementById('cloud-cfg-toggle-icon');
+  const willOpen = form.classList.contains('hidden');
+  form.classList.toggle('hidden'); icon.textContent = willOpen ? '▲' : '▼';
+  if (willOpen && window.CloudSync) document.getElementById('cloud-cfg-textarea').value = window.CloudSync.getSavedConfigText() || '';
+}
+function handleGoogleSignIn() { if (window.CloudSync) window.CloudSync.signInWithGoogle(); }
+function handleGoogleSignOut() { if (window.CloudSync) window.CloudSync.signOutUser(); }
+function handleManualCloudPush() { if (window.CloudSync) window.CloudSync.pushNow(true); }
+function handleManualCloudPull() { if (window.CloudSync) window.CloudSync.pullNow(true); }
+function saveCustomCloudConfig() { if (window.CloudSync) window.CloudSync.saveCustomConfig(document.getElementById('cloud-cfg-textarea').value); }
+function clearCustomCloudConfig() { if (window.CloudSync) window.CloudSync.clearCustomConfig(); }
+
+// PWA 설치
+let deferredPwaPrompt = null;
+function isIosDevice() { const ua = navigator.userAgent || ''; return /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+function isStandaloneMode() { return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true; }
+function initPwaSupport() {
+  try {
+    if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+      navigator.serviceWorker.register('./sw.js', { scope: './' }).then(reg => reg.update().catch(() => {})).catch(() => {});
+    }
+  } catch (_) {}
+  updatePwaInstallButtonVisibility();
+}
+function updatePwaInstallButtonVisibility() {
+  const headerBtn = document.getElementById('pwa-install-header-btn');
+  if (headerBtn) headerBtn.classList.toggle('hidden', isStandaloneMode());
+}
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPwaPrompt = e; updatePwaInstallButtonVisibility(); });
+window.addEventListener('appinstalled', () => { deferredPwaPrompt = null; updatePwaInstallButtonVisibility(); closePwaInstallModal(); showToast('마즌자로 앱이 홈 화면에 설치되었습니다!'); });
+async function triggerNativePwaInstall() {
+  if (!deferredPwaPrompt) return;
+  try { deferredPwaPrompt.prompt(); const c = await deferredPwaPrompt.userChoice; if (c?.outcome === 'accepted') { deferredPwaPrompt = null; closePwaInstallModal(); } } catch (_) {}
+}
+function openPwaInstallModal() {
+  const bodyEl = document.getElementById('pwa-install-modal-body'), nativeBtn = document.getElementById('pwa-modal-native-btn');
+  if (!bodyEl) return;
+  if (nativeBtn) nativeBtn.classList.toggle('hidden', !deferredPwaPrompt);
+  if (isStandaloneMode()) {
+    bodyEl.innerHTML = `<div class="rounded-xl bg-emerald-50 border border-emerald-200 p-3.5 text-emerald-900"><div class="font-extrabold mb-1">✅ 이미 웹앱으로 실행 중입니다</div><p class="text-[11px] leading-relaxed">홈 화면에 추가된 앱 모드로 편리하게 이용하고 계십니다.</p></div>`;
+  } else if (isIosDevice()) {
+    bodyEl.innerHTML = `<div class="rounded-xl bg-indigo-50/80 border border-indigo-200 p-3.5"><div class="font-extrabold text-indigo-900">🍎 아이폰 · 아이패드 (Safari) 홈 화면 추가</div></div><ol class="space-y-2 text-xs"><li class="rounded-xl bg-slate-50 border p-3"><strong>1단계.</strong> 하단 <strong>공유 버튼(□↑)</strong> 누르기</li><li class="rounded-xl bg-slate-50 border p-3"><strong>2단계.</strong> <strong>[홈 화면에 추가]</strong> 선택</li><li class="rounded-xl bg-slate-50 border p-3"><strong>3단계.</strong> 오른쪽 위 <strong>[추가]</strong> 누르기</li></ol>`;
+  } else {
+    bodyEl.innerHTML = `<div class="rounded-xl bg-indigo-50/80 border border-indigo-200 p-3.5"><div class="font-extrabold text-indigo-900">📱 안드로이드 · PC 설치 방법</div></div><div class="space-y-2"><div class="rounded-xl bg-slate-50 border p-3"><div class="font-extrabold mb-1">• 안드로이드 (크롬·삼성인터넷)</div><p class="text-[11px] text-slate-600">우측 상단 <strong>메뉴(⋮ 또는 ≡) → [앱 설치]</strong> 또는 <strong>[홈 화면에 추가]</strong> 선택</p></div><div class="rounded-xl bg-slate-50 border p-3"><div class="font-extrabold mb-1">• PC (Chrome·Edge)</div><p class="text-[11px] text-slate-600">주소창 오른쪽 끝 <strong>설치 아이콘(🖥️↓)</strong> 클릭</p></div></div>`;
+  }
+  document.getElementById('pwa-install-modal').classList.remove('hidden');
+}
+function closePwaInstallModal() { const m = document.getElementById('pwa-install-modal'); if (m) m.classList.add('hidden'); }
+async function handlePwaInstallClick() { if (deferredPwaPrompt) { await triggerNativePwaInstall(); return; } openPwaInstallModal(); }
+
+// =========================================================================
+// 약동학(PK) · 공통 습관 목표 · 캘린더(.ics)
+// =========================================================================
+function getInjTimestamp(inj) {
+  const [y, m, d] = inj.date.split('-').map(Number);
+  const [hh, mm] = (inj.time || '12:00').split(':').map(Number);
+  return new Date(y, m - 1, d, isNaN(hh) ? 12 : hh, isNaN(mm) ? 0 : mm, 0).getTime();
+}
+function getSortedInjections() { return [...state.injections].sort((a, b) => getInjTimestamp(a) - getInjTimestamp(b)); }
+function getSortedBodyLogs() { return [...state.bodyLogs].sort((a, b) => a.date.localeCompare(b.date)); }
+function calcConcOnDate(injList, targetDate, includeSameDay = true, refTimeStr = null) {
+  let total = 0;
+  const [ty, tm, td] = targetDate.split('-').map(Number);
+  const [th, tmin] = (refTimeStr || '23:59').split(':').map(Number);
+  const targetTs = new Date(ty, tm - 1, td, isNaN(th) ? 23 : th, isNaN(tmin) ? 59 : tmin, 0).getTime();
+  for (const inj of injList) {
+    const injTs = getInjTimestamp(inj);
+    if (inj.date === targetDate) {
+      if (!includeSameDay) continue;
+      if (refTimeStr && injTs > targetTs) continue;
+      const elapsedDays = refTimeStr ? Math.max(0, (targetTs - injTs) / 86400000) : 0;
+      total += Number(inj.dose) * Math.pow(0.5, elapsedDays / HALF_LIFE_DAYS);
+    } else {
+      const elapsedDays = (targetTs - injTs) / 86400000;
+      if (elapsedDays < 0) continue;
+      total += Number(inj.dose) * Math.pow(0.5, elapsedDays / HALF_LIFE_DAYS);
+    }
+  }
+  return Number(total.toFixed(2));
+}
+function getProjectedInjections(sortedInj) {
+  const list = [...sortedInj];
+  if (list.length === 0) return list;
+  let cursorTs = getInjTimestamp(list[list.length - 1]);
+  const stepMs = Number(state.regimen.interval) * 86400000;
+  for (let i = 1; i <= 6; i++) {
+    cursorTs += stepMs;
+    const dt = new Date(cursorTs);
+    list.push({ id: `proj-${i}`, date: formatDateStr(dt), time: `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`, dose: state.regimen.dose, isProjected: true });
+  }
+  return list;
+}
+function getNextInjectionSchedule(sortedInj) {
+  if (sortedInj.length === 0) return null;
+  const dt = new Date(getInjTimestamp(sortedInj[sortedInj.length - 1]) + Number(state.regimen.interval) * 86400000);
+  return { date: formatDateStr(dt), time: `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}` };
+}
+function normalizeSiteLabel(site) { return !site ? '' : (SITE_LEGACY_MAP[site] || site); }
+function getLastInjectionSiteInfo(sortedInj) {
+  if (sortedInj.length === 0) return null;
+  const last = sortedInj[sortedInj.length - 1];
+  return last.site ? { site: normalizeSiteLabel(last.site), date: last.date } : null;
+}
+function getRecommendedSite(sortedInj) {
+  if (sortedInj.length === 0) return INJECTION_SITES[0];
+  const idx = INJECTION_SITES.indexOf(normalizeSiteLabel(sortedInj[sortedInj.length - 1].site));
+  return idx >= 0 ? INJECTION_SITES[(idx + 1) % INJECTION_SITES.length] : INJECTION_SITES[0];
+}
+function getTotalPenStats() {
+  const byDose = state.penStock?.byDose || {};
+  let totalCount = 0, totalMg = 0; const parts = [];
+  DOSES.forEach(d => { const cnt = Number(byDose[String(d)] || 0); if (cnt > 0) { totalCount += cnt; totalMg += d * cnt; parts.push(`${d}mg×${cnt}`); } });
+  return { totalCount, totalMg: Number(totalMg.toFixed(1)), detailText: parts.join(', ') };
+}
+function getPenRunoutInfo(sortedInj) {
+  const stats = getTotalPenStats();
+  if (stats.totalCount <= 0 || stats.totalMg <= 0) return null;
+  const dose = Number(state.regimen.dose || 5), interval = Number(state.regimen.interval || 5);
+  const equivalentShots = stats.totalMg / dose;
+  const baseTs = sortedInj.length > 0 ? getInjTimestamp(sortedInj[sortedInj.length - 1]) : parseDateStr(getTodayStr()).getTime();
+  return { ...stats, equivalentShots: Number(equivalentShots.toFixed(1)), totalDays: Math.round(equivalentShots * interval), runoutDate: formatDateStr(new Date(baseTs + equivalentShots * interval * 86400000)) };
+}
+function getSteadyMetrics(dose, interval) {
+  const peak = dose / (1 - Math.pow(0.5, interval / HALF_LIFE_DAYS));
+  return { weeklyEq: (dose * (7 / interval)).toFixed(2), peak: peak.toFixed(2), trough: (peak - dose).toFixed(2) };
+}
+function getHabitForDate(dateStr) {
+  const cur = state.dailyHabits?.[dateStr];
+  return { water: Math.max(0, Number(cur?.water || 0)), protein: Math.max(0, Number(cur?.protein || 0)), fastingHours: cur?.fastingHours != null ? Number(cur.fastingHours) : null };
+}
+function getRecommendedHabitGoals(dateStr = null) {
+  const sortedBody = getSortedBodyLogs();
+  let refWeight = null;
+  if (sortedBody.length > 0) {
+    const onOrBefore = dateStr ? [...sortedBody].reverse().find(b => b.date <= dateStr && b.weight > 0) : null;
+    refWeight = onOrBefore ? onOrBefore.weight : sortedBody[sortedBody.length - 1].weight;
+  }
+  return refWeight > 0
+    ? { refWeight, waterGoal: Math.round((refWeight * 30) / 50) * 50, proteinGoal: Math.round(refWeight * 1.2) }
+    : { refWeight: null, waterGoal: 2000, proteinGoal: 80 };
+}
+
+// 캘린더(.ics) 설정 모달
+let icsContext = { mode: 'next', time: '18:00', alarmMin: 60, count: 4, tz: 'local' };
+function loadIcsPref() { try { const raw = localStorage.getItem(ICS_PREF_KEY); return raw ? JSON.parse(raw) : null; } catch { return null; } }
+function saveIcsPref(pref) { try { localStorage.setItem(ICS_PREF_KEY, JSON.stringify(pref)); } catch (_) {} }
+function formatIcsDateTime(d) { const p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}T${p(d.getHours())}${p(d.getMinutes())}00`; }
+function downloadIcsFile(filename, events, options = {}) {
+  const alarmMin = Number.isFinite(Number(options.alarmMin)) ? Number(options.alarmMin) : 60;
+  const tz = options.tz && options.tz !== 'local' ? options.tz : '';
+  const dtKey = tz ? `DTSTART;TZID=${tz}` : 'DTSTART', dtEndKey = tz ? `DTEND;TZID=${tz}` : 'DTEND';
+  const triggerStr = alarmMin <= 0 ? 'PT0M' : alarmMin >= 1440 ? `-P${Math.round(alarmMin / 1440)}D` : `-PT${alarmMin}M`;
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Majeunjaro Tracker//KR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
+  if (tz) lines.push(`X-WR-TIMEZONE:${tz}`);
+  events.forEach((ev, idx) => {
+    lines.push('BEGIN:VEVENT', `UID:mj-${Date.now()}-${idx}@majeunjaro-tracker`, `DTSTAMP:${formatIcsDateTime(new Date())}`, `${dtKey}:${formatIcsDateTime(ev.start)}`, `${dtEndKey}:${formatIcsDateTime(new Date(ev.start.getTime() + 30 * 60000))}`, `SUMMARY:${ev.summary}`, `DESCRIPTION:${(ev.description || '').replace(/\n/g, '\\n')}`, 'BEGIN:VALARM', `TRIGGER:${triggerStr}`, 'ACTION:DISPLAY', `DESCRIPTION:${ev.summary}`, 'END:VALARM', 'END:VEVENT');
+  });
+  lines.push('END:VCALENDAR');
+  const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
+  const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+}
+function buildIcsEventsFromContext() {
+  const sortedInj = getSortedInjections(), recSite = getRecommendedSite(sortedInj);
+  const [hh, mm] = (icsContext.time || '18:00').split(':').map(Number);
+  const hour = isNaN(hh) ? 18 : hh, minute = isNaN(mm) ? 0 : mm;
+  if (icsContext.mode === 'roadmap' && typeof computePenRoadmap === 'function') {
+    const rm = computePenRoadmap(sortedInj);
+    if (!rm?.schedule?.length) return [];
+    const firstDt = new Date(rm.schedule[0].ts);
+    let cursorTs = new Date(firstDt.getFullYear(), firstDt.getMonth(), firstDt.getDate(), hour, minute, 0).getTime();
+    return rm.schedule.map((item, idx) => {
+      if (idx > 0) cursorTs += Number(item.interval) * 86400000;
+      const site = INJECTION_SITES[(INJECTION_SITES.indexOf(recSite) + idx) % INJECTION_SITES.length];
+      return { start: new Date(cursorTs), summary: `💉 마운자로 ${item.dose}mg [${item.index}/${rm.totalPens}회]`, description: `${item.stageTitle}\n추천 부위: ${site}` };
+    });
+  }
+  const nextSched = getNextInjectionSchedule(sortedInj), dose = state.regimen.dose, interval = Number(state.regimen.interval || 5);
+  const [y, m, d] = (nextSched ? nextSched.date : getTodayStr()).split('-').map(Number);
+  const firstTs = new Date(y, m - 1, d, hour, minute, 0).getTime();
+  const events = [];
+  for (let i = 0; i < Math.max(1, Number(icsContext.count || 4)); i++) {
+    const site = INJECTION_SITES[(INJECTION_SITES.indexOf(recSite) + i) % INJECTION_SITES.length];
+    events.push({ start: new Date(firstTs + i * interval * 86400000), summary: `💉 마운자로 ${dose}mg 투약 (${interval}일 주기)`, description: `추천 주사 부위: ${site}` });
+  }
+  return events;
+}
+function renderIcsModalPreview() {
+  const timeEl = document.getElementById('ics-time-input'); if (!timeEl) return;
+  timeEl.value = icsContext.time;
+  document.getElementById('ics-alarm-select').value = String(icsContext.alarmMin);
+  document.getElementById('ics-count-select').value = String(icsContext.count);
+  document.getElementById('ics-tz-select').value = icsContext.tz;
+  document.querySelectorAll('.ics-quick-time-btn').forEach(btn => {
+    const active = btn.textContent.includes(icsContext.time);
+    btn.className = `ics-quick-time-btn py-1.5 rounded-lg border font-bold text-[11px] transition-colors ${active ? 'bg-indigo-600 text-white border-indigo-600' : 'border-slate-200 bg-slate-50 text-slate-700'}`;
+  });
+  const events = buildIcsEventsFromContext();
+  document.getElementById('ics-preview-count').textContent = `총 ${events.length}회`;
+  const items = events.slice(0, 4).map(ev => {
+    const dStr = formatDateStr(ev.start), tStr = `${String(ev.start.getHours()).padStart(2, '0')}:${String(ev.start.getMinutes()).padStart(2, '0')}`;
+    return `<div class="flex items-center justify-between gap-2 py-0.5"><span class="font-bold text-slate-800">${formatShortDate(dStr)} (${getDayKor(dStr)}) ${tStr}</span><span class="text-slate-500 truncate">${escapeHtml(ev.summary.replace(/^💉\s*/, ''))}</span></div>`;
+  });
+  if (events.length > 4) items.push(`<div class="text-[10px] text-slate-400 pt-0.5">외 ${events.length - 4}회 일정 포함</div>`);
+  document.getElementById('ics-preview-list').innerHTML = items.join('');
+}
+function openIcsModal(mode = 'next') {
+  const sortedInj = getSortedInjections();
+  if (mode === 'roadmap' && (typeof computePenRoadmap !== 'function' || !computePenRoadmap(sortedInj)?.schedule?.length)) {
+    showToast('먼저 보유 펜 재고를 1개 이상 입력해 주세요.', 'error'); return;
+  }
+  const saved = loadIcsPref(), nextSched = getNextInjectionSchedule(sortedInj);
+  icsContext = { mode, time: saved?.time || nextSched?.time || document.getElementById('inj-time')?.value || '18:00', alarmMin: saved?.alarmMin !== undefined ? Number(saved.alarmMin) : 60, count: saved?.count || 4, tz: saved?.tz || 'local' };
+  document.getElementById('ics-count-wrap').classList.toggle('hidden', mode === 'roadmap');
+  renderIcsModalPreview();
+  document.getElementById('ics-modal').classList.remove('hidden');
+}
+function closeIcsModal() { document.getElementById('ics-modal').classList.add('hidden'); }
+function setIcsQuickTime(tStr) { icsContext.time = tStr; renderIcsModalPreview(); }
+function onIcsOptionChange() {
+  icsContext.time = document.getElementById('ics-time-input')?.value || '18:00';
+  icsContext.alarmMin = Number(document.getElementById('ics-alarm-select')?.value ?? 60);
+  icsContext.count = Number(document.getElementById('ics-count-select')?.value || 4);
+  icsContext.tz = document.getElementById('ics-tz-select')?.value || 'local';
+  renderIcsModalPreview();
+}
+function confirmDownloadIcs() {
+  onIcsOptionChange(); saveIcsPref({ time: icsContext.time, alarmMin: icsContext.alarmMin, count: icsContext.count, tz: icsContext.tz });
+  const events = buildIcsEventsFromContext();
+  if (!events.length) { showToast('등록할 일정이 없습니다.', 'error'); return; }
+  downloadIcsFile(`마운자로_일정_${formatDateStr(events[0].start)}.ics`, events, { alarmMin: icsContext.alarmMin, tz: icsContext.tz });
+  closeIcsModal(); showToast(`총 ${events.length}회 캘린더 일정(.ics)이 저장되었습니다!`);
+}
+function downloadNextShotIcs() { openIcsModal('next'); }
+
+// =========================================================================
+// 탭 전환 · 공통 렌더링 · 앱 초기화
+// =========================================================================
+function switchTab(tabId) {
+  state.activeTab = tabId;
+  document.querySelectorAll('.tab-panel').forEach(el => el.classList.add('hidden'));
+  document.getElementById(`tab-${tabId}`)?.classList.remove('hidden');
+  document.querySelectorAll('.desktop-tab').forEach(btn => {
+    const active = btn.dataset.tab === tabId;
+    btn.className = `desktop-tab px-2.5 lg:px-3 py-1.5 rounded-lg text-xs lg:text-sm font-semibold whitespace-nowrap transition-all ${active ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/50'}`;
+  });
+  document.querySelectorAll('.mobile-tab').forEach(btn => {
+    const active = btn.dataset.tab === tabId;
+    btn.className = `mobile-tab flex flex-col items-center justify-center min-h-[58px] py-2 px-1 gap-1 rounded-2xl text-[11px] font-bold leading-tight transition-all active:scale-95 ${active ? 'text-indigo-600 bg-indigo-50 shadow-xs' : 'text-slate-500 hover:text-slate-700'}`;
+  });
+  try { window.scrollTo(0, 0); } catch (_) {}
+  renderCurrentTab();
+}
+function renderHeader() {
+  const badge = document.getElementById('header-regimen-badge');
+  if (badge) badge.textContent = `${state.regimen.dose}mg · ${state.regimen.interval}일 주기`;
+}
+function renderCurrentTab() {
+  renderHeader();
+  if (state.activeTab === 'dashboard' && typeof renderDashboard === 'function') renderDashboard();
+  if (state.activeTab === 'injections' && typeof renderInjections === 'function') renderInjections();
+  if (state.activeTab === 'stock' && typeof renderStock === 'function') renderStock();
+  if (state.activeTab === 'simulator' && typeof renderSimulator === 'function') renderSimulator();
+  if (state.activeTab === 'body' && typeof renderBody === 'function') renderBody();
+}
+function renderAll() {
+  renderHeader();
+  if (typeof renderDashboard === 'function') renderDashboard();
+  if (typeof renderInjections === 'function') renderInjections();
+  if (typeof renderStock === 'function') renderStock();
+  if (typeof renderSimulator === 'function') renderSimulator();
+  if (typeof renderBody === 'function') renderBody();
+}
+
+let appInitialized = false;
+function initApp() {
+  if (appInitialized) return;
+  appInitialized = true;
+  try {
+    const confirmBtn = document.getElementById('confirm-ok-btn');
+    if (confirmBtn) {
+      confirmBtn.addEventListener('click', () => {
+        const fn = state.confirmAction;
+        closeConfirmModal();
+        if (typeof fn === 'function') fn();
+      });
+    }
+    initPwaSupport();
+    applyTheme(false);
+    const today = getTodayStr();
+    const injDateEl = document.getElementById('inj-date'), bodyDateEl = document.getElementById('body-date'), injDoseEl = document.getElementById('inj-dose');
+    if (injDateEl) injDateEl.value = today;
+    if (bodyDateEl) bodyDateEl.value = today;
+    if (injDoseEl) injDoseEl.innerHTML = DOSES.map(d => `<option value="${d}" ${d === state.regimen.dose ? 'selected' : ''}>${d} mg</option>`).join('');
+    renderAdSlots();
+    switchTab('dashboard');
+    maybeShowFirstVisitOnboarding();
+    setInterval(() => {
+      if (state.activeTab === 'dashboard' && state.fasting?.active && typeof renderDailyHabitWidget === 'function') {
+        renderDailyHabitWidget();
+      }
+    }, 60000);
+  } catch (err) {
+    console.error('initApp error:', err);
+  }
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initApp);
+else initApp();
+window.onload = function () { initApp(); try { renderCurrentTab(); } catch (_) {} };
