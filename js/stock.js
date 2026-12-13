@@ -1,0 +1,683 @@
+// =========================================================================
+// 마즌자로 · 재고 · 로드맵 · 퀵펜 통합 모듈 (js/stock.js)
+// 프리필드 펜 재고/입고 · 단계별 완주 로드맵 · 퀵펜 클릭 계산기 · 개봉 퀵펜 30일 관리
+// =========================================================================
+
+// 서브 탭 & 로드맵 프리셋 전환
+function setStockSubTab(sub) {
+  state.stockSubTab = sub;
+  renderStock();
+}
+
+function setRoadmapPreset(preset) {
+  state.roadmapPreset = preset;
+  if (state.activeTab === 'simulator' && typeof renderSimulator === 'function') renderSimulator();
+  else renderStock();
+}
+
+function openRoadmapInSimulator() {
+  state.planAMode = 'roadmap';
+  state.simZoomLevel = 1;
+  state.simZoomPan = 0;
+  switchTab('simulator');
+}
+
+function downloadRoadmapIcs() {
+  openIcsModal('roadmap');
+}
+
+// =========================================================================
+// 프리필드 펜 재고 관리 & 입고 내역
+// =========================================================================
+function adjustPenDoseStock(dose, delta) {
+  const k = String(dose);
+  state.penStock.byDose[k] = Math.max(0, Math.min(999, Number(state.penStock.byDose[k] || 0) + delta));
+  saveAll();
+  renderStock();
+}
+
+function setPenDoseStock(dose, val) {
+  const k = String(dose);
+  const n = parseInt(val, 10);
+  state.penStock.byDose[k] = (!isNaN(n) && n >= 0) ? Math.min(999, n) : 0;
+  saveAll();
+  renderStock();
+}
+
+function togglePenAutoDeduct(checked) {
+  state.penStock.autoDeduct = checked;
+  saveAll();
+}
+
+function quickAddPenStock(qty) {
+  const dose = Number(document.getElementById('quick-add-dose').value);
+  const k = String(dose);
+  state.penStock.byDose[k] = Math.min(999, Number(state.penStock.byDose[k] || 0) + qty);
+  state.stockHistory.unshift({ id: `sh-${Date.now()}`, date: getTodayStr(), dose, qty });
+  if (state.stockHistory.length > 10) state.stockHistory = state.stockHistory.slice(0, 10);
+  saveAll();
+  renderStock();
+  showToast(`${dose}mg 펜 +${qty}개 입고 완료! (현재 ${state.penStock.byDose[k]}개 보유)`);
+}
+
+function undoStockHistory(id) {
+  const item = state.stockHistory.find(h => h.id === id);
+  if (!item) return;
+  const k = String(item.dose);
+  state.penStock.byDose[k] = Math.max(0, Number(state.penStock.byDose[k] || 0) - item.qty);
+  state.stockHistory = state.stockHistory.filter(h => h.id !== id);
+  saveAll();
+  renderStock();
+  showToast(`${item.dose}mg +${item.qty}개 입고 내역을 취소했습니다.`);
+}
+
+function clearStockHistory() {
+  state.stockHistory = [];
+  saveAll();
+  renderStock();
+}
+
+// =========================================================================
+// 보유 프리필드 펜 기반 단계별 로드맵 계산
+// =========================================================================
+function computePenRoadmap(sortedInj) {
+  const byDose = state.penStock?.byDose || {};
+  const ownedDoses = DOSES.map(d => ({ dose: d, count: Number(byDose[String(d)] || 0) })).filter(item => item.count > 0);
+  if (ownedDoses.length === 0) return null;
+
+  const totalPens = ownedDoses.reduce((s, x) => s + x.count, 0);
+  const totalMg = Number(ownedDoses.reduce((s, x) => s + x.dose * x.count, 0).toFixed(1));
+  const baseTs = sortedInj.length > 0
+    ? getInjTimestamp(sortedInj[sortedInj.length - 1])
+    : new Date(`${getTodayStr()}T18:00:00`).getTime();
+  const stages = [];
+
+  if (state.roadmapPreset === 'manual') {
+    ownedDoses.forEach((item, idx) => {
+      const role = idx === 0 ? '초기/시작 단계' : idx === ownedDoses.length - 1 ? '최종 유지 단계' : '단계별 증량';
+      stages.push({ title: `${item.dose}mg 매뉴얼 정석 (7일 주기 · ${role})`, dose: item.dose, interval: 7, count: item.count });
+    });
+  } else if (state.roadmapPreset === 'long') {
+    if (ownedDoses.length === 1) {
+      const { dose, count } = ownedDoses[0];
+      if (count === 1) {
+        stages.push({ title: `${dose}mg 마무리 테이퍼링 (10일 주기)`, dose, interval: 10, count: 1 });
+      } else if (count === 2) {
+        stages.push({ title: `${dose}mg 테이퍼링 1차 (10일 주기 · 간격 늘리기)`, dose, interval: 10, count: 1 });
+        stages.push({ title: `${dose}mg 테이퍼링 마무리 (14일 주기 · 격주 유지)`, dose, interval: 14, count: 1 });
+      } else {
+        const c2 = Math.max(1, Math.round(count * 0.35));
+        const c3 = Math.max(1, count - Math.max(1, Math.round(count * 0.3)) - c2);
+        const adjC1 = count - c2 - c3;
+        if (adjC1 > 0) stages.push({ title: `${dose}mg 테이퍼링 1차 (7일 주기 · 안정화)`, dose, interval: 7, count: adjC1 });
+        stages.push({ title: `${dose}mg 테이퍼링 2차 (10일 주기 · 주간 ${(dose * 0.7).toFixed(1)}mg급)`, dose, interval: 10, count: c2 });
+        stages.push({ title: `${dose}mg 테이퍼링 마무리 (14일 주기 · 격주 ${(dose * 0.5).toFixed(1)}mg급)`, dose, interval: 14, count: c3 });
+      }
+    } else {
+      const descDoses = [...ownedDoses].reverse();
+      descDoses.forEach((item, idx) => {
+        const isLast = idx === descDoses.length - 1;
+        if (!isLast) {
+          const stepIv = idx === 0 ? 7 : 10;
+          stages.push({ title: `${item.dose}mg 하향 테이퍼링 (${stepIv}일 주기 · 주간 ${(item.dose * 7 / stepIv).toFixed(1)}mg급)`, dose: item.dose, interval: stepIv, count: item.count });
+        } else if (item.count >= 2) {
+          const half = Math.ceil(item.count / 2), rest = item.count - half;
+          stages.push({ title: `${item.dose}mg 저용량 유지 (10일 주기 · 주간 ${(item.dose * 0.7).toFixed(1)}mg급)`, dose: item.dose, interval: 10, count: half });
+          if (rest > 0) stages.push({ title: `${item.dose}mg 최종 마무리 (14일 격주 · 주간 ${(item.dose * 0.5).toFixed(1)}mg급)`, dose: item.dose, interval: 14, count: rest });
+        } else {
+          stages.push({ title: `${item.dose}mg 최종 마무리 (14일 격주)`, dose: item.dose, interval: 14, count: item.count });
+        }
+      });
+    }
+  } else if (ownedDoses.length === 1) {
+    const { dose, count } = ownedDoses[0];
+    if (count === 1) {
+      stages.push({ title: `${dose}mg (${state.regimen.interval}일 주기)`, dose, interval: Number(state.regimen.interval || 7), count: 1 });
+    } else if (dose >= 15) {
+      stages.push({ title: `15mg 최대 용량 유지 (7일 주기)`, dose: 15, interval: 7, count });
+    } else {
+      const intervalConfig = {
+        2.5: { s1: 7, s2: 5, label1: '초기 적응', label2: '3.5mg급 증량' },
+        5: { s1: 5, s2: 3.5, label1: '7.5mg급 적응', label2: '10mg급 본게임' },
+        7.5: { s1: 7, s2: 5, label1: '7.5mg 정석', label2: '10.5mg급 증량' },
+        10: { s1: 7, s2: 5.5, label1: '10mg 본게임', label2: '12.5mg급 증량' },
+        12.5: { s1: 7, s2: 6, label1: '12.5mg 적응', label2: '14.6mg급 증량' }
+      }[dose] || { s1: 7, s2: 5, label1: '1단계 유지', label2: '2단계 증량' };
+      const ratioMap = { balanced: 0.35, fast: 0.22 };
+      let s1 = Math.max(1, Math.round(count * (ratioMap[state.roadmapPreset] || 0.35)));
+      if (dose === 5 && count >= 3 && (count - s1) % 2 !== 0) s1 = s1 > 1 ? s1 - 1 : s1 + 1;
+      if (s1 >= count) s1 = count - 1;
+      const s2 = count - s1;
+      stages.push({ title: `${dose}mg ${intervalConfig.s1}일 주기 (${intervalConfig.label1})`, dose, interval: intervalConfig.s1, count: s1 });
+      if (s2 > 0) stages.push({ title: `${dose}mg ${intervalConfig.s2}일 주기 (${intervalConfig.label2})`, dose, interval: intervalConfig.s2, count: s2 });
+    }
+  } else {
+    let prevWeeklyEq = 0;
+    ownedDoses.forEach((item, idx) => {
+      const nextItem = ownedDoses[idx + 1] || null;
+      const gapToNext = nextItem ? (nextItem.dose - item.dose) : 0;
+      const baseIv = state.roadmapPreset === 'fast' ? (item.dose >= 12.5 ? 6 : 5.5) : 7;
+      let remaining = item.count;
+      const roleBase = idx === 0 ? '초기 적응' : idx === ownedDoses.length - 1 ? '최종 집중' : '단계 유지';
+
+      if (prevWeeklyEq > 0 && (item.dose - prevWeeklyEq) >= 3.5 && remaining >= 2) {
+        const softCount = remaining >= 4 ? 2 : 1;
+        stages.push({ title: `${item.dose}mg 완충 적응 (10일 주기 · 급증량 완화)`, dose: item.dose, interval: 10, count: softCount, isBridge: true });
+        prevWeeklyEq = item.dose * 0.7;
+        remaining -= softCount;
+      }
+      if (gapToNext >= 4.5 && item.dose < 15 && remaining >= 2) {
+        const bridgeCount = state.roadmapPreset === 'fast' ? Math.ceil(remaining / 2) : Math.floor(remaining / 2);
+        const normalCount = remaining - bridgeCount;
+        if (normalCount > 0) {
+          stages.push({ title: `${item.dose}mg (${baseIv}일 주기 · ${roleBase})`, dose: item.dose, interval: baseIv, count: normalCount });
+          prevWeeklyEq = item.dose * (7 / baseIv);
+        }
+        if (bridgeCount > 0) {
+          stages.push({ title: `${item.dose}mg 징검다리 (5일 주기 · ${(item.dose * 7 / 5).toFixed(1)}mg급)`, dose: item.dose, interval: 5, count: bridgeCount, isBridge: true });
+          prevWeeklyEq = item.dose * (7 / 5);
+        }
+        remaining = 0;
+      }
+      if (remaining > 0) {
+        stages.push({ title: `${item.dose}mg (${baseIv}일 주기 · ${roleBase})`, dose: item.dose, interval: baseIv, count: remaining });
+        prevWeeklyEq = item.dose * (7 / baseIv);
+      }
+    });
+  }
+
+  const schedule = [];
+  const warnings = [];
+  let cursorTs = baseTs, shotIndex = 0;
+  let prevStageWeekly = null, prevStageDose = null;
+
+  const builtStages = stages.map((st, sIdx) => {
+    const firstIdx = schedule.length;
+    const numberedTitle = `${sIdx + 1}단계 · ${st.title.replace(/^\d+단계\s*·\s*/, '')}`;
+    for (let i = 0; i < st.count; i++) {
+      cursorTs += st.interval * 86400000;
+      shotIndex++;
+      schedule.push({ stage: sIdx + 1, stageTitle: numberedTitle, index: shotIndex, ts: cursorTs, interval: st.interval, dose: st.dose });
+    }
+    const lastIdx = schedule.length - 1;
+    const metrics = getSteadyMetrics(st.dose, st.interval);
+    const curWeekly = Number(metrics.weeklyEq);
+    if (prevStageDose !== null && (st.dose - prevStageDose) >= 5) {
+      warnings.push(`1회 투여량이 ${prevStageDose}mg → ${st.dose}mg으로 5mg 이상 급격히 상승합니다. 중간 용량 보충을 권장합니다.`);
+    } else if (prevStageWeekly !== null && (curWeekly - prevStageWeekly) >= 5.0) {
+      warnings.push(`${prevStageDose}mg → ${st.dose}mg 구간은 주간 투여량 상승 폭이 큽니다. 컨디션에 따라 주기를 조절해 주세요.`);
+    } else if (st.isBridge) {
+      warnings.push(`중간 용량 공백을 줄이기 위해 [${numberedTitle}] 완충·징검다리 구간을 자동 배치했습니다.`);
+    }
+    prevStageWeekly = curWeekly;
+    prevStageDose = st.dose;
+    return {
+      ...st, title: numberedTitle, stageNum: sIdx + 1,
+      startDate: formatDateStr(new Date(schedule[firstIdx].ts)),
+      endDate: formatDateStr(new Date(schedule[lastIdx].ts)),
+      days: Math.round(st.count * st.interval),
+      metrics
+    };
+  });
+
+  return {
+    totalPens, totalMg,
+    summaryLabel: ownedDoses.map(x => `${x.dose}mg×${x.count}`).join(' + '),
+    stages: builtStages,
+    warnings: [...new Set(warnings)],
+    totalDays: builtStages.reduce((s, st) => s + st.days, 0),
+    endDate: builtStages.length > 0 ? builtStages[builtStages.length - 1].endDate : getTodayStr(),
+    schedule
+  };
+}
+
+// =========================================================================
+// 퀵펜 (KwikPen) 계산기 · 개봉 펜 관리 · 완주 로드맵
+// =========================================================================
+function setKwikpenDose(d) { state.kwikpen.penDose = d; saveAll(); renderStock(); }
+function setKwikpenTarget(d) { state.kwikpen.targetDose = d; saveAll(); renderStock(); }
+function setKwikpenInterval(iv) { state.kwikpen.interval = iv; saveAll(); renderStock(); }
+function toggleKwikpenGolden(checked) { state.kwikpen.includeGoldenDose = checked; saveAll(); renderStock(); }
+
+function adjustKwikpenStock(dose, delta) {
+  const k = String(dose);
+  state.kwikpen.stock[k] = Math.max(0, Math.min(999, Number(state.kwikpen.stock[k] || 0) + delta));
+  saveAll();
+  renderStock();
+}
+
+function setKwikpenStockVal(dose, val) {
+  const k = String(dose);
+  const n = parseInt(val, 10);
+  state.kwikpen.stock[k] = (!isNaN(n) && n >= 0) ? Math.min(999, n) : 0;
+  saveAll();
+  renderStock();
+}
+
+function calcKwikpenMetrics(penDose, targetDose, interval, includeGolden) {
+  const totalClicksInPen = (includeGolden ? 5 : 4) * 60;
+  const clicksExact = (targetDose / penDose) * 60;
+  const clicksRounded = Math.round(clicksExact);
+  const actualDeliveredMg = Number(((clicksRounded / 60) * penDose).toFixed(2));
+  const shotsPerPen = clicksRounded > 0 ? Math.floor(totalClicksInPen / clicksRounded) : 0;
+  const daysPerPen = Math.round(shotsPerPen * interval);
+  return {
+    clicksExact: Number(clicksExact.toFixed(1)),
+    clicksRounded,
+    actualDeliveredMg,
+    shotsPerPen,
+    daysPerPen,
+    weeksPerPen: Number((daysPerPen / 7).toFixed(1)),
+    fullTurns: Math.floor(clicksRounded / 60),
+    remClicks: clicksRounded % 60,
+    mgPerClick: Number((penDose / 60).toFixed(4))
+  };
+}
+
+function getKwikpenOverview() {
+  const kp = state.kwikpen;
+  const ap = kp.activePen;
+  const dosesPerPen = kp.includeGoldenDose ? 5 : 4;
+  let unopenedPens = 0, unopenedMg = 0;
+  DOSES.forEach(d => {
+    const cnt = Number(kp.stock[String(d)] || 0);
+    unopenedPens += cnt;
+    unopenedMg += d * dosesPerPen * cnt;
+  });
+  const activeRemMg = ap ? Math.max(0, Number((ap.totalMg - ap.usedMg).toFixed(2))) : 0;
+  const totalRemMg = Number((unopenedMg + activeRemMg).toFixed(2));
+  const target = kp.targetDose > 0 ? kp.targetDose : 5;
+  const totalShotsLeft = target > 0 ? Math.floor(totalRemMg / target) : 0;
+  const activeShotsLeft = ap && target > 0 ? Math.floor(activeRemMg / target) : 0;
+  const totalDaysLeft = Math.round(totalShotsLeft * (kp.interval || 7));
+  const runoutDate = totalShotsLeft > 0 ? addDays(getTodayStr(), totalDaysLeft) : null;
+
+  let daysLeft30 = null, expiryDate = null;
+  if (ap?.openedDate) {
+    expiryDate = addDays(ap.openedDate, 30);
+    daysLeft30 = Math.round(diffDays(expiryDate, getTodayStr()));
+  }
+  return {
+    ap, unopenedPens, unopenedMg, activeRemMg, totalRemMg,
+    totalShotsLeft, activeShotsLeft, totalDaysLeft, runoutDate,
+    daysLeft30, expiryDate
+  };
+}
+
+function openNewKwikpen(penDose = null, openedDate = null, silent = false) {
+  const kp = state.kwikpen;
+  const pd = Number(penDose || kp.penDose || 10);
+  const incG = Boolean(kp.includeGoldenDose);
+  const totalMg = Number((pd * (incG ? 5 : 4)).toFixed(2));
+  const key = String(pd);
+  let deductedText = '';
+  if (Number(kp.stock[key] || 0) > 0) {
+    kp.stock[key] = Number(kp.stock[key]) - 1;
+    deductedText = ` (보유 ${pd}mg 퀵펜 1개 차감 · ${kp.stock[key]}개 남음)`;
+  }
+  kp.activePen = {
+    penDose: pd, totalMg, usedMg: 0,
+    openedDate: openedDate || getTodayStr(),
+    shotsCount: 0, includeGoldenDose: incG
+  };
+  kp.penDose = pd;
+  saveAll();
+  if (!silent) {
+    renderCurrentTab();
+    showToast(`${pd}mg 퀵펜을 새로 개봉했습니다!${deductedText}`);
+  }
+  return deductedText;
+}
+
+function closeActiveKwikpen() {
+  if (!state.kwikpen.activePen) return;
+  openConfirm('개봉 퀵펜 사용 종료', '현재 사용 중인 퀵펜을 사용 완료(폐기) 처리할까요?', () => {
+    state.kwikpen.activePen = null;
+    saveAll();
+    renderCurrentTab();
+    showToast('현재 퀵펜을 사용 완료 처리했습니다.');
+  });
+}
+
+function updateActiveKwikpenDate(newDate) {
+  if (!state.kwikpen.activePen || !newDate) return;
+  state.kwikpen.activePen.openedDate = newDate;
+  saveAll();
+  renderCurrentTab();
+  showToast(`퀵펜 개봉일이 ${newDate}로 수정되었습니다.`);
+}
+
+function deductFromKwikpen(penDose, usedDoseMg, shotDate) {
+  const kp = state.kwikpen;
+  let msg = '';
+  if (!kp.activePen || Number(kp.activePen.penDose) !== Number(penDose)) {
+    msg += openNewKwikpen(penDose, shotDate, true);
+  }
+  const ap = kp.activePen;
+  ap.usedMg = Number((ap.usedMg + usedDoseMg).toFixed(2));
+  ap.shotsCount = (ap.shotsCount || 0) + 1;
+  const rem = Math.max(0, Number((ap.totalMg - ap.usedMg).toFixed(2)));
+  return msg + (rem <= 0.1 ? ` · ${penDose}mg 퀵펜 소진 완료!` : ` · 퀵펜 잔여 ${rem}mg`);
+}
+
+function applyKwikpenToRegimen() {
+  const kp = state.kwikpen;
+  const nearest = DOSES.reduce((p, c) => Math.abs(c - kp.targetDose) < Math.abs(p - kp.targetDose) ? c : p);
+  state.regimen = { dose: nearest, interval: kp.interval };
+  const injDoseEl = document.getElementById('inj-dose');
+  if (injDoseEl) injDoseEl.value = String(nearest);
+  saveAll();
+  renderHeader();
+  showToast(`기본 주기가 ${nearest}mg / ${kp.interval}일 주기로 설정되었습니다.`);
+}
+
+function applyKwikpenToSim() {
+  const kp = state.kwikpen;
+  const nearest = DOSES.reduce((p, c) => Math.abs(c - kp.targetDose) < Math.abs(p - kp.targetDose) ? c : p);
+  state.planAMode = 'custom';
+  state.sim.doseA = nearest;
+  state.sim.intervalA = kp.interval;
+  switchTab('simulator');
+}
+
+function renderKwikpenActiveCard() {
+  const box = document.getElementById('kp-active-pen-card');
+  if (!box) return;
+  const ov = getKwikpenOverview(), kp = state.kwikpen;
+  if (!ov.ap) {
+    box.innerHTML = `
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 class="text-sm sm:text-base font-bold text-slate-900">💉 현재 개봉 중인 퀵펜 없음</h3>
+          <p class="text-xs text-slate-500 mt-0.5">새 퀵펜을 개봉하면 <strong>개봉 후 30일 사용기한</strong>과 남은 용량(mg)이 자동으로 추적됩니다.</p>
+        </div>
+        <button type="button" onclick="openNewKwikpen()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-xs transition-colors">
+          ＋ ${kp.penDose}mg 퀵펜 새 개봉
+        </button>
+      </div>`;
+    return;
+  }
+  const pct = ov.ap.totalMg > 0 ? Math.min(100, Math.round((ov.ap.usedMg / ov.ap.totalMg) * 100)) : 0;
+  const ddayText = ov.daysLeft30 >= 0 ? `D-${ov.daysLeft30} 남음 (${ov.expiryDate}까지)` : `${Math.abs(ov.daysLeft30)}일 초과 (${ov.expiryDate} 만료)`;
+  box.innerHTML = `
+    <div class="flex flex-wrap items-start justify-between gap-2">
+      <div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <h3 class="text-base font-bold text-slate-900">🔄 현재 개봉 중인 ${ov.ap.penDose}mg 퀵펜</h3>
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${ov.daysLeft30 <= 5 ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'}">개봉 30일 기한 ${ddayText}</span>
+        </div>
+        <p class="text-xs text-slate-500 mt-1">잔여량 <strong class="text-indigo-700">${ov.activeRemMg}mg</strong> (현재 ${kp.targetDose}mg 기준 약 <strong>${ov.activeShotsLeft}회</strong> 더 투여 가능)</p>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button type="button" onclick="openNewKwikpen()" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold">새 펜 개봉</button>
+        <button type="button" onclick="closeActiveKwikpen()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-rose-50 hover:text-rose-700 text-slate-600 text-xs font-bold">사용 종료</button>
+      </div>
+    </div>
+    <div class="space-y-1">
+      <div class="flex justify-between text-[11px] font-bold">
+        <span class="text-slate-600">누적 사용: ${ov.ap.usedMg}mg (${ov.ap.shotsCount || 0}회)</span>
+        <span class="text-slate-700">총량 ${ov.ap.totalMg}mg (${pct}% 사용)</span>
+      </div>
+      <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+        <div class="h-full bg-gradient-to-r from-amber-500 to-indigo-600 rounded-full" style="width:${pct}%"></div>
+      </div>
+    </div>
+    <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
+      <label class="inline-flex items-center gap-2 text-slate-600 font-semibold">
+        <span>개봉일 수정:</span>
+        <input type="date" value="${ov.ap.openedDate}" onchange="updateActiveKwikpenDate(this.value)" class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold" />
+      </label>
+      <span class="text-[11px] text-slate-400">개봉일로부터 30일 이내 사용 권장</span>
+    </div>`;
+}
+
+function renderKwikpenRoadmap() {
+  const body = document.getElementById('kp-roadmap-body');
+  const badge = document.getElementById('kp-roadmap-total-badge');
+  if (!body || !badge) return;
+  const ov = getKwikpenOverview(), kp = state.kwikpen;
+  const target = kp.targetDose > 0 ? kp.targetDose : 5, iv = kp.interval || 7;
+  badge.textContent = `총 ${ov.totalShotsLeft}회분`;
+
+  if (ov.totalShotsLeft <= 0) {
+    body.innerHTML = `<div class="rounded-xl bg-slate-50 border border-slate-200/80 p-4 text-xs text-slate-400 text-center">개봉된 퀵펜이나 보유 퀵펜 재고를 입력하면 완주 일정이 자동 계산됩니다.</div>`;
+    return;
+  }
+
+  const items = [];
+  let cursorDate = getTodayStr();
+  if (ov.ap && ov.activeShotsLeft > 0) {
+    const end1 = addDays(cursorDate, Math.round(ov.activeShotsLeft * iv));
+    const m1 = calcKwikpenMetrics(ov.ap.penDose, target, iv, kp.includeGoldenDose);
+    items.push(`
+      <div class="rounded-xl bg-amber-50/70 border border-amber-200/80 p-3 text-xs">
+        <div class="flex items-center justify-between font-extrabold text-amber-900 mb-1">
+          <span>1단계 · 개봉 중인 ${ov.ap.penDose}mg 퀵펜 잔여분 (${m1.clicksRounded}클릭)</span>
+          <span class="px-2 py-0.5 rounded bg-amber-600 text-white text-[11px]">${ov.activeShotsLeft}회</span>
+        </div>
+        <div class="text-slate-700 font-semibold">${cursorDate} ~ ${end1} (잔여 ${ov.activeRemMg}mg 소진)</div>
+      </div>`);
+    cursorDate = end1;
+  }
+  DOSES.forEach(d => {
+    const cnt = Number(kp.stock[String(d)] || 0);
+    if (cnt <= 0) return;
+    const m = calcKwikpenMetrics(d, target, iv, kp.includeGoldenDose);
+    const shots = m.shotsPerPen * cnt;
+    if (shots <= 0) return;
+    const endD = addDays(cursorDate, Math.round(shots * iv));
+    items.push(`
+      <div class="rounded-xl bg-indigo-50/70 border border-indigo-100 p-3 text-xs">
+        <div class="flex items-center justify-between font-extrabold text-indigo-900 mb-1">
+          <span>미개봉 ${d}mg 퀵펜 × ${cnt}개 (${m.clicksRounded}클릭씩)</span>
+          <span class="px-2 py-0.5 rounded bg-indigo-600 text-white text-[11px]">${shots}회</span>
+        </div>
+        <div class="text-slate-700 font-semibold">${cursorDate} ~ ${endD} (${Math.round(shots * iv)}일)</div>
+      </div>`);
+    cursorDate = endD;
+  });
+  items.push(`
+    <div class="rounded-xl bg-slate-50 border border-slate-200/80 px-3.5 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2">
+      <span>1회 <strong>${target}mg</strong> · <strong>${iv}일 주기</strong> 기준 총 <strong>${ov.totalShotsLeft}회</strong></span>
+      <span>완주 예정일: <strong class="text-indigo-700">${ov.runoutDate}</strong> (총 ${ov.totalDaysLeft}일)</span>
+    </div>`);
+  body.innerHTML = items.join('');
+}
+
+function renderKwikpenPanel() {
+  const kp = state.kwikpen;
+  document.getElementById('kp-golden-toggle').checked = kp.includeGoldenDose;
+  document.getElementById('kp-target-label').textContent = `${kp.targetDose} mg`;
+  document.getElementById('kp-interval-label').textContent = `${kp.interval}일마다`;
+
+  document.getElementById('kp-pen-dose-btns').innerHTML = DOSES.map(d => `
+    <button type="button" onclick="setKwikpenDose(${d})" class="py-2 rounded-xl text-xs font-bold border transition-all ${
+      kp.penDose === d ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+    }">${d}mg 펜</button>`).join('');
+
+  document.getElementById('kp-target-dose-btns').innerHTML = KWIKPEN_TARGET_DOSES.map(d => `
+    <button type="button" onclick="setKwikpenTarget(${d})" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border transition-all ${
+      kp.targetDose === d ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+    }">${d}mg</button>`).join('');
+
+  document.getElementById('kp-interval-btns').innerHTML = [3.5, 4, 5, 6, 7, 10, 14].map(iv => `
+    <button type="button" onclick="setKwikpenInterval(${iv})" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border transition-all ${
+      kp.interval === iv ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+    }">${iv}일</button>`).join('');
+
+  const m = calcKwikpenMetrics(kp.penDose, kp.targetDose, kp.interval, kp.includeGoldenDose);
+  const clickDisplay = m.clicksRounded > 60 ? `${m.fullTurns}회 정량(60클릭)${m.remClicks > 0 ? ` + ${m.remClicks}클릭` : ''}` : `${m.clicksRounded} 클릭`;
+
+  document.getElementById('kp-result-card').innerHTML = `
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div>
+        <span class="text-[11px] font-semibold text-indigo-200 block">${kp.penDose}mg 퀵펜으로 ${kp.targetDose}mg 투여 시</span>
+        <div class="text-2xl sm:text-3xl font-extrabold tracking-tight mt-0.5">${clickDisplay}</div>
+        <span class="text-[11px] text-indigo-100/90 mt-1 block">
+          실제 투여량 약 <strong>${m.actualDeliveredMg}mg</strong> (1클릭 = ${m.mgPerClick}mg · ${m.clicksRounded > 60 ? '60클릭 주사 후 새 바늘 교체해 추가 주사' : '다이얼 클릭 수를 세어 주사'})
+        </span>
+      </div>
+      <div class="grid grid-cols-2 gap-2 sm:min-w-[200px]">
+        <div class="bg-white/15 rounded-xl p-2.5 text-center border border-white/15">
+          <span class="text-[10px] text-indigo-100 block">1펜당 투여 횟수</span>
+          <span class="text-base font-extrabold">${m.shotsPerPen}회</span>
+        </div>
+        <div class="bg-white/15 rounded-xl p-2.5 text-center border border-white/15">
+          <span class="text-[10px] text-indigo-100 block">1펜 사용 기간</span>
+          <span class="text-base font-extrabold">${m.daysPerPen}일</span>
+          <span class="text-[10px] text-indigo-200 block">(약 ${m.weeksPerPen}주)</span>
+        </div>
+      </div>
+    </div>`;
+
+  const warnBox = document.getElementById('kp-warning-box');
+  if (m.daysPerPen > 30) {
+    warnBox.innerHTML = `⚠️ <strong>개봉 후 30일 초과 안내:</strong> ${kp.penDose}mg 퀵펜을 ${kp.targetDose}mg(${kp.interval}일 주기)으로 나눠 맞으면 1펜 사용 기간이 약 <strong>${m.daysPerPen}일</strong>로, 공식 개봉 후 사용기한(30일)을 넘깁니다. <strong>냉장 보관(2~8°C)</strong> 및 <strong>매회 새 바늘 교체</strong>를 지켜주세요.`;
+    warnBox.classList.remove('hidden');
+  } else if (m.clicksRounded > 60) {
+    warnBox.innerHTML = `💡 <strong>분할 주사 안내:</strong> 퀵펜 다이얼은 1회 최대 60클릭까지 돌아갑니다. 60클릭을 먼저 주사한 뒤 새 바늘로 갈아 끼워 나머지 <strong>${m.remClicks}클릭</strong>을 서로 다른 부위에 추가 주사하세요.`;
+    warnBox.classList.remove('hidden');
+  } else {
+    warnBox.classList.add('hidden');
+  }
+
+  document.getElementById('kp-stock-grid').innerHTML = DOSES.map(d => {
+    const cnt = Number(kp.stock[String(d)] || 0);
+    const active = cnt > 0;
+    return `
+      <div class="rounded-xl border p-2.5 flex flex-col items-center gap-1.5 ${active ? 'bg-emerald-50/70 border-emerald-200' : 'bg-slate-50 border-slate-200/80'}">
+        <span class="text-xs font-extrabold ${active ? 'text-emerald-800' : 'text-slate-600'}">${d}mg 퀵펜</span>
+        <div class="flex items-center gap-1 bg-white rounded-lg border border-slate-200 p-0.5">
+          <button type="button" onclick="adjustKwikpenStock(${d}, -1)" class="w-6 h-6 rounded-md hover:bg-slate-100 font-extrabold text-slate-600 text-xs">−</button>
+          <input type="number" min="0" max="999" value="${cnt}" onchange="setKwikpenStockVal(${d}, this.value)" class="w-9 text-center text-xs font-extrabold text-slate-900 focus:outline-none" />
+          <button type="button" onclick="adjustKwikpenStock(${d}, 1)" class="w-6 h-6 rounded-md hover:bg-slate-100 font-extrabold text-slate-600 text-xs">＋</button>
+        </div>
+      </div>`;
+  }).join('');
+
+  const ov = getKwikpenOverview();
+  document.getElementById('kp-stock-summary').textContent = ov.totalShotsLeft > 0
+    ? `총 ${ov.totalShotsLeft}회분 (${ov.totalDaysLeft}일 · ~${formatShortDate(ov.runoutDate)})`
+    : '보유 퀵펜 개수를 입력해 주세요';
+
+  document.getElementById('kp-table-title').textContent = `${kp.penDose}mg 퀵펜 나눠맞기 클릭 기준표 (${kp.includeGoldenDose ? '잔여 도즈 포함 5회분' : '정량 4회분'} 기준)`;
+  document.getElementById('kp-reference-tbody').innerHTML = [2.5, 3.75, 5, 7.5, 10, 12.5, 15].map(td => {
+    const rm = calcKwikpenMetrics(kp.penDose, td, 7, kp.includeGoldenDose);
+    const isSelected = kp.targetDose === td;
+    const clickStr = rm.clicksRounded > 60 ? `60+${rm.clicksRounded - 60}클릭` : `${rm.clicksRounded}클릭`;
+    const note = td === kp.penDose ? '정량 1회 (표준)' : rm.clicksRounded > 60 ? '2회 분할 주사' : rm.daysPerPen > 30 ? '30일 초과 · 냉장 필수' : '30일 이내 사용';
+    return `
+      <tr onclick="setKwikpenTarget(${td})" class="cursor-pointer transition-colors ${isSelected ? 'bg-indigo-50/90 font-bold' : 'hover:bg-slate-50'}">
+        <td class="px-3 py-2 font-extrabold text-slate-900">${td} mg</td>
+        <td class="px-3 py-2 font-extrabold text-indigo-700">${clickStr}</td>
+        <td class="px-3 py-2 text-slate-700">${rm.shotsPerPen}회</td>
+        <td class="px-3 py-2 text-slate-700">${rm.daysPerPen}일 (${rm.weeksPerPen}주)</td>
+        <td class="px-3 py-2 text-[11px] ${rm.daysPerPen > 30 ? 'text-amber-700 font-semibold' : 'text-slate-500'}">${note}</td>
+      </tr>`;
+  }).join('');
+
+  renderKwikpenActiveCard();
+  renderKwikpenRoadmap();
+}
+
+// =========================================================================
+// 재고 · 로드맵 탭 메인 렌더링
+// =========================================================================
+function renderStock() {
+  const isKwik = state.stockSubTab === 'kwikpen';
+  document.querySelectorAll('.stock-sub-btn').forEach(btn => {
+    const act = btn.dataset.stockSub === state.stockSubTab;
+    btn.className = `stock-sub-btn py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all ${
+      act ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'
+    }`;
+  });
+  document.getElementById('stock-panel-prefilled').classList.toggle('hidden', isKwik);
+  document.getElementById('stock-panel-kwikpen').classList.toggle('hidden', !isKwik);
+  if (isKwik) { renderKwikpenPanel(); return; }
+
+  const sorted = getSortedInjections();
+  const histWrap = document.getElementById('stock-history-wrap');
+  const histList = document.getElementById('stock-history-list');
+  if (state.stockHistory?.length > 0) {
+    histWrap.classList.remove('hidden');
+    histList.innerHTML = state.stockHistory.slice(0, 6).map(h => `
+      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-indigo-100 text-[11px] font-bold text-slate-700">
+        <span class="text-slate-400">${formatShortDate(h.date)}</span>
+        <span class="text-indigo-700">${h.dose}mg +${h.qty}개</span>
+        <button type="button" onclick="undoStockHistory('${h.id}')" class="text-slate-400 hover:text-rose-600 ml-0.5">✕</button>
+      </span>`).join('');
+  } else {
+    histWrap.classList.add('hidden');
+  }
+
+  document.getElementById('pen-stock-grid').innerHTML = DOSES.map(d => {
+    const cnt = Number(state.penStock.byDose[String(d)] || 0);
+    const active = cnt > 0;
+    return `
+      <div class="rounded-xl border p-2.5 flex flex-col items-center gap-1.5 transition-colors ${active ? 'bg-indigo-50/70 border-indigo-200' : 'bg-slate-50 border-slate-200/80'}">
+        <span class="text-xs font-extrabold ${active ? 'text-indigo-700' : 'text-slate-600'}">${d} mg</span>
+        <div class="flex items-center gap-1 bg-white rounded-lg border border-slate-200 p-0.5">
+          <button type="button" onclick="adjustPenDoseStock(${d}, -1)" class="w-6 h-6 rounded-md hover:bg-slate-100 font-extrabold text-slate-600 text-xs">−</button>
+          <input type="number" min="0" max="999" value="${cnt}" onchange="setPenDoseStock(${d}, this.value)" class="w-9 text-center text-xs font-extrabold text-slate-900 focus:outline-none" />
+          <button type="button" onclick="adjustPenDoseStock(${d}, 1)" class="w-6 h-6 rounded-md hover:bg-slate-100 font-extrabold text-slate-600 text-xs">＋</button>
+        </div>
+      </div>`;
+  }).join('');
+
+  document.getElementById('pen-auto-deduct').checked = state.penStock.autoDeduct !== false;
+  const penInfo = getPenRunoutInfo(sorted);
+  const penStats = getTotalPenStats();
+  document.getElementById('stock-quick-total-badge').textContent = `총 ${penStats.totalCount}개 보유 (${penStats.totalMg}mg)`;
+  document.getElementById('pen-stock-totals').textContent = `총 ${penStats.totalCount}개 보유 (총 ${penStats.totalMg}mg)${penStats.detailText ? ` · ${penStats.detailText}` : ''}`;
+  document.getElementById('pen-runout-text').textContent = penInfo
+    ? `${penInfo.runoutDate} (약 ${penInfo.equivalentShots}회 · ${penInfo.totalDays}일분)`
+    : '재고를 입력해 주세요';
+
+  document.querySelectorAll('#tab-stock .roadmap-preset-btn').forEach(btn => {
+    const act = btn.dataset.rm === state.roadmapPreset;
+    btn.className = `roadmap-preset-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border transition-all ${
+      act ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+    }`;
+  });
+
+  const rmBody = document.getElementById('pen-roadmap-body');
+  const rm = computePenRoadmap(sorted);
+  if (!rm) {
+    rmBody.innerHTML = `<div class="rounded-xl bg-slate-50 border border-slate-200/80 p-4 text-xs text-slate-400 text-center">위에서 보유 펜 개수를 입력하면 용량별·단계별 완주 로드맵이 자동 계산됩니다.</div>`;
+    return;
+  }
+
+  const stageStyles = [
+    { wrap: 'bg-indigo-50/70 border-indigo-100', title: 'text-indigo-800', badge: 'bg-indigo-600' },
+    { wrap: 'bg-violet-50/70 border-violet-100', title: 'text-violet-800', badge: 'bg-violet-600' },
+    { wrap: 'bg-emerald-50/70 border-emerald-100', title: 'text-emerald-800', badge: 'bg-emerald-600' },
+    { wrap: 'bg-amber-50/70 border-amber-100', title: 'text-amber-800', badge: 'bg-amber-600' }
+  ];
+  const cardsHtml = rm.stages.map((st, idx) => {
+    const sty = stageStyles[idx % stageStyles.length];
+    return `
+      <div class="rounded-xl ${sty.wrap} border p-3">
+        <div class="flex items-center justify-between gap-2 mb-1">
+          <span class="font-extrabold ${sty.title}">${st.title}</span>
+          <span class="px-2 py-0.5 rounded ${sty.badge} text-white text-[11px] font-bold shrink-0">${st.count}개</span>
+        </div>
+        <div class="text-slate-700 font-semibold">${st.startDate} ~ ${st.endDate} (${st.days}일)</div>
+        <div class="text-[11px] text-slate-500 mt-0.5">안정기 ${st.metrics.trough} ~ ${st.metrics.peak}mg (주간 환산 ${st.metrics.weeklyEq}mg)</div>
+      </div>`;
+  }).join('');
+
+  const warnHtml = rm.warnings && rm.warnings.length > 0
+    ? `<div class="rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-[11px] text-amber-900 space-y-1">${rm.warnings.map(w => `<div>⚠️ ${escapeHtml(w)}</div>`).join('')}</div>`
+    : '';
+
+  rmBody.innerHTML = `
+    <div class="grid grid-cols-1 gap-2.5 text-xs">${cardsHtml}</div>
+    ${warnHtml}
+    <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 rounded-xl px-3.5 py-2.5 border border-slate-200/70 text-xs">
+      <div class="text-slate-700"><strong>${rm.summaryLabel} (총 ${rm.totalPens}개 · ${rm.totalMg}mg)</strong> · 완주 예정 <strong class="text-indigo-700">${rm.endDate}</strong> (총 ${rm.totalDays}일)</div>
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <button type="button" onclick="openRoadmapInSimulator()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold transition-colors">📈 플랜 A로 비교 시뮬레이션</button>
+        <button type="button" onclick="downloadRoadmapIcs()" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold transition-colors">📅 전체 로드맵 캘린더 등록 (.ics)</button>
+      </div>
+    </div>`;
+}
