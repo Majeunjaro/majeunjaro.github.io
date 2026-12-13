@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#4f46e5" />
+  <title>마운자로 반감기 · 퀵펜 · 체성분 가이드 · 마즌자로</title>
+  <meta name="description" content="터제파타이드(마운자로) 평균 반감기 약 5일 누적 원리, 정상상태(항정상태), 퀵펜(KwikPen) 클릭 계산 및 체중 정체기·근손실 방어 가이드를 정리했습니다." />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://majeunjaro.github.io/guide.html" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2816192577648403" crossorigin="anonymous"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; }
+    html.dark body { background-color: #0b1120 !important; color: #f1f5f9 !important; }
+    html.dark header, html.dark .card-box { background-color: #111827 !important; border-color: #1e293b !important; }
+    html.dark .sub-box { background-color: #1e293b !important; border-color: #334155 !important; }
+    html.dark .text-slate-900 { color: #f8fafc !important; }
+    html.dark .text-slate-700 { color: #cbd5e1 !important; }
+    html.dark .text-slate-600 { color: #94a3b8 !important; }
+  </style>
+  <script>
+    try {
+      const pref = JSON.parse(localStorage.getItem('mj_theme_pref_v1') || '{}');
+      if (pref.mode === 'dark') document.documentElement.classList.add('dark');
+    } catch (_) {}
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+
+  <!-- 상단 헤더 -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <a href="./" class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-sm">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M18 2l4 4m-5.5-1.5L19 7m-2-2L6.5 15.5a2.12 2.12 0 000 3l1 1a2.12 2.12 0 003 0L21 9M9 13l2 2m-7 5l2.5-2.5"/>
+          </svg>
+        </div>
+        <span class="text-lg font-black tracking-tight text-slate-900">마즌자로</span>
+      </a>
+      <nav class="flex items-center gap-2 sm:gap-3 text-xs font-bold">
+        <a href="./" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white transition-colors">트래커로 돌아가기</a>
+        <a href="./about.html" class="hidden sm:inline-block px-2.5 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100">서비스 소개</a>
+        <a href="./privacy.html" class="hidden sm:inline-block px-2.5 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100">개인정보처리방침</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- 본문 -->
+  <main class="max-w-4xl mx-auto px-4 sm:px-6 py-8 space-y-6 flex-1 w-full">
+    <div class="space-y-2">
+      <span class="inline-block text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700">PHARMACOKINETICS & PRACTICAL GUIDE</span>
+      <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-slate-900">마운자로(터제파타이드) 약동학 · 퀵펜 · 체성분 가이드</h1>
+      <p class="text-sm text-slate-600 leading-relaxed">
+        평균 반감기(약 5일) 기반의 체내 누적 원리, 퀵펜(KwikPen) 다이얼 클릭 구조, 그리고 감량 중 체수분·근손실·정체기를 해석하는 실전 기준을 정리했습니다.
+      </p>
+    </div>
+
+    <!-- 의학적 고지 박스 -->
+    <div class="rounded-2xl bg-amber-50/90 border border-amber-200 p-4 text-xs text-amber-950 leading-relaxed">
+      <strong>⚠️ 참고용 안내:</strong> 본 페이지의 수치와 시뮬레이션 예시는 공개된 평균 약동학 자료 기반의 이해 돕기용 참고 자료입니다. 실제 용량 증감·주기 변경·분할 투여 여부는 반드시 처방 의료진과 상담 후 결정하세요.
+    </div>
+
+    <!-- 1. 반감기 5일 누적 원리 -->
+    <section class="card-box bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-3">
+      <h2 class="text-lg font-extrabold text-slate-900">1. 반감기 약 5일의 누적 구조와 정상상태(항정상태)</h2>
+      <p class="text-sm text-slate-700 leading-relaxed">
+        터제파타이드의 평균 소실 반감기는 약 5일(120시간)이며, 피하 투여 후 최고혈중농도 도달시간(Tmax)은 8~72시간(중앙값 약 24시간)입니다. 약물이 체내에서 절반으로 줄어드는 데 약 5일이 걸리므로, 7일 간격으로 투여할 때 다음 주사 직전에는 직전 투여량의 약 38%가 잔존한 상태에서 새 용량이 더해집니다.
+      </p>
+      <div class="overflow-x-auto rounded-xl border border-slate-200">
+        <table class="w-full text-xs text-left">
+          <thead class="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
+            <tr>
+              <th class="px-3.5 py-2">경과 일수</th>
+              <th class="px-3.5 py-2">단회 투여 잔존 비율</th>
+              <th class="px-3.5 py-2">해석 포인트</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 text-slate-700">
+            <tr><td class="px-3.5 py-2 font-bold">0일 (투약일)</td><td class="px-3.5 py-2 font-bold text-indigo-600">100%</td><td class="px-3.5 py-2">투약 후 약 24시간 전후 최고점 도달</td></tr>
+            <tr><td class="px-3.5 py-2">5일 후</td><td class="px-3.5 py-2 font-semibold">50%</td><td class="px-3.5 py-2">평균 반감기 1회 경과 시점</td></tr>
+            <tr><td class="px-3.5 py-2">10일 후</td><td class="px-3.5 py-2">25%</td><td class="px-3.5 py-2">반감기 2회 경과(초기 농도의 1/4 수준)</td></tr>
+            <tr><td class="px-3.5 py-2">15일 후</td><td class="px-3.5 py-2">12.5%</td><td class="px-3.5 py-2">반감기 3회 경과</td></tr>
+            <tr><td class="px-3.5 py-2">20~25일 후</td><td class="px-3.5 py-2">6.25% ~ 3.125%</td><td class="px-3.5 py-2">지수 감쇠로 0에 근접하되 개인별 소실 속도는 다를 수 있음</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        동일 용량과 주기를 3~4주(약 4회차) 이상 반복하면 투여로 들어오는 양과 소실되는 양이 균형을 이루는 <strong>정상상태(Steady State)</strong>에 가까워지며, 이때 최고치(Peak)와 최저치(Trough) 사이를 주기적으로 오르내립니다.
+      </p>
+    </section>
+
+    <!-- 2. 퀵펜 클릭 계산 및 보관 주의사항 -->
+    <section class="card-box bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-3">
+      <h2 class="text-lg font-extrabold text-slate-900">2. 퀵펜(KwikPen) 클릭 구조와 30일 사용기한</h2>
+      <p class="text-sm text-slate-700 leading-relaxed">
+        퀵펜은 1회 정량 투여 다이얼 기준 <strong>60클릭</strong>이 표시 용량 1회분에 해당하며, 정량 4회분(총 240클릭)을 기준으로 설계되어 있습니다. 마즌자로의 [재고·로드맵 → 퀵펜] 탭에서는 선택한 펜 용량과 목표 투여량에 따른 클릭 수 및 1펜당 사용 일수를 계산해 줍니다.
+      </p>
+      <ul class="list-disc list-inside text-xs sm:text-sm text-slate-700 space-y-1.5 leading-relaxed">
+        <li><strong>바늘 교체:</strong> 매 투여마다 반드시 새 일회용 주사바늘을 결합해 사용하고, 투여 후에는 바늘을 분리해 보관해야 합니다.</li>
+        <li><strong>개봉 후 보관 및 기한:</strong> 첫 투여(개봉) 후 30일 이내 사용이 권장되며, 보관 온도 및 국내 품목 허가사항은 제품 설명서와 약사의 안내를 따르세요.</li>
+        <li><strong>60클릭 초과 분할 시:</strong> 다이얼 1회 최대 회전량을 넘는 용량을 나누어 맞을 때는 한 번에 무리하게 돌리지 말고 분리 투여 안내를 확인하세요.</li>
+      </ul>
+    </section>
+
+    <!-- 3. 체중 정체기 · 수분 변동 · 근육 보존 -->
+    <section class="card-box bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-3">
+      <h2 class="text-lg font-extrabold text-slate-900">3. 체중 정체기 · 단기 급등 · 근육/BMR 방어</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+        <div class="sub-box rounded-xl bg-slate-50 border border-slate-200/80 p-4 space-y-1.5">
+          <div class="font-extrabold text-slate-900 text-sm">하루 +1~2kg 급등은 지방일까 수분일까?</div>
+          <p class="text-slate-600 leading-relaxed">체지방 1kg 증가는 약 7,700kcal의 열량 잉여가 필요합니다. 염분·탄수화물 섭취 후 수분 정체나 위 배출 지연으로 인한 일시적 변동인 경우가 많으므로, 하루 체중보다 <strong>7일 이동평균 추세선</strong>과 <strong>체지방량·골격근량</strong>의 2~4주 흐름을 함께 보세요.</p>
+        </div>
+        <div class="sub-box rounded-xl bg-slate-50 border border-slate-200/80 p-4 space-y-1.5">
+          <div class="font-extrabold text-slate-900 text-sm">식욕 억제 강할 때 근손실·탈수 막기</div>
+          <p class="text-slate-600 leading-relaxed">식욕이 크게 줄어들더라도 단백질 섭취와 수분·전해질 보충이 부족하면 체수분과 골격근량이 함께 줄어 기초대사량(BMR)이 떨어질 수 있습니다. 대시보드의 수분·단백질 루틴으로 최소 기준치를 꾸준히 체크해 보세요.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 푸터 -->
+  <footer class="border-t border-slate-200/80 py-6 text-center text-xs text-slate-500 space-y-2">
+    <div class="flex items-center justify-center gap-3 flex-wrap font-semibold">
+      <a href="./" class="hover:text-indigo-600 underline underline-offset-2">홈 (트래커)</a>
+      <span class="text-slate-300">·</span>
+      <a href="./guide.html" class="text-indigo-600 font-bold underline underline-offset-2">약동학·사용 가이드</a>
+      <span class="text-slate-300">·</span>
+      <a href="./about.html" class="hover:text-indigo-600 underline underline-offset-2">서비스 소개 · 면책조항</a>
+      <span class="text-slate-300">·</span>
+      <a href="./privacy.html" class="hover:text-indigo-600 underline underline-offset-2">개인정보처리방침</a>
+    </div>
+    <p class="text-[11px] text-slate-400">© 2026 마즌자로 (majeunjaro.github.io). All rights reserved.</p>
+  </footer>
+</body>
+</html>
