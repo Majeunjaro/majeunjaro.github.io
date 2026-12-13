@@ -7,9 +7,10 @@ const AI_OPINION_STORAGE = {
   BODY: 'mj_ai_opinion_body_v1',
   SIM: 'mj_ai_opinion_sim_v1'
 };
+const PREFERRED_GEMINI_MODEL_KEY = 'mj_preferred_gemini_model_v1';
 
 // =========================================================================
-// 공용 Gemini API 호출 엔진 (AQ. / AIza 키 헤더 인증 + 다중 모델 폴백)
+// 공용 Gemini API 호출 엔진 (AQ. / AIza 키 헤더 인증 + 3.8-flash 1순위)
 // =========================================================================
 function getStoredGeminiApiKey() {
   try {
@@ -34,6 +35,7 @@ function saveCustomApiKey() {
   const val = String(input?.value || '').trim().replace(/^["']|["']$/g, '');
   if (val) {
     localStorage.setItem(CUSTOM_API_KEY_STORAGE, val);
+    try { sessionStorage.removeItem(PREFERRED_GEMINI_MODEL_KEY); } catch (_) {}
     showToast('AI API 키가 저장되었습니다.');
   } else {
     localStorage.removeItem(CUSTOM_API_KEY_STORAGE);
@@ -50,13 +52,21 @@ async function callGeminiAPI(payload) {
     throw err;
   }
 
-  const models = [
-    'gemini-2.5-flash',
-    'gemini-2.5-flash-lite',
+  // 실제 정상 응답이 확인된 3.8-flash를 1순위로 배치 (앞순위 실패 대기 제거)
+  const baseModels = [
     'gemini-3.8-flash',
     'gemini-3.6-flash',
-    'gemini-3.5-flash-lite'
+    'gemini-3.5-flash-lite',
+    'gemini-2.5-flash-lite',
+    'gemini-2.5-flash'
   ];
+
+  // 직전에 성공한 모델이 있으면 맨 앞으로 올려 재시도 대기 시간 최소화
+  let savedModel = '';
+  try { savedModel = sessionStorage.getItem(PREFERRED_GEMINI_MODEL_KEY) || ''; } catch (_) {}
+  const models = savedModel && baseModels.includes(savedModel)
+    ? [savedModel, ...baseModels.filter(m => m !== savedModel)]
+    : baseModels;
 
   let lastErr = null;
   for (const modelName of models) {
@@ -89,6 +99,8 @@ async function callGeminiAPI(payload) {
         const result = await res.json();
         const text = result?.candidates?.[0]?.content?.parts?.[0]?.text || '';
         if (!text) throw new Error('빈 응답');
+
+        try { sessionStorage.setItem(PREFERRED_GEMINI_MODEL_KEY, modelName); } catch (_) {}
         return { text, modelName };
       } catch (err) {
         lastErr = err;
@@ -103,7 +115,7 @@ async function callGeminiAPI(payload) {
 }
 
 // =========================================================================
-// [신규] 체성분 리포트 AI 의견 분석 & 시뮬레이터 AI 맞춤 농도 의견
+// 체성분 리포트 AI 의견 분석 & 시뮬레이터 AI 맞춤 농도 의견
 // =========================================================================
 function loadCachedAiOpinion(key) {
   try {
@@ -265,7 +277,7 @@ async function runSimAiOpinion() {
 }
 
 // =========================================================================
-// 사진 압축 · 내장 OCR · AI 정밀 인식
+// 사진 압축(경량화) · 내장 OCR · AI 정밀 인식
 // =========================================================================
 function setAiScanStatus(type, message) {
   const el = document.getElementById('ai-scan-status');
@@ -287,12 +299,13 @@ function compressImage(file) {
     reader.onload = ev => {
       const img = new Image();
       img.onload = () => {
-        const scale = Math.min(1, 1400 / img.width);
+        // 전송 용량을 줄여 AI 사진 인식 속도를 높이기 위해 1024px 기준으로 경량 압축
+        const scale = Math.min(1, 1024 / img.width);
         const canvas = document.createElement('canvas');
         canvas.width = Math.round(img.width * scale);
         canvas.height = Math.round(img.height * scale);
         canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL('image/jpeg', 0.88));
+        resolve(canvas.toDataURL('image/jpeg', 0.82));
       };
       img.onerror = reject;
       img.src = ev.target.result;
