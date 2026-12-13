@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
-  맞은자로 (https://majeunjaro.github.io/)
-  Copyright (c) 2026 맞은자로. All rights reserved.
+  마즌자로 (https://majeunjaro.github.io/)
+  Copyright (c) 2026 마즌자로. All rights reserved.
   본 웹사이트의 디자인, UI 구조, 약동학 시뮬레이션 로직 및 콘텐츠의 무단 복제·변형·재배포를 금합니다.
 -->
 <html lang="ko">
@@ -9,22 +9,28 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#4f46e5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="마즌자로" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%234f46e5'/%3E%3Cstop offset='100%25' stop-color='%237c3aed'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cg transform='rotate(225 32 32)' fill='none' stroke='%23ffffff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='25' y='16' width='14' height='26' rx='3' fill='%23ffffff' fill-opacity='0.2'/%3E%3Cline x1='32' y1='8' x2='32' y2='16'/%3E%3Cline x1='26' y1='8' x2='38' y2='8'/%3E%3Cline x1='22' y1='42' x2='42' y2='42'/%3E%3Cline x1='32' y1='42' x2='32' y2='55'/%3E%3Cline x1='28' y1='24' x2='33' y2='24'/%3E%3Cline x1='28' y1='30' x2='35' y2='30'/%3E%3Cline x1='28' y1='36' x2='33' y2='36'/%3E%3C/g%3E%3C/svg%3E" />
-  <title>맞은자로 · 마운자로 체내 농도 & 체성분 트래커</title>
+  <link id="apple-touch-icon-link" rel="apple-touch-icon" href="" />
+  <link id="pwa-manifest-link" rel="manifest" href="./manifest.json" />
+  <title>마즌자로 · 마운자로 체내 농도 & 체성분 트래커</title>
   <meta name="description" content="마운자로(터제파타이드) 반감기 5일 기반 체내 농도 계산기, 투약 주기 시뮬레이터, 보유 펜 재고·퀵펜 클릭 계산, 체중·체성분 변화 그래프를 무료로 기록하고 관리하세요." />
-  <meta name="keywords" content="마운자로, 터제파타이드, 마운자로 반감기, 체내 농도 계산기, 마운자로 5일 주기, 마운자로 퀵펜 클릭, 체성분 트래커, 맞은자로" />
+  <meta name="keywords" content="마운자로, 터제파타이드, 마운자로 반감기, 체내 농도 계산기, 마운자로 5일 주기, 마운자로 퀵펜 클릭, 체성분 트래커, 마즌자로" />
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://majeunjaro.github.io/" />
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="ko_KR" />
-  <meta property="og:title" content="맞은자로 · 마운자로 체내 농도 & 체성분 트래커" />
+  <meta property="og:title" content="마즌자로 · 마운자로 체내 농도 & 체성분 트래커" />
   <meta property="og:description" content="반감기 5일 기반 마운자로 체내 농도 시뮬레이터, 보유 펜 로드맵, 퀵펜 클릭 계산기, 체중·체성분 변화 트래커" />
   <meta property="og:url" content="https://majeunjaro.github.io/" />
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@type": "WebApplication",
-    "name": "맞은자로",
+    "name": "마즌자로",
     "url": "https://majeunjaro.github.io/",
     "applicationCategory": "HealthApplication",
     "operatingSystem": "Web",
@@ -148,7 +154,7 @@
   <!-- 상단 네비게이션 헤더 -->
   <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80">
     <div class="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
-      <!-- 왼쪽: 맞은자로(크게) + 우측 2줄 설명 (모바일 및 넓은 웹에서만 표시해 잘림 방지) -->
+      <!-- 왼쪽: 마즌자로(크게) + 우측 2줄 설명 (모바일 및 넓은 웹에서만 표시해 잘림 방지) -->
       <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
         <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl theme-logo-grad bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-sm shrink-0">
           <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
@@ -156,7 +162,7 @@
           </svg>
         </div>
         <div class="flex items-center gap-2 sm:gap-2.5">
-          <h1 class="text-[17px] sm:text-xl font-black tracking-tight text-slate-900 leading-none whitespace-nowrap shrink-0">맞은자로</h1>
+          <h1 class="text-[17px] sm:text-xl font-black tracking-tight text-slate-900 leading-none whitespace-nowrap shrink-0">마즌자로</h1>
           <div class="md:hidden xl:block border-l border-slate-200 pl-2 sm:pl-2.5 text-[10px] sm:text-[11px] text-slate-500 font-semibold leading-[1.25] whitespace-nowrap">
             <div>마운자로 체내농도</div>
             <div>재고 · 체성분 트래커</div>
@@ -173,10 +179,17 @@
         <button data-tab="body" onclick="switchTab('body')" class="desktop-tab px-2.5 lg:px-3 py-1.5 rounded-lg text-xs lg:text-sm font-semibold whitespace-nowrap transition-all">체중 · 체성분</button>
       </nav>
 
-      <!-- 현재 설정 배지 & 테마 & Google 로그인 & 백업/초기화 -->
+      <!-- 현재 설정 배지 & 앱 설치 & 테마 & Google 로그인 & 백업/초기화 -->
       <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
         <button id="header-regimen-badge" onclick="switchTab('injections')" class="hidden xl:inline-flex px-2.5 py-1.5 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-700 text-xs font-bold whitespace-nowrap hover:bg-indigo-100 transition-colors">
           5mg · 5일 주기
+        </button>
+        <!-- 웹앱 설치하기 버튼 (크롬/안드로이드 원클릭 + iOS 안내 모달) -->
+        <button id="pwa-install-header-btn" type="button" onclick="handlePwaInstallClick()" title="홈 화면에 웹앱으로 설치하기" class="inline-flex items-center justify-center p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/80 text-indigo-700 text-xs font-bold whitespace-nowrap transition-colors gap-1">
+          <svg class="w-4 h-4 sm:w-3.5 sm:h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/>
+          </svg>
+          <span class="hidden sm:inline">앱 설치</span>
         </button>
         <!-- 테마 & 다크모드 설정 버튼 -->
         <button type="button" onclick="openThemeModal()" title="테마 색상 · 다크모드 설정" class="inline-flex items-center justify-center p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold whitespace-nowrap transition-colors gap-1">
@@ -1396,13 +1409,15 @@
     <!-- 반응형 광고 배너 슬롯 #2 (하단 공통) -->
     <div id="ad-slot-bottom" class="ad-slot-container pt-1"></div>
 
-<!-- 서비스 안내 · 개인정보처리방침 · 면책조항 · 문의/개선의견 푸터 -->
+    <!-- 서비스 안내 · 개인정보처리방침 · 면책조항 · 문의/개선의견 푸터 -->
     <footer class="pt-4 pb-2 border-t border-slate-200/80 text-center space-y-2">
-<p class="text-[11px] text-slate-400 leading-relaxed max-w-2xl mx-auto break-keep">
-        맞은자로는 티르제파타이드 평균 반감기(약 5일) 기반의 참고용 개인 기록 도구이며, 의학적 진단·처방·투약 지시를 대체하지 않습니다.<br class="hidden sm:inline" />
+      <p class="text-[11px] text-slate-400 leading-relaxed max-w-2xl mx-auto break-keep">
+        마즌자로는 티르제파타이드 평균 반감기(약 5일) 기반의 참고용 개인 기록 도구이며, 의학적 진단·처방·투약 지시를 대체하지 않습니다.<br class="hidden sm:inline" />
         <span class="whitespace-nowrap">용량</span> 및 주기 변경은 반드시 담당 의료진과 상의하세요.
       </p>
       <div class="flex items-center justify-center gap-3 text-[11px] font-semibold text-slate-500 flex-wrap">
+        <button type="button" onclick="handlePwaInstallClick()" class="hover:text-indigo-600 underline underline-offset-2">📲 앱으로 설치하기</button>
+        <span class="text-slate-300">·</span>
         <button type="button" onclick="openPolicyModal('about')" class="hover:text-indigo-600 underline underline-offset-2">서비스 소개</button>
         <span class="text-slate-300">·</span>
         <button type="button" onclick="openPolicyModal('privacy')" class="hover:text-indigo-600 underline underline-offset-2">개인정보처리방침</button>
@@ -1416,7 +1431,7 @@
         <button type="button" onclick="openAuthModal()" class="hover:text-indigo-600 underline underline-offset-2">클라우드 동기화 / 계정</button>
       </div>
       <p class="pt-1 text-[11px] text-slate-400">
-        © 2026 맞은자로 (majeunjaro.github.io). All rights reserved. 무단 복제 및 재배포 금지.
+        © 2026 마즌자로 (majeunjaro.github.io). All rights reserved. 무단 복제 및 재배포 금지.
       </p>
     </footer>
   </main>
@@ -1673,7 +1688,7 @@
         </div>
 
         <div class="flex items-center justify-between gap-2 pt-1 flex-wrap">
-          <a id="fb-mailto-link" href="mailto:myongkkoyariong@gmail.com?subject=[맞은자로]%20문의%20및%20개선의견" class="text-[11px] font-bold text-slate-500 hover:text-indigo-600 underline">
+          <a id="fb-mailto-link" href="mailto:myongkkoyariong@gmail.com?subject=[마즌자로]%20문의%20및%20개선의견" class="text-[11px] font-bold text-slate-500 hover:text-indigo-600 underline">
             메일 앱으로 직접 보내기 ↗
           </a>
           <div class="flex items-center gap-2">
@@ -1779,7 +1794,7 @@
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <div>
           <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">빠른 시작 가이드</span>
-          <h4 class="font-bold text-slate-900 text-base mt-1">맞은자로 이렇게 쓰면 편해요</h4>
+          <h4 class="font-bold text-slate-900 text-base mt-1">마즌자로 이렇게 쓰면 편해요</h4>
         </div>
         <button type="button" onclick="closeOnboardingModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 font-bold">✕</button>
       </div>
@@ -1805,6 +1820,114 @@
         </button>
         <button type="button" onclick="closeOnboardingModal()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs">
           시작하기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 웹앱(PWA) 설치 안내 모달 (iOS Safari + 일반 브라우저 공용) -->
+  <div id="pwa-install-modal" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4" onclick="closePwaInstallModal()">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4 max-h-[86vh] overflow-y-auto" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl theme-logo-grad bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-sm shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M18 2l4 4m-5.5-1.5L19 7m-2-2L6.5 15.5a2.12 2.12 0 000 3l1 1a2.12 2.12 0 003 0L21 9M9 13l2 2m-7 5l2.5-2.5"/>
+            </svg>
+          </div>
+          <div>
+            <h4 class="font-bold text-slate-900 text-base">마즌자로 웹앱 설치하기</h4>
+            <p class="text-xs text-slate-500 mt-0.5">홈 화면에 아이콘을 추가해 앱처럼 바로 열어보세요.</p>
+          </div>
+        </div>
+        <button type="button" onclick="closePwaInstallModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 font-bold">✕</button>
+      </div>
+
+      <div id="pwa-install-modal-body" class="space-y-3 text-xs text-slate-600 leading-relaxed"></div>
+
+      <div class="pt-2 border-t border-slate-100 flex items-center justify-end gap-2">
+        <button id="pwa-modal-native-btn" type="button" onclick="triggerNativePwaInstall()" class="hidden px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs">
+          지금 바로 설치
+        </button>
+        <button type="button" onclick="closePwaInstallModal()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 캘린더 알람(.ics) 시간대 · 알림 설정 모달 -->
+  <div id="ics-modal" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeIcsModal()">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4 max-h-[88vh] overflow-y-auto" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h4 id="ics-modal-title" class="font-bold text-slate-900 text-base">📅 캘린더 알람 시간 설정</h4>
+          <p id="ics-modal-sub" class="text-xs text-slate-500 mt-0.5">원하는 투약 시각과 알람 시점을 설정해 캘린더(.ics)에 등록하세요.</p>
+        </div>
+        <button type="button" onclick="closeIcsModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 font-bold">✕</button>
+      </div>
+
+      <div class="space-y-3.5 text-xs">
+        <!-- 투약 시각 (시간대) 선택 -->
+        <div>
+          <label for="ics-time-input" class="block font-bold text-slate-600 mb-1.5">투약 시각 (시간대)</label>
+          <input id="ics-time-input" type="time" value="18:00" onchange="onIcsOptionChange()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <div class="grid grid-cols-4 gap-1.5 mt-2">
+            <button type="button" onclick="setIcsQuickTime('09:00')" class="ics-quick-time-btn py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-indigo-50 hover:text-indigo-700 font-bold text-[11px] text-slate-700 transition-colors">아침 09:00</button>
+            <button type="button" onclick="setIcsQuickTime('12:00')" class="ics-quick-time-btn py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-indigo-50 hover:text-indigo-700 font-bold text-[11px] text-slate-700 transition-colors">점심 12:00</button>
+            <button type="button" onclick="setIcsQuickTime('18:00')" class="ics-quick-time-btn py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-indigo-50 hover:text-indigo-700 font-bold text-[11px] text-slate-700 transition-colors">저녁 18:00</button>
+            <button type="button" onclick="setIcsQuickTime('21:00')" class="ics-quick-time-btn py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-indigo-50 hover:text-indigo-700 font-bold text-[11px] text-slate-700 transition-colors">밤 21:00</button>
+          </div>
+          <p class="text-[10px] text-slate-400 mt-1.5">* 3.5일(84시간) 주기일 경우, 설정한 시각을 시작으로 12시간 간격(예: 09:00 ↔ 21:00)으로 자동 교차 배치됩니다.</p>
+        </div>
+
+        <!-- 사전 알람 & 등록 횟수 -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="ics-alarm-select" class="block font-bold text-slate-600 mb-1.5">알람 울림 시점</label>
+            <select id="ics-alarm-select" onchange="onIcsOptionChange()" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="0">정시 알림 (0분 전)</option>
+              <option value="15">15분 전</option>
+              <option value="30">30분 전</option>
+              <option value="60" selected>1시간 전</option>
+              <option value="180">3시간 전</option>
+              <option value="1440">하루 전 (24시간 전)</option>
+            </select>
+          </div>
+          <div id="ics-count-wrap">
+            <label for="ics-count-select" class="block font-bold text-slate-600 mb-1.5">등록할 횟수</label>
+            <select id="ics-count-select" onchange="onIcsOptionChange()" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="4" selected>다음 4회</option>
+              <option value="8">다음 8회</option>
+              <option value="12">다음 12회</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 표준 시간대 (Timezone) -->
+        <div>
+          <label for="ics-tz-select" class="block font-bold text-slate-600 mb-1.5">표준 시간대 (타임존)</label>
+          <select id="ics-tz-select" onchange="onIcsOptionChange()" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="local" selected>내 기기 현지 시간 자동 (권장)</option>
+            <option value="Asia/Seoul">한국 · 일본 표준시 (Asia/Seoul, UTC+9)</option>
+            <option value="America/New_York">미국 동부 (America/New_York)</option>
+            <option value="America/Los_Angeles">미국 서부 (America/Los_Angeles)</option>
+            <option value="Europe/London">영국 표준시 (Europe/London)</option>
+          </select>
+        </div>
+
+        <!-- 일정 미리보기 -->
+        <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3 space-y-1.5">
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="font-bold text-slate-600">등록될 일정 미리보기</span>
+            <span id="ics-preview-count" class="font-extrabold text-indigo-600">총 4회</span>
+          </div>
+          <div id="ics-preview-list" class="space-y-1 text-[11px] text-slate-700"></div>
+        </div>
+      </div>
+
+      <div class="pt-2 border-t border-slate-100 flex items-center justify-end gap-2">
+        <button type="button" onclick="closeIcsModal()" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">취소</button>
+        <button type="button" onclick="confirmDownloadIcs()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm">
+          📅 캘린더 파일(.ics) 저장
         </button>
       </div>
     </div>
@@ -1937,7 +2060,7 @@
     // =========================================================================
     // 광고 배너 설정 (GitHub Pages 배포 시 본인 광고 ID만 채워 넣으세요)
     // =========================================================================
-const AD_CONFIG = {
+    const AD_CONFIG = {
       provider: 'adsense',
       adsenseClient: 'ca-pub-2816192577648403',
       slots: {
@@ -2017,9 +2140,9 @@ const AD_CONFIG = {
       const titleEl = document.getElementById('policy-modal-title');
       const bodyEl = document.getElementById('policy-modal-body');
       if (kind === 'about') {
-        titleEl.textContent = '서비스 소개 (맞은자로)';
+        titleEl.textContent = '서비스 소개 (마즌자로)';
         bodyEl.innerHTML = `
-          <p><strong>맞은자로</strong>는 마운자로(터제파타이드) 사용자가 투약 이력, 보유 펜 재고, 체중 및 체성분 변화를 한곳에서 직관적으로 정리할 수 있도록 제작된 무료 개인 기록 웹 도구입니다.</p>
+          <p><strong>마즌자로</strong>는 마운자로(터제파타이드) 사용자가 투약 이력, 보유 펜 재고, 체중 및 체성분 변화를 한곳에서 직관적으로 정리할 수 있도록 제작된 무료 개인 기록 웹 도구입니다.</p>
           <p><strong>주요 제공 기능:</strong></p>
           <ul class="list-disc list-inside space-y-1">
             <li><strong>반감기 5일 기반 체내 농도 추정:</strong> 기록된 투약 날짜와 시각을 바탕으로 오늘과 향후 예상 체내 농도 및 회차별 피크/잔류량을 시각화합니다.</li>
@@ -2032,7 +2155,7 @@ const AD_CONFIG = {
       } else if (kind === 'disclaimer') {
         titleEl.textContent = '면책조항 (의료 고지)';
         bodyEl.innerHTML = `
-          <p><strong>1. 참고용 계산 도구:</strong> 맞은자로(이하 '서비스')가 제공하는 체내 약물 농도 곡선, 단계별 증량 로드맵, 퀵펜 클릭 수 계산, AI 맞춤 추천은 공개된 평균 반감기(약 5일) 수학 모델에 기반한 참고용 정보입니다.</p>
+          <p><strong>1. 참고용 계산 도구:</strong> 마즌자로(이하 '서비스')가 제공하는 체내 약물 농도 곡선, 단계별 증량 로드맵, 퀵펜 클릭 수 계산, AI 맞춤 추천은 공개된 평균 반감기(약 5일) 수학 모델에 기반한 참고용 정보입니다.</p>
           <p><strong>2. 의학적 대체 불가:</strong> 본 서비스의 모든 정보는 의학적 진단, 처방, 치료 또는 전문 의료진의 투약 지도를 대체하지 않습니다. 실제 투여 용량 및 주기 변경은 반드시 처방 의사·약사와 상의 후 결정하시기 바랍니다.</p>
           <p><strong>3. 사용자 책임:</strong> 허가 외 사용(주기 단축·분할 투여 등)에 따른 부작용 및 건강상의 문제에 대해 서비스 제공자는 법적 책임을 지지 않습니다.</p>
         `;
@@ -2067,6 +2190,212 @@ const AD_CONFIG = {
     }
     function closePolicyModal() {
       document.getElementById('policy-modal').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 웹앱(PWA) 설치하기 (크롬/안드로이드 원클릭 + iOS Safari 홈 화면 추가 안내)
+    // =========================================================================
+    let deferredPwaPrompt = null;
+
+    function isIosDevice() {
+      const ua = navigator.userAgent || '';
+      return /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    }
+
+    function isStandaloneMode() {
+      return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    }
+
+    function createPwaIconDataUrl(size = 192) {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        const radius = Math.round(size * 0.24);
+
+        const grad = ctx.createLinearGradient(0, 0, size, size);
+        grad.addColorStop(0, '#4f46e5');
+        grad.addColorStop(1, '#7c3aed');
+        ctx.fillStyle = grad;
+
+        ctx.beginPath();
+        ctx.moveTo(radius, 0);
+        ctx.lineTo(size - radius, 0);
+        ctx.quadraticCurveTo(size, 0, size, radius);
+        ctx.lineTo(size, size - radius);
+        ctx.quadraticCurveTo(size, size, size - radius, size);
+        ctx.lineTo(radius, size);
+        ctx.quadraticCurveTo(0, size, 0, size - radius);
+        ctx.lineTo(0, radius);
+        ctx.quadraticCurveTo(0, 0, radius, 0);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.save();
+        ctx.translate(size / 2, size / 2);
+        ctx.rotate((225 * Math.PI) / 180);
+        const s = size / 64;
+        ctx.scale(s, s);
+        ctx.translate(-32, -32);
+
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 3.5;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+
+        ctx.beginPath();
+        ctx.roundRect ? ctx.roundRect(25, 16, 14, 26, 3) : ctx.rect(25, 16, 14, 26);
+        ctx.fill();
+        ctx.stroke();
+
+        const lines = [
+          [32, 8, 32, 16],
+          [26, 8, 38, 8],
+          [22, 42, 42, 42],
+          [32, 42, 32, 55],
+          [28, 24, 33, 24],
+          [28, 30, 35, 30],
+          [28, 36, 33, 36]
+        ];
+        lines.forEach(([x1, y1, x2, y2]) => {
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+        });
+        ctx.restore();
+
+        return canvas.toDataURL('image/png');
+      } catch (_) {
+        return '';
+      }
+    }
+
+    function initPwaSupport() {
+      try {
+        // iOS(아이폰) 홈 화면 추가용 PNG 아이콘만 생성
+        const icon192 = createPwaIconDataUrl(192);
+        const appleIconLink = document.getElementById('apple-touch-icon-link');
+        if (appleIconLink && icon192) {
+          appleIconLink.href = icon192;
+        }
+
+        // 주의: manifest.json은 GitHub의 정적 ./manifest.json을 그대로 사용합니다. (blob: 덮어쓰기 제거)
+
+        // Service Worker 등록 및 최신 버전 강제 확인
+        if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+          navigator.serviceWorker.register('./sw.js')
+            .then((reg) => { reg.update().catch(() => {}); })
+            .catch(() => {});
+        }
+      } catch (err) {
+        console.warn('PWA init skipped:', err);
+      }
+
+      updatePwaInstallButtonVisibility();
+    }
+
+
+    function updatePwaInstallButtonVisibility() {
+      const headerBtn = document.getElementById('pwa-install-header-btn');
+      if (!headerBtn) return;
+      headerBtn.classList.toggle('hidden', isStandaloneMode());
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPwaPrompt = e;
+      updatePwaInstallButtonVisibility();
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredPwaPrompt = null;
+      updatePwaInstallButtonVisibility();
+      closePwaInstallModal();
+      showToast('마즌자로 앱이 홈 화면에 설치되었습니다!');
+    });
+
+    async function triggerNativePwaInstall() {
+      if (!deferredPwaPrompt) return;
+      try {
+        deferredPwaPrompt.prompt();
+        const choice = await deferredPwaPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          deferredPwaPrompt = null;
+          closePwaInstallModal();
+        }
+      } catch (_) {}
+    }
+
+    function openPwaInstallModal() {
+      const bodyEl = document.getElementById('pwa-install-modal-body');
+      const nativeBtn = document.getElementById('pwa-modal-native-btn');
+      if (!bodyEl) return;
+
+      if (nativeBtn) {
+        nativeBtn.classList.toggle('hidden', !deferredPwaPrompt);
+      }
+
+      if (isStandaloneMode()) {
+        bodyEl.innerHTML = `
+          <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-3.5 text-emerald-900">
+            <div class="font-extrabold mb-1">✅ 이미 웹앱으로 실행 중입니다</div>
+            <p class="text-[11px] leading-relaxed">홈 화면에 추가된 앱 모드로 편리하게 이용하고 계십니다.</p>
+          </div>
+        `;
+      } else if (isIosDevice()) {
+        bodyEl.innerHTML = `
+          <div class="rounded-xl bg-indigo-50/80 border border-indigo-200 p-3.5 space-y-2">
+            <div class="font-extrabold text-indigo-900">🍎 아이폰 · 아이패드 (Safari) 홈 화면 추가 방법</div>
+            <p class="text-[11px] text-slate-600">Apple 정책상 사파리 하단 공유 메뉴에서 직접 3초 만에 추가할 수 있습니다.</p>
+          </div>
+          <ol class="space-y-2 text-xs">
+            <li class="rounded-xl bg-slate-50 border border-slate-200 p-3">
+              <span class="font-extrabold text-indigo-700">1단계.</span> 브라우저 하단(또는 상단)의 <strong>공유 버튼(□↑)</strong>을 누릅니다.
+            </li>
+            <li class="rounded-xl bg-slate-50 border border-slate-200 p-3">
+              <span class="font-extrabold text-indigo-700">2단계.</span> 메뉴를 아래로 내려 <strong>[홈 화면에 추가]</strong>를 선택합니다.
+            </li>
+            <li class="rounded-xl bg-slate-50 border border-slate-200 p-3">
+              <span class="font-extrabold text-indigo-700">3단계.</span> 오른쪽 위 <strong>[추가]</strong>를 누르면 바탕화면에 마즌자로 아이콘이 생성됩니다.
+            </li>
+          </ol>
+        `;
+      } else {
+        bodyEl.innerHTML = `
+          <div class="rounded-xl bg-indigo-50/80 border border-indigo-200 p-3.5 space-y-1.5">
+            <div class="font-extrabold text-indigo-900">📱 안드로이드 · PC (Chrome / Edge / 삼성인터넷) 설치 방법</div>
+            <p class="text-[11px] text-slate-600">브라우저에서 원클릭 설치 팝업이 바로 뜨지 않는 경우, 아래 메뉴에서 5초 만에 앱으로 추가할 수 있습니다.</p>
+          </div>
+          <div class="space-y-2">
+            <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
+              <div class="font-extrabold text-slate-800 mb-1">• 안드로이드 (크롬 · 삼성인터넷)</div>
+              <p class="text-[11px] text-slate-600">우측 상단 <strong>메뉴(⋮ 또는 ≡) → [앱 설치]</strong> 또는 <strong>[홈 화면에 추가]</strong>를 선택하세요. (카톡·인스타 내 브라우저라면 먼저 '다른 브라우저(Chrome)로 열기'를 눌러주세요.)</p>
+            </div>
+            <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
+              <div class="font-extrabold text-slate-800 mb-1">• PC (Chrome · Edge)</div>
+              <p class="text-[11px] text-slate-600">주소창 오른쪽 끝의 <strong>설치 아이콘(🖥️↓)</strong> 또는 우측 상단 <strong>메뉴(⋮) → 전송, 저장 및 공유 → 앱으로 설치</strong>를 누르면 바탕화면에 바로가기가 생깁니다.</p>
+            </div>
+          </div>
+        `;
+      }
+
+      document.getElementById('pwa-install-modal').classList.remove('hidden');
+    }
+
+    function closePwaInstallModal() {
+      const modal = document.getElementById('pwa-install-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    async function handlePwaInstallClick() {
+      if (deferredPwaPrompt) {
+        await triggerNativePwaInstall();
+        return;
+      }
+      openPwaInstallModal();
     }
 
     // =========================================================================
@@ -2238,7 +2567,7 @@ const AD_CONFIG = {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
           body: JSON.stringify({
-            _subject: `[맞은자로] ${type}`,
+            _subject: `[마즌자로] ${type}`,
             _template: 'table',
             _captcha: 'false',
             유형: type,
@@ -2264,7 +2593,7 @@ const AD_CONFIG = {
       if (mailSent) {
         showToast(`${FEEDBACK_EMAIL}로 의견이 전송되었습니다! 감사합니다.`);
       } else {
-        const subject = encodeURIComponent(`[맞은자로] ${type}`);
+        const subject = encodeURIComponent(`[마즌자로] ${type}`);
         const body = encodeURIComponent(`유형: ${type}\n회신 이메일: ${email || '미입력'}\n\n${message}`);
         const mailtoLink = document.getElementById('fb-mailto-link');
         if (mailtoLink) mailtoLink.href = `mailto:${FEEDBACK_EMAIL}?subject=${subject}&body=${body}`;
@@ -2644,7 +2973,7 @@ const AD_CONFIG = {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `마운자로_전체백업_${getTodayStr()}.json`;
+      a.download = `마즌자로_전체백업_${getTodayStr()}.json`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -2798,37 +3127,76 @@ const AD_CONFIG = {
     }
 
     // =========================================================================
-    // 캘린더 일정(.ics) 생성 및 다운로드 유틸리티
+    // 캘린더 일정(.ics) 시간대 설정 모달 및 생성 · 다운로드 유틸리티
     // =========================================================================
+    const ICS_PREF_KEY = 'mj_ics_pref_v1';
+    let icsContext = { mode: 'next', time: '18:00', alarmMin: 60, count: 4, tz: 'local' };
+
+    function loadIcsPref() {
+      try {
+        const raw = localStorage.getItem(ICS_PREF_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function saveIcsPref(pref) {
+      try {
+        localStorage.setItem(ICS_PREF_KEY, JSON.stringify(pref));
+      } catch (_) {}
+    }
+
     function formatIcsDateTime(dateObj) {
       const pad = n => String(n).padStart(2, '0');
       return `${dateObj.getFullYear()}${pad(dateObj.getMonth() + 1)}${pad(dateObj.getDate())}T${pad(dateObj.getHours())}${pad(dateObj.getMinutes())}00`;
     }
 
-    function downloadIcsFile(filename, events) {
+    function downloadIcsFile(filename, events, options = {}) {
+      const alarmMin = Number.isFinite(Number(options.alarmMin)) ? Number(options.alarmMin) : 60;
+      const tz = options.tz && options.tz !== 'local' ? options.tz : '';
+      const dtKey = tz ? `DTSTART;TZID=${tz}` : 'DTSTART';
+      const dtEndKey = tz ? `DTEND;TZID=${tz}` : 'DTEND';
+
+      const triggerStr = alarmMin <= 0
+        ? 'PT0M'
+        : alarmMin >= 1440
+        ? `-P${Math.round(alarmMin / 1440)}D`
+        : `-PT${alarmMin}M`;
+      const alarmDesc = alarmMin <= 0
+        ? '정시 알림'
+        : alarmMin >= 1440
+        ? `${Math.round(alarmMin / 1440)}일 전 알림`
+        : alarmMin >= 60
+        ? `${Math.round(alarmMin / 60)}시간 전 알림`
+        : `${alarmMin}분 전 알림`;
+
       const lines = [
         'BEGIN:VCALENDAR',
         'VERSION:2.0',
-        'PRODID:-//Mounjaro Tracker//KR',
+        'PRODID:-//Majeunjaro Tracker//KR',
         'CALSCALE:GREGORIAN',
         'METHOD:PUBLISH'
       ];
+      if (tz) {
+        lines.push(`X-WR-TIMEZONE:${tz}`);
+      }
       events.forEach((ev, idx) => {
         const startStr = formatIcsDateTime(ev.start);
         const endDate = new Date(ev.start.getTime() + 30 * 60000);
         const endStr = formatIcsDateTime(endDate);
         lines.push(
           'BEGIN:VEVENT',
-          `UID:mj-${Date.now()}-${idx}@mounjaro-tracker`,
+          `UID:mj-${Date.now()}-${idx}@majeunjaro-tracker`,
           `DTSTAMP:${formatIcsDateTime(new Date())}`,
-          `DTSTART:${startStr}`,
-          `DTEND:${endStr}`,
+          `${dtKey}:${startStr}`,
+          `${dtEndKey}:${endStr}`,
           `SUMMARY:${ev.summary}`,
           `DESCRIPTION:${(ev.description || '').replace(/\n/g, '\\n')}`,
           'BEGIN:VALARM',
-          'TRIGGER:-PT1H',
+          `TRIGGER:${triggerStr}`,
           'ACTION:DISPLAY',
-          `DESCRIPTION:${ev.summary} (1시간 전 알림)`,
+          `DESCRIPTION:${ev.summary} (${alarmDesc})`,
           'END:VALARM',
           'END:VEVENT'
         );
@@ -2846,31 +3214,178 @@ const AD_CONFIG = {
       URL.revokeObjectURL(url);
     }
 
-    function downloadNextShotIcs() {
+    function buildIcsEventsFromContext() {
       const sortedInj = getSortedInjections();
+      const recSite = getRecommendedSite(sortedInj);
+      const [hh, mm] = (icsContext.time || '18:00').split(':').map(Number);
+      const hour = isNaN(hh) ? 18 : hh;
+      const minute = isNaN(mm) ? 0 : mm;
+
+      if (icsContext.mode === 'roadmap') {
+        const rm = computePenRoadmap(sortedInj);
+        if (!rm || !rm.schedule || rm.schedule.length === 0) return [];
+        const firstDt = new Date(rm.schedule[0].ts);
+        const baseStart = new Date(firstDt.getFullYear(), firstDt.getMonth(), firstDt.getDate(), hour, minute, 0).getTime();
+        let cursorTs = baseStart;
+        return rm.schedule.map((item, idx) => {
+          if (idx > 0) cursorTs += Number(item.interval) * 86400000;
+          const dt = new Date(cursorTs);
+          const site = INJECTION_SITES[(INJECTION_SITES.indexOf(recSite) + idx) % INJECTION_SITES.length];
+          return {
+            start: dt,
+            summary: `💉 마운자로 ${item.dose}mg [${item.index}/${rm.totalPens}회 · ${item.interval}일 주기]`,
+            description: `${item.stageTitle}\n추천 부위: ${site}\n마즌자로 트래커 완주 로드맵 일정입니다.`
+          };
+        });
+      }
+
       const nextSched = getNextInjectionSchedule(sortedInj);
       const dose = state.regimen.dose;
-      const interval = state.regimen.interval;
-      const recSite = getRecommendedSite(sortedInj);
-
+      const interval = Number(state.regimen.interval || 5);
       const baseDateStr = nextSched ? nextSched.date : getTodayStr();
-      const baseTimeStr = nextSched ? nextSched.time : '18:00';
       const [y, m, d] = baseDateStr.split('-').map(Number);
-      const [hh, mm] = baseTimeStr.split(':').map(Number);
-      const firstTs = new Date(y, m - 1, d, isNaN(hh) ? 18 : hh, isNaN(mm) ? 0 : mm, 0).getTime();
+      const firstTs = new Date(y, m - 1, d, hour, minute, 0).getTime();
+      const count = Math.max(1, Number(icsContext.count || 4));
 
       const events = [];
-      for (let i = 0; i < 4; i++) {
-        const dt = new Date(firstTs + i * Number(interval) * 86400000);
+      for (let i = 0; i < count; i++) {
+        const dt = new Date(firstTs + i * interval * 86400000);
         const site = INJECTION_SITES[(INJECTION_SITES.indexOf(recSite) + i) % INJECTION_SITES.length];
         events.push({
           start: dt,
           summary: `💉 마운자로 ${dose}mg 투약 (${interval}일 주기)`,
-          description: `추천 주사 부위: ${site}\\n맞은자로 트래커에서 생성된 일정입니다.`
+          description: `추천 주사 부위: ${site}\n마즌자로 트래커에서 생성된 일정입니다.`
         });
       }
-      downloadIcsFile(`마운자로_투약일정_${baseDateStr}.ics`, events);
-      showToast('다음 4회 투약 캘린더 일정(.ics)이 저장되었습니다! 파일을 눌러 캘린더에 등록하세요.');
+      return events;
+    }
+
+    function renderIcsModalPreview() {
+      const timeEl = document.getElementById('ics-time-input');
+      const alarmEl = document.getElementById('ics-alarm-select');
+      const countEl = document.getElementById('ics-count-select');
+      const tzEl = document.getElementById('ics-tz-select');
+      if (!timeEl) return;
+
+      timeEl.value = icsContext.time;
+      if (alarmEl) alarmEl.value = String(icsContext.alarmMin);
+      if (countEl) countEl.value = String(icsContext.count);
+      if (tzEl) tzEl.value = icsContext.tz;
+
+      document.querySelectorAll('.ics-quick-time-btn').forEach(btn => {
+        const active = btn.textContent.includes(icsContext.time);
+        btn.className = `ics-quick-time-btn py-1.5 rounded-lg border font-bold text-[11px] transition-colors ${
+          active ? 'bg-indigo-600 text-white border-indigo-600' : 'border-slate-200 bg-slate-50 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700'
+        }`;
+      });
+
+      const events = buildIcsEventsFromContext();
+      const cntBadge = document.getElementById('ics-preview-count');
+      const listEl = document.getElementById('ics-preview-list');
+      if (cntBadge) cntBadge.textContent = `총 ${events.length}회`;
+      if (listEl) {
+        const previewItems = events.slice(0, 4).map(ev => {
+          const dStr = formatDateStr(ev.start);
+          const tStr = `${String(ev.start.getHours()).padStart(2, '0')}:${String(ev.start.getMinutes()).padStart(2, '0')}`;
+          return `<div class="flex items-center justify-between gap-2 py-0.5">
+            <span class="font-bold text-slate-800">${formatShortDate(dStr)} (${getDayKor(dStr)}) ${tStr}</span>
+            <span class="text-slate-500 truncate">${escapeHtml(ev.summary.replace(/^💉\s*/, ''))}</span>
+          </div>`;
+        });
+        if (events.length > 4) {
+          previewItems.push(`<div class="text-[10px] text-slate-400 pt-0.5">외 ${events.length - 4}회 일정 포함</div>`);
+        }
+        listEl.innerHTML = previewItems.join('');
+      }
+    }
+
+    function openIcsModal(mode = 'next') {
+      const sortedInj = getSortedInjections();
+      if (mode === 'roadmap') {
+        const rm = computePenRoadmap(sortedInj);
+        if (!rm || !rm.schedule || rm.schedule.length === 0) {
+          showToast('먼저 보유 펜 재고를 1개 이상 입력해 주세요.', 'error');
+          return;
+        }
+      }
+
+      const saved = loadIcsPref();
+      const nextSched = getNextInjectionSchedule(sortedInj);
+      const defaultTime = saved?.time || nextSched?.time || document.getElementById('inj-time')?.value || '18:00';
+
+      icsContext = {
+        mode,
+        time: defaultTime,
+        alarmMin: saved?.alarmMin !== undefined ? Number(saved.alarmMin) : 60,
+        count: saved?.count || 4,
+        tz: saved?.tz || 'local'
+      };
+
+      const titleEl = document.getElementById('ics-modal-title');
+      const subEl = document.getElementById('ics-modal-sub');
+      const countWrap = document.getElementById('ics-count-wrap');
+      if (mode === 'roadmap') {
+        if (titleEl) titleEl.textContent = '📅 완주 로드맵 캘린더 시간대 설정';
+        if (subEl) subEl.textContent = '보유 펜 전체 완주 일정을 원하는 시간대·알람으로 캘린더에 등록합니다.';
+        if (countWrap) countWrap.classList.add('hidden');
+      } else {
+        if (titleEl) titleEl.textContent = '📅 투약 캘린더 시간대 · 알람 설정';
+        if (subEl) subEl.textContent = '원하는 투약 시각과 사전 알람 시점을 고른 뒤 캘린더(.ics)에 저장하세요.';
+        if (countWrap) countWrap.classList.remove('hidden');
+      }
+
+      renderIcsModalPreview();
+      document.getElementById('ics-modal').classList.remove('hidden');
+    }
+
+    function closeIcsModal() {
+      const modal = document.getElementById('ics-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function setIcsQuickTime(tStr) {
+      icsContext.time = tStr;
+      renderIcsModalPreview();
+    }
+
+    function onIcsOptionChange() {
+      icsContext.time = document.getElementById('ics-time-input')?.value || '18:00';
+      icsContext.alarmMin = Number(document.getElementById('ics-alarm-select')?.value ?? 60);
+      icsContext.count = Number(document.getElementById('ics-count-select')?.value || 4);
+      icsContext.tz = document.getElementById('ics-tz-select')?.value || 'local';
+      renderIcsModalPreview();
+    }
+
+    function confirmDownloadIcs() {
+      onIcsOptionChange();
+      saveIcsPref({
+        time: icsContext.time,
+        alarmMin: icsContext.alarmMin,
+        count: icsContext.count,
+        tz: icsContext.tz
+      });
+
+      const events = buildIcsEventsFromContext();
+      if (!events || events.length === 0) {
+        showToast('등록할 일정이 없습니다.', 'error');
+        return;
+      }
+
+      const firstDateStr = formatDateStr(events[0].start);
+      const filename = icsContext.mode === 'roadmap'
+        ? `마운자로_완주로드맵_${events.length}회_${icsContext.time.replace(':', '')}.ics`
+        : `마운자로_투약일정_${firstDateStr}_${icsContext.time.replace(':', '')}.ics`;
+
+      downloadIcsFile(filename, events, {
+        alarmMin: icsContext.alarmMin,
+        tz: icsContext.tz
+      });
+      closeIcsModal();
+      showToast(`${icsContext.time} 기준 총 ${events.length}회 캘린더 일정(.ics)이 저장되었습니다!`);
+    }
+
+    function downloadNextShotIcs() {
+      openIcsModal('next');
     }
 
     // =========================================================================
@@ -3432,7 +3947,6 @@ const AD_CONFIG = {
           : `오늘 기준 ${dose}mg / ${interval}일 주기로 예상 일정을 보여줍니다.`;
       }
 
-      // 향후 예정일 계산 (충분히 3개월치 계산)
       const baseTs = sortedInj.length > 0
         ? getInjTimestamp(sortedInj[sortedInj.length - 1])
         : new Date(`${today}T18:00:00`).getTime();
@@ -3448,7 +3962,6 @@ const AD_CONFIG = {
       }
       const actualDateSet = new Set(sortedInj.map(i => i.date));
 
-      // 월간 달력 그리기
       const y = state.injCalYear;
       const m = state.injCalMonth;
       const titleEl = document.getElementById('inj-cal-month-title');
@@ -3487,7 +4000,6 @@ const AD_CONFIG = {
       const gridEl = document.getElementById('inj-cal-grid');
       if (gridEl) gridEl.innerHTML = cells.join('');
 
-      // 다가오는 예정일 5회 리스트
       const projInj = getProjectedInjections(sortedInj);
       const listEl = document.getElementById('inj-upcoming-list');
       if (listEl) {
@@ -3623,7 +4135,6 @@ const AD_CONFIG = {
       const stages = [];
 
       if (state.roadmapPreset === 'manual') {
-        // 매뉴얼형: 보유 용량을 낮은 용량부터 7일 정석 주기로 그대로 순서대로 증량 배치
         ownedDoses.forEach((item, idx) => {
           const role = idx === 0
             ? '초기/시작 단계'
@@ -3638,7 +4149,6 @@ const AD_CONFIG = {
           });
         });
       } else if (state.roadmapPreset === 'long') {
-        // 순수 테이퍼링(장기 유지): 본 감량 구간 없이 보유 재고 전체를 감량/단약 준비용 점진 감량 스케줄로 구성
         if (ownedDoses.length === 1) {
           const { dose, count } = ownedDoses[0];
           if (count === 1) {
@@ -3652,9 +4162,8 @@ const AD_CONFIG = {
             stages.push({ title: `${dose}mg 테이퍼링 1차 (10일 주기 · 간격 늘리기)`, dose, interval: 10, count: 1 });
             stages.push({ title: `${dose}mg 테이퍼링 마무리 (14일 주기 · 격주 유지)`, dose, interval: 14, count: 1 });
           } else {
-            const c1 = Math.max(1, Math.round(count * 0.3));
             const c2 = Math.max(1, Math.round(count * 0.35));
-            const c3 = Math.max(1, count - c1 - c2);
+            const c3 = Math.max(1, count - Math.max(1, Math.round(count * 0.3)) - c2);
             const adjC1 = count - c2 - c3;
             if (adjC1 > 0) {
               stages.push({
@@ -3678,7 +4187,6 @@ const AD_CONFIG = {
             });
           }
         } else {
-          // 여러 용량 보유 시: 높은 용량 → 낮은 용량으로 서서히 내려오며 간격을 넓히는 순수 테이퍼링
           const descDoses = [...ownedDoses].reverse();
           descDoses.forEach((item, idx) => {
             const isLast = idx === descDoses.length - 1;
@@ -3960,23 +4468,7 @@ const AD_CONFIG = {
     }
 
     function downloadRoadmapIcs() {
-      const sortedInj = getSortedInjections();
-      const rm = computePenRoadmap(sortedInj);
-      if (!rm || !rm.schedule || rm.schedule.length === 0) {
-        showToast('먼저 보유 펜 재고를 1개 이상 입력해 주세요.', 'error');
-        return;
-      }
-      const recSite = getRecommendedSite(sortedInj);
-      const events = rm.schedule.map((item, idx) => {
-        const site = INJECTION_SITES[(INJECTION_SITES.indexOf(recSite) + idx) % INJECTION_SITES.length];
-        return {
-          start: new Date(item.ts),
-          summary: `💉 마운자로 ${item.dose}mg [${item.index}/${rm.totalPens}회 · ${item.interval}일 주기]`,
-          description: `${item.stageTitle}\\n추천 부위: ${site}\\n보유 펜 완주 로드맵 일정입니다.`
-        };
-      });
-      downloadIcsFile(`마운자로_완주로드맵_${rm.totalPens}펜.ics`, events);
-      showToast(`총 ${rm.totalPens}회 완주 로드맵이 캘린더 파일(.ics)로 저장되었습니다!`);
+      openIcsModal('roadmap');
     }
     function adjustPenDoseStock(dose, delta) {
       const key = String(dose);
@@ -4933,7 +5425,6 @@ const AD_CONFIG = {
           ...rm.schedule.map(ev => ({ ts: ev.ts, dose: Number(ev.dose) }))
         ];
 
-        // 로드맵 회차별 예상 농도표 생성
         const rmTableRows = rm.schedule.map(ev => {
           let pre = 0;
           for (const prevEv of eventsA) {
@@ -5164,7 +5655,6 @@ const AD_CONFIG = {
         <div class="bg-indigo-50/70 rounded-xl p-2"><span class="text-[10px] text-slate-500 block">안정기 최고</span><span class="text-sm font-extrabold text-indigo-700">${mA.peak}mg</span></div>
         <div class="bg-indigo-50/70 rounded-xl p-2"><span class="text-[10px] text-slate-500 block">안정기 최저</span><span class="text-sm font-extrabold text-indigo-700">${mA.trough}mg</span></div>`;
 
-      // 직접 설정 플랜 A 회차별 예상 농도표 생성 (최대 12회)
       const customRows = [];
       const customShots = Math.min(16, Math.max(8, Math.floor(totalCustomDays / s.intervalA) + 1));
       let runningConc = 0;
@@ -5684,7 +6174,7 @@ const AD_CONFIG = {
           throw new Error('INVALID_KEY_FORMAT');
         }
 
-        const models = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.7-flash'];
+        const models = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
         let parsed = null;
         let lastErrMsg = '';
 
@@ -6098,7 +6588,7 @@ const AD_CONFIG = {
       const validFats = analyzedBody.filter(b => b.effBodyFat != null);
       const validMuscles = analyzedBody.filter(b => b.effMuscle != null);
       const lines = [
-        `[맞은자로 체성분 리포트 · ${totalDays}일차]`,
+        `[마즌자로 체성분 리포트 · ${totalDays}일차]`,
         `• 기간: ${first.date} ~ ${latest.date} (${sortedBody.length}회 측정)`,
         `• 체중: ${first.weight}kg → ${latest.weight}kg (${wDelta > 0 ? '+' : ''}${wDelta}kg)`
       ];
@@ -7177,7 +7667,7 @@ const AD_CONFIG = {
       const ws = XLSX.utils.json_to_sheet(rows);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, '체성분기록');
-      XLSX.writeFile(wb, `마운자로_체성분_백업_${getTodayStr()}.xlsx`);
+      XLSX.writeFile(wb, `마즌자로_체성분_백업_${getTodayStr()}.xlsx`);
       showToast('체성분 기록을 엑셀로 저장했습니다.');
     }
 
@@ -7189,6 +7679,7 @@ const AD_CONFIG = {
       if (appInitialized) return;
       appInitialized = true;
       try {
+        initPwaSupport();
         applyTheme(false);
         const today = getTodayStr();
         const injDateEl = document.getElementById('inj-date');
@@ -7256,10 +7747,6 @@ const AD_CONFIG = {
       onSnapshot
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-    // =========================================================================
-    // [GitHub Pages 배포 시 설정 위치]
-    // Firebase 콘솔 > 프로젝트 설정 > 내 앱(웹)에서 복사한 config를 아래에 붙여넣으세요.
-    // =========================================================================
     const GITHUB_FIREBASE_CONFIG = {
       apiKey: "AIzaSyBBguIEDtxR0N6hqJW8UT-2KMeSvWbWe2A",
       authDomain: "majeunjaro-4b4a7.firebaseapp.com",
