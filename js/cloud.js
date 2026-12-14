@@ -1,5 +1,6 @@
+```javascript
 // =========================================================================
-// 마즌자로 · Google 로그인 & 사용자별 클라우드 동기화 모듈 (js/cloud.js)
+// 마즌자로 · Google 로그인 · 클라우드 동기화 · 방문자 통계 · 원격 공지 모듈 (js/cloud.js)
 // <script type="module" src="./js/cloud.js"></script> 로 로드됩니다.
 // =========================================================================
 import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
@@ -8,7 +9,7 @@ import {
   getRedirectResult, signInWithCustomToken, signInAnonymously, signOut, onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 import {
-  getFirestore, doc, getDoc, setDoc, collection, addDoc, onSnapshot
+  getFirestore, doc, getDoc, setDoc, collection, addDoc, onSnapshot, increment
 } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
 const GITHUB_FIREBASE_CONFIG = {
@@ -20,10 +21,17 @@ const GITHUB_FIREBASE_CONFIG = {
   appId: "1:351505405593:web:814cd140727fa87c31ca08"
 };
 const CUSTOM_CLOUD_CFG_KEY = 'mj_custom_cloud_cfg_v1';
+const EXCLUDE_ANALYTICS_KEY = 'mj_exclude_analytics_v1';
+const LAST_VISIT_DATE_KEY = 'mj_last_visit_date_v1';
+const FIRST_VISIT_FLAG_KEY = 'mj_first_visit_v1';
+const TAB_TRACK_DATE_KEY = 'mj_tab_track_day_v1';
+const NOTICE_DISMISSED_KEY = 'mj_notice_dismissed_v1';
+const ADMIN_EMAILS = ['myongkkoyariong@gmail.com', 'kyuu16@gmail.com'];
 const appId = typeof __app_id !== 'undefined' ? __app_id : 'majeunjaro-web';
 
 let fbApp = null, auth = null, db = null, currentUser = null, unsubDoc = null, unsubAuth = null;
 let pushTimer = null, lastSyncAt = null, syncStatusText = '로컬 저장 모드', isRemoteUpdating = false, configSource = 'none';
+let visitTrackedOnce = false;
 
 function getActiveFirebaseConfig() {
   if (GITHUB_FIREBASE_CONFIG.apiKey && GITHUB_FIREBASE_CONFIG.projectId) {
@@ -68,6 +76,170 @@ function safeEscape(s) {
   return typeof window.escapeHtml === 'function' ? window.escapeHtml(s) : String(s ?? '');
 }
 
+function getTodayDateKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function isAnalyticsExcluded() {
+  try {
+    if (localStorage.getItem(EXCLUDE_ANALYTICS_KEY) === '1') return true;
+  } catch (_) {}
+  if (currentUser?.email && ADMIN_EMAILS.includes(String(currentUser.email).toLowerCase().trim())) {
+    return true;
+  }
+  return false;
+}
+
+// =========================================================================
+// 중복 제외 일별 순방문자(UV) · 조회수(PV) · 유입경로 · 기기 · 페이지 · 탭 집계
+// =========================================================================
+function detectTrafficSource() {
+  const ref = String(document.referrer || '').toLowerCase();
+  if (!ref || ref.includes(location.hostname)) return 'src_direct';
+  if (ref.includes('google.')) return 'src_google';
+  if (ref.includes('naver.com') || ref.includes('search.naver')) return 'src_naver';
+  if (ref.includes('kakao') || ref.includes('kakaotalk')) return 'src_kakao';
+  return 'src_other';
+}
+
+function detectPageKey() {
+  const path = String(location.pathname || '/').toLowerCase();
+  if (path.endsWith('guide.html')) return 'page_guide';
+  if (path.endsWith('dosing.html')) return 'page_dosing';
+  if (path.endsWith('side-effects.html')) return 'page_side_effects';
+  if (path.endsWith('kwikpen.html')) return 'page_kwikpen';
+  if (path.endsWith('diet-tips.html')) return 'page_diet_tips';
+  if (path.endsWith('storage-travel.html')) return 'page_storage_travel';
+  if (path.endsWith('about.html')) return 'page_about';
+  if (path.endsWith('privacy.html')) return 'page_privacy';
+  if (path === '/' || path.endsWith('/') || path.endsWith('index.html')) return 'page_home';
+  return 'page_other';
+}
+
+async function trackPageVisit() {
+  if (!db || visitTrackedOnce || isAnalyticsExcluded()) return;
+  visitTrackedOnce = true;
+
+  try {
+    const today = getTodayDateKey();
+    const pageKey = detectPageKey();
+    const updatePayload = {
+      date: today,
+      pv: increment(1),
+      [pageKey]: increment(1),
+      updatedAt: Date.now()
+    };
+
+    // 같은 날 같은 브라우저는 UV를 1번만 집계
+    let lastVisitDate = '';
+    let hasVisitedBefore = false;
+    try {
+      lastVisitDate = localStorage.getItem(LAST_VISIT_DATE_KEY) || '';
+      hasVisitedBefore = localStorage.getItem(FIRST_VISIT_FLAG_KEY) === '1';
+    } catch (_) {}
+
+    if (lastVisitDate !== today) {
+      updatePayload.uv = increment(1);
+      if (hasVisitedBefore) updatePayload.retUv = increment(1);
+      else updatePayload.newUv = increment(1);
+
+      const srcKey = detectTrafficSource();
+      updatePayload[srcKey] = increment(1);
+
+      const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') || window.innerWidth < 768;
+      updatePayload[isMobile ? 'dev_mobile' : 'dev_pc'] = increment(1);
+
+      const isPwa = window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      if (isPwa) updatePayload.dev_pwa = increment(1);
+
+      try {
+        localStorage.setItem(LAST_VISIT_DATE_KEY, today);
+        localStorage.setItem(FIRST_VISIT_FLAG_KEY, '1');
+      } catch (_) {}
+    }
+
+    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'analytics_daily', today), updatePayload, { merge: true });
+  } catch (_) {
+    // 통계 기록 실패가 메인 앱 UX에 영향을 주지 않도록 무시
+  }
+}
+
+async function trackTabUsage(tabId) {
+  if (!db || !tabId || isAnalyticsExcluded()) return;
+  const allowedTabs = ['dashboard', 'injections', 'stock', 'simulator', 'body'];
+  if (!allowedTabs.includes(tabId)) return;
+
+  try {
+    const today = getTodayDateKey();
+    const key = `${today}:${tabId}`;
+    let tracked = [];
+    try {
+      const raw = localStorage.getItem(TAB_TRACK_DATE_KEY);
+      tracked = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(tracked)) tracked = [];
+    } catch (_) { tracked = []; }
+
+    // 하루에 같은 기기에서 같은 탭은 1회만 집계
+    if (tracked.includes(key)) return;
+    tracked = tracked.filter(x => String(x).startsWith(today)).concat(key);
+    try { localStorage.setItem(TAB_TRACK_DATE_KEY, JSON.stringify(tracked)); } catch (_) {}
+
+    await setDoc(
+      doc(db, 'artifacts', appId, 'public', 'data', 'analytics_daily', today),
+      { date: today, [`tab_${tabId}`]: increment(1), updatedAt: Date.now() },
+      { merge: true }
+    );
+  } catch (_) {}
+}
+
+// =========================================================================
+// 원격 긴급 공지 배너 불러오기 및 렌더링
+// =========================================================================
+async function loadSiteNoticeBanner() {
+  const banner = document.getElementById('site-notice-banner');
+  if (!db || !banner) return;
+  try {
+    const snap = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'site_config', 'notice'));
+    if (!snap.exists()) { banner.classList.add('hidden'); return; }
+    const data = snap.data();
+    if (!data?.enabled || !data?.text) { banner.classList.add('hidden'); return; }
+
+    // 사용자가 이 버전의 공지를 이미 닫았는지 확인
+    try {
+      const dismissedTs = localStorage.getItem(NOTICE_DISMISSED_KEY);
+      if (dismissedTs && String(dismissedTs) === String(data.updatedAt || '')) {
+        banner.classList.add('hidden');
+        return;
+      }
+    } catch (_) {}
+
+    const toneStyles = {
+      indigo: 'bg-indigo-600 text-white border-indigo-500',
+      emerald: 'bg-emerald-600 text-white border-emerald-500',
+      amber: 'bg-amber-500 text-slate-950 border-amber-400',
+      rose: 'bg-rose-600 text-white border-rose-500'
+    };
+    const cls = toneStyles[data.tone] || toneStyles.indigo;
+    const linkHtml = data.linkUrl
+      ? `<a href="${safeEscape(data.linkUrl)}" class="underline font-extrabold whitespace-nowrap ml-1.5">${safeEscape(data.linkLabel || '자세히 보기 →')}</a>`
+      : '';
+
+    banner.className = `rounded-2xl border px-4 py-2.5 shadow-sm flex items-center justify-between gap-3 text-xs font-bold ${cls}`;
+    banner.innerHTML = `
+      <div class="leading-snug flex-1">${safeEscape(data.text)}${linkHtml}</div>
+      <button type="button" onclick="window.dismissSiteNotice('${safeEscape(data.updatedAt || '')}')" aria-label="공지 닫기" class="px-1.5 py-0.5 rounded-lg bg-black/15 hover:bg-black/25 text-xs font-extrabold shrink-0">✕</button>`;
+  } catch (_) {}
+}
+
+window.dismissSiteNotice = function (ts) {
+  try { localStorage.setItem(NOTICE_DISMISSED_KEY, String(ts)); } catch (_) {}
+  document.getElementById('site-notice-banner')?.classList.add('hidden');
+};
+
+// =========================================================================
+// Google 로그인 UI & 사용자별 클라우드 동기화
+// =========================================================================
 function updateAuthUI() {
   const btn = document.getElementById('auth-header-btn');
   const card = document.getElementById('auth-status-card');
@@ -175,6 +347,9 @@ async function initCloudEngine() {
       try { await getRedirectResult(auth); } catch (_) {}
     }
 
+    // 원격 공지 배너 로드
+    loadSiteNoticeBanner();
+
     unsubAuth = onAuthStateChanged(auth, (user) => {
       currentUser = user;
       if (user && (!user.isAnonymous || configSource === 'env')) {
@@ -186,6 +361,8 @@ async function initCloudEngine() {
         syncStatusText = '비로그인 (로컬 저장)';
         updateAuthUI();
       }
+      // 관리자 계정 여부 확인 후 방문자 1회 집계 실행
+      trackPageVisit();
     });
   } catch (_) {
     syncStatusText = '클라우드 설정 오류';
@@ -195,7 +372,10 @@ async function initCloudEngine() {
 
 window.CloudSync = {
   async submitFeedbackToCloud(entry) {
-    if (db) await addDoc(collection(db, 'artifacts', appId, 'feedback'), { ...entry, createdAt: Date.now() });
+    if (db) await addDoc(collection(db, 'artifacts', appId, 'feedback'), { ...entry, status: 'open', createdAt: Date.now() });
+  },
+  trackTab(tabId) {
+    trackTabUsage(tabId);
   },
   schedulePush() {
     if (isRemoteUpdating || !db || !currentUser || (configSource !== 'env' && currentUser.isAnonymous)) return;
@@ -244,3 +424,4 @@ window.CloudSync = {
 };
 
 initCloudEngine();
+```
