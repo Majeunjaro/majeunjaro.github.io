@@ -886,15 +886,13 @@ function calcMedian(nums) { if (!nums?.length) return null; const a = [...nums].
 function isInbodyRowAnomaly(weight, fat, muscle, bmr) {
   if (fat == null && muscle == null && bmr == null) return false;
   if (!weight || weight <= 0) return false;
-  // 1) 지방량 10kg 미만 비정상 저하 (예: 체중 96kg에 지방 8.8~9.2kg)
-  if (fat != null && fat < 10) return true;
-  // 2) 체중 대비 체지방률 12% 미만 또는 65% 초과 (예: 96kg에 10.4kg=10.8% / 59kg에 47.7kg=80%)
-  if (fat != null && ((fat / weight) < 0.12 || (fat / weight) > 0.65)) return true;
-  // 3) 골격근량이 체중의 55% 초과 (예: 96kg에 근육 53.7kg=56%)
-  if (muscle != null && (muscle / weight) > 0.55) return true;
-  // 4) 지방 + 골격근 합이 체중의 98% 이상 (물리적으로 불가능한 측정 오류)
+  // 1) 체지방량 3kg 미만 또는 체중 대비 체지방률 11% 미만 / 65% 초과 (예: 96kg에 8.8~10.4kg)
+  if (fat != null && (fat < 3 || (fat / weight) < 0.11 || (fat / weight) > 0.65)) return true;
+  // 2) 골격근/근육량이 체중의 62% 초과
+  if (muscle != null && (muscle / weight) > 0.62) return true;
+  // 3) 지방 + 근육 합이 체중의 98% 이상 (물리적으로 불가능한 측정 오류)
   if (fat != null && muscle != null && (fat + muscle) >= weight * 0.98) return true;
-  // 5) 기초대사량 비정상 범위
+  // 4) 기초대사량 비정상 범위
   if (bmr != null && (bmr < 800 || bmr > 3500)) return true;
   return false;
 }
@@ -1169,6 +1167,13 @@ function parseDateCell(val) {
     }
   }
   const str = String(val).trim();
+  const m8 = str.match(/^(\d{4})(\d{2})(\d{2})$/);
+  if (m8) {
+    const y = Number(m8[1]), mo = Number(m8[2]), d = Number(m8[3]);
+    if (y >= 2000 && y <= 2100 && mo >= 1 && mo <= 12 && d >= 1 && d <= 31) {
+      return { dateStr: `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`, ts: new Date(y, mo - 1, d, 12, 0, 0).getTime() };
+    }
+  }
   const m = str.match(/(\d{2,4})[-./년\s]+(\d{1,2})[-./월\s]+(\d{1,2})/);
   if (m) {
     let y = Number(m[1]); if (y < 100) y += 2000;
@@ -1181,6 +1186,206 @@ function parseDateCell(val) {
         if (/오후|pm/i.test(str) && hh < 12) hh += 12;
         if (/오전|am/i.test(str) && hh === 12) hh = 0;
       }
+      const dateStr = `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      return { dateStr, ts: new Date(y, mo - 1, d, hh, mm, ss).getTime() };
+    }
+  }
+  return null;
+}
+
+function detectColumnsFromHeader(headers, sampleRows = []) {
+  const raw = headers.map(h => String(h ?? '').trim());
+  const norm = raw.map(h => h.replace(/[\uFEFF\s()\[\]{}\-_\/]/g, '').toLowerCase());
+
+  const isSkipGeneral = idx =>
+    /목표|기준|표준|이상|조절|적정|권장|내장|피하|복부|등급|레벨|점수|나이|체형|goal|target|ideal|control|visceral|subcutaneous|score|age|type/i.test(raw[idx]) ||
+    /목표|기준|표준|이상|조절|적정|권장|내장|피하|복부|등급|레벨|점수|나이|체형|goal|target|ideal|control|visceral|subcutaneous|score|age|type/i.test(norm[idx]);
+
+  // 무지방 체중 / 제지방 체중은 체중·체지방 열에서 무조건 제외
+  const isFatFree = idx =>
+    /무지방|제지방|지방제외|fatfree|lean|lbm|ffm/i.test(raw[idx]) ||
+    /무지방|제지방|지방제외|fatfree|lean|lbm|ffm/i.test(norm[idx]);
+
+  // 헤더 또는 실제 데이터 샘플에 % / kg 단위가 들어있는지 확인
+  const colHasPct = idx => {
+    if (/%|률|율|rate|ratio|pbf/i.test(raw[idx]) || /%|률|율|rate|ratio|pbf/i.test(norm[idx])) return true;
+    for (const r of sampleRows) {
+      const v = r?.[idx];
+      if (v != null && String(v).trim() !== '') return String(v).includes('%');
+    }
+    return false;
+  };
+  const colHasKg = idx => {
+    if (/kg|량|mass/i.test(raw[idx]) && !colHasPct(idx)) return true;
+    for (const r of sampleRows) {
+      const v = r?.[idx];
+      if (v != null && String(v).trim() !== '') return /kg/i.test(String(v));
+    }
+    return false;
+  };
+
+  const findIdx = (pats, extraSkipFn = null) =>
+    norm.findIndex((h, idx) => h && !isSkipGeneral(idx) && (!extraSkipFn || !extraSkipFn(idx, raw[idx], h)) && pats.some(p => p.test(h)));
+
+  // 1) 날짜 열 (앞쪽 우선)
+  const dateCol = norm.findIndex((h, idx) => h && !/나이|age/i.test(raw[idx]) && [/측정시간|측정일시|측정일|기록일|시간|날짜|일자|일시|date|time/i].some(p => p.test(h)));
+
+  // 2) 체중 열: Fitdays '무게(kg)' / '체중(kg)' / '몸무게(kg)' 지원 + 무지방체중/제지방 제외
+  const skipWeight = (idx, r, n) =>
+    isFatFree(idx) ||
+    /수분|근육|지방|골격|단백질|골질량|water|muscle|fat|bone|protein/i.test(r) ||
+    /수분|근육|지방|골격|단백질|골질량|water|muscle|fat|bone|protein/i.test(n);
+  let weightCol = findIdx([/^(체중|몸무게|무게|weight)(kg|lb)?$/i], skipWeight);
+  if (weightCol === -1) weightCol = findIdx([/체중|몸무게|무게|weight/i], skipWeight);
+
+  // 3) 체지방량(kg) & 체지방률(%) 열: 무지방체중/내장/피하 제외
+  let fatMassCol = findIdx([/^(체지방량|지방량|bodyfatmass|fatmass)(kg)?$/i], idx => isFatFree(idx) || colHasPct(idx));
+  if (fatMassCol === -1) fatMassCol = findIdx([/체지방량|지방량|fatmass/i], idx => isFatFree(idx) || colHasPct(idx));
+  if (fatMassCol === -1) fatMassCol = findIdx([/^(체지방|bodyfat)(kg)?$/i], idx => isFatFree(idx) || colHasPct(idx) || !colHasKg(idx));
+
+  let fatPctCol = findIdx([/체지방률|체지방율|지방률|bodyfatrate|fatrate|pbf/i], idx => isFatFree(idx));
+  if (fatPctCol === -1) fatPctCol = findIdx([/체지방|bodyfat/i], idx => isFatFree(idx) || idx === fatMassCol || (!colHasPct(idx) && colHasKg(idx)));
+
+  // 4) 골격근량(kg) > 골격근률(%) > 근육량(kg) 우선순위 매칭
+  const skipMuscle = (idx, r, n) => /지수|smi/i.test(r) || /지수|smi/i.test(n);
+  let muscleCol = findIdx([/골격근량|골격근|skeletalmuscle|smm/i], (idx, r, n) => skipMuscle(idx, r, n) || colHasPct(idx));
+  let musclePctCol = -1;
+  if (muscleCol === -1) {
+    musclePctCol = findIdx([/골격근률|골격근율|골격근|skeletalmuscle/i], (idx, r, n) => skipMuscle(idx, r, n) || !colHasPct(idx));
+  }
+  if (muscleCol === -1 && musclePctCol === -1) {
+    muscleCol = findIdx([/근육량|근육|musclemass|muscle/i], (idx, r, n) => skipMuscle(idx, r, n) || colHasPct(idx));
+  }
+
+  // 5) 기초대사량(BMR) 열
+  const bmrCol = findIdx([/기초대사량|기초대사|대사량|bmr|basal/i]);
+
+  return { dateCol, weightCol, fatMassCol, fatPctCol, muscleCol, musclePctCol, bmrCol };
+}
+
+function extractRecordsWithMapping(rows, headerRowIdx, colMap) {
+  if (colMap.dateCol === -1 || colMap.weightCol === -1) return { records: [], rawCount: 0, anomalyCount: 0 };
+  const byDate = new Map();
+  let rawCount = 0;
+
+  for (let r = headerRowIdx + 1; r < rows.length; r++) {
+    const row = rows[r];
+    if (!Array.isArray(row)) continue;
+    const dp = parseDateCell(row[colMap.dateCol]);
+    const w = parseNumCell(row[colMap.weightCol]);
+    if (!dp || w === null || w < 20 || w > 300) continue;
+
+    let fat = null;
+    if (colMap.fatMassCol !== -1) {
+      const rawFatCell = row[colMap.fatMassCol];
+      const fatNum = parseNumCell(rawFatCell);
+      if (fatNum !== null && fatNum > 0) {
+        fat = String(rawFatCell ?? '').includes('%') ? Number(((w * fatNum) / 100).toFixed(1)) : fatNum;
+      }
+    }
+    if ((fat === null || fat <= 0) && colMap.fatPctCol !== -1) {
+      const pct = parseNumCell(row[colMap.fatPctCol]);
+      if (pct !== null && pct > 0 && pct < 80) fat = Number(((w * pct) / 100).toFixed(1));
+    }
+
+    let muscle = null;
+    if (colMap.muscleCol !== -1) {
+      const rawMCell = row[colMap.muscleCol];
+      const mNum = parseNumCell(rawMCell);
+      if (mNum !== null && mNum > 0) {
+        muscle = String(rawMCell ?? '').includes('%') ? Number(((w * mNum) / 100).toFixed(1)) : mNum;
+      }
+    } else if (colMap.musclePctCol != null && colMap.musclePctCol !== -1) {
+      const mPct = parseNumCell(row[colMap.musclePctCol]);
+      if (mPct !== null && mPct > 10 && mPct < 75) muscle = Number(((w * mPct) / 100).toFixed(1));
+    }
+
+    const bmr = colMap.bmrCol !== -1 ? parseNumCell(row[colMap.bmrCol]) : null;
+
+    const cleanFat = fat != null && fat > 0 ? Number(fat.toFixed(1)) : null;
+    const cleanMuscle = muscle != null && muscle > 0 ? Number(muscle.toFixed(1)) : null;
+    const cleanBmr = bmr != null && bmr >= 500 ? Math.round(bmr) : null;
+    const hasInbody = cleanFat != null || cleanMuscle != null || cleanBmr != null;
+    const isAnom = hasInbody && isInbodyRowAnomaly(w, cleanFat, cleanMuscle, cleanBmr);
+
+    rawCount++;
+    const candidate = {
+      id: `excel-${dp.dateStr}-${r}`,
+      date: dp.dateStr,
+      ts: dp.ts,
+      weight: Number(w.toFixed(1)),
+      bodyFat: isAnom ? null : cleanFat,
+      muscle: isAnom ? null : cleanMuscle,
+      bmr: isAnom ? null : cleanBmr,
+      hasValidInbody: hasInbody && !isAnom,
+      inbodyFiltered: isAnom,
+      tags: [],
+      memo: isAnom ? '엑셀 등록 (인바디 오류 제외)' : '엑셀 일괄 등록',
+      photo: null
+    };
+
+    const existing = byDate.get(dp.dateStr);
+    if (!existing) {
+      byDate.set(dp.dateStr, candidate);
+    } else {
+      // 같은 날 여러 건이면 정상 인바디가 있는 기록 우선, 동률이면 최신 시각(ts) 우선
+      if (candidate.hasValidInbody && !existing.hasValidInbody) {
+        byDate.set(dp.dateStr, candidate);
+      } else if (candidate.hasValidInbody === existing.hasValidInbody && candidate.ts >= existing.ts) {
+        byDate.set(dp.dateStr, candidate);
+      }
+    }
+  }
+
+  // 앞뒤 인접한 6개 날짜의 체지방 중앙값 기반 2차 이상치 필터링 (장기 감량 추세는 보존)
+  const list = Array.from(byDate.values()).sort((a, b) => a.date.localeCompare(b.date));
+  const validFatIdx = [];
+  list.forEach((x, idx) => { if (x.bodyFat != null) validFatIdx.push(idx); });
+
+  let anomalyCount = 0;
+  const cleaned = list.map((rec, idx) => {
+    let filtered = rec.inbodyFiltered;
+    if (!filtered && rec.bodyFat != null && validFatIdx.length >= 3) {
+      const localMed = calcMedian(
+        validFatIdx
+          .filter(n => n !== idx)
+          .sort((a, c) => Math.abs(a - idx) - Math.abs(c - idx))
+          .slice(0, 6)
+          .map(n => list[n].bodyFat)
+      );
+      if (localMed != null && Math.abs(rec.bodyFat - localMed) >= 10) filtered = true;
+    }
+    if (filtered) anomalyCount++;
+    const { ts, hasValidInbody, ...rest } = rec;
+    return filtered
+      ? { ...rest, bodyFat: null, muscle: null, bmr: null, inbodyFiltered: true, memo: '엑셀 등록 (인바디 오류 제외)' }
+      : { ...rest, inbodyFiltered: false };
+  });
+
+  return { records: cleaned, rawCount, anomalyCount };
+}
+
+function parseExcelWorkbook(wb) {
+  let fallback = null;
+  for (const sheetName of wb.SheetNames) {
+    const rawRows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, raw: true, defval: '' });
+    for (const [rows, isTransposed] of [[rawRows, false], [transposeRows(rawRows), true]]) {
+      for (let i = 0; i < Math.min(rows.length, 30); i++) {
+        const headers = (rows[i] || []).map((h, idx) => String(h ?? '').trim() || `열 ${idx + 1}`);
+        const colMap = detectColumnsFromHeader(headers, rows.slice(i + 1, i + 12));
+        if (colMap.dateCol !== -1 && colMap.weightCol !== -1) {
+          const res = extractRecordsWithMapping(rows, i, colMap);
+          if (!fallback) fallback = { sheetName, rawRows, rows, isTransposed, headerRowIdx: i, headers, colMap, ...res, showMapper: res.records.length === 0 };
+          if (res.records.length > 0) return { sheetName, rawRows, rows, isTransposed, headerRowIdx: i, headers, colMap, ...res, showMapper: false };
+        }
+      }
+    }
+  }
+  if (fallback) return fallback;
+  const firstSheet = wb.SheetNames[0], rawRows = XLSX.utils.sheet_to_json(wb.Sheets[firstSheet], { header: 1, raw: true, defval: '' });
+  const headers = (rawRows[0] || []).map((h, idx) => String(h ?? '').trim() || `열 ${idx + 1}`);
+  return { sheetName: firstSheet, rawRows, rows: rawRows, isTransposed: false, headerRowIdx: 0, headers, colMap: detectColumnsFromHeader(headers, rawRows.slice(1, 12)), records: [], rawCount: 0, anomalyCount: 0, showMapper: true };
+}
       const dateStr = `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
       return { dateStr, ts: new Date(y, mo - 1, d, hh, mm, ss).getTime() };
     }
@@ -1348,7 +1553,16 @@ function toggleExcelTranspose() {
   const ex = state.excel; if (!ex) return;
   ex.isTransposed = !ex.isTransposed; ex.rows = ex.isTransposed ? transposeRows(ex.rawRows) : ex.rawRows;
   ex.headerRowIdx = 0; ex.headers = (ex.rows[0] || []).map((h, idx) => String(h ?? '').trim() || `열 ${idx + 1}`);
-  ex.colMap = detectColumnsFromHeader(ex.headers); recalculateExcelRecords(); renderExcelModal();
+  ex.colMap = detectColumnsFromHeader(ex.headers, ex.rows.slice(1, 12)); recalculateExcelRecords(); renderExcelModal();
+}
+
+function toggleExcelMapper() { if (!state.excel) return; state.excel.showMapper = !state.excel.showMapper; renderExcelModal(); }
+
+function changeExcelHeaderRow(rowIdx) {
+  if (!state.excel) return;
+  state.excel.headerRowIdx = rowIdx;
+  state.excel.headers = (state.excel.rows[rowIdx] || []).map((h, idx) => String(h ?? '').trim() || `열 ${idx + 1}`);
+  state.excel.colMap = detectColumnsFromHeader(state.excel.headers, ex.rows.slice(rowIdx + 1, rowIdx + 12)); recalculateExcelRecords(); renderExcelModal();
 }
 
 function toggleExcelMapper() { if (!state.excel) return; state.excel.showMapper = !state.excel.showMapper; renderExcelModal(); }
