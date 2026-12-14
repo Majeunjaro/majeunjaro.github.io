@@ -974,42 +974,51 @@ function computeNiceBounds(vals, extras = [], unit = 'kg') {
   const nums = [...vals, ...extras].filter(v => v != null && !isNaN(v));
   if (!nums.length) return { min: undefined, max: undefined };
   const minV = Math.min(...nums), maxV = Math.max(...nums);
-  const pad = unit === 'kcal' ? Math.max(25, Math.ceil((maxV - minV) * 0.15)) : Math.max(0.8, Number(((maxV - minV) * 0.15).toFixed(1)));
+  const span = Math.max(0.4, maxV - minV);
+  // 실제 데이터 구간이 위아래로 꽉 차서 감량 낙폭이 또렷하게 보이도록 타이트한 여백 적용
+  const pad = unit === 'kcal'
+    ? Math.max(12, Math.ceil(span * 0.08))
+    : Math.max(0.25, Number((span * 0.07).toFixed(2)));
   return {
-    min: unit === 'kcal' ? Math.floor((minV - pad) / 10) * 10 : Number((minV - pad).toFixed(1)),
-    max: unit === 'kcal' ? Math.ceil((maxV + pad) / 10) * 10 : Number((maxV + pad).toFixed(1))
+    min: unit === 'kcal' ? Math.floor((minV - pad) / 5) * 5 : Number((minV - pad).toFixed(1)),
+    max: unit === 'kcal' ? Math.ceil((maxV + pad) / 5) * 5 : Number((maxV + pad).toFixed(1))
   };
 }
 
 function buildBodyChartConfig(sliced, isFs, disableAnim = false) {
-  const labels = sliced.map(d => d.label), datasets = [], ptR = sliced.length <= 25 ? (isFs ? 4.5 : 3.5) : 0;
+  const labels = sliced.map(d => d.label), datasets = [], ptR = sliced.length <= 45 ? (isFs ? 4.5 : 3.2) : 0;
   const scales = { x: { ticks: { font: { size: 10 }, maxTicksLimit: isFs ? 18 : 10 }, grid: { display: false } } };
   const focus = state.bodyFocus;
 
   if (focus === 'weight') {
-    const vals = sliced.map(d => d.weight), b = computeNiceBounds(vals, (state.showGoalLine && state.goalWeight != null) ? [state.goalWeight] : [], 'kg');
-    scales.yMain = { position: 'left', min: b.min, max: b.max, ticks: { font: { size: 10 }, callback: v => `${v}kg` } };
-    datasets.push({ label: '체중 (kg)', data: vals, yAxisID: 'yMain', borderColor: '#0f172a', borderWidth: 2.5, spanGaps: true, tension: 0.25, pointRadius: ptR });
+    const vals = sliced.map(d => d.weight);
+    const validW = vals.filter(v => v != null && !isNaN(v));
+    const minW = validW.length ? Math.min(...validW) : null;
+    // 목표 체중이 현재 구간 최저치와 3kg 이내로 가까울 때만 Y축에 포함 (멀리 있으면 곡선이 납작해지지 않도록 제외)
+    const includeGoalInScale = state.showGoalLine && state.goalWeight != null && minW != null && Math.abs(minW - state.goalWeight) <= 3.0;
+    const b = computeNiceBounds(vals, includeGoalInScale ? [state.goalWeight] : [], 'kg');
+    scales.yMain = { position: 'left', min: b.min, max: b.max, ticks: { font: { size: 10 }, callback: v => `${Number(v).toFixed(1)}kg` } };
+    datasets.push({ label: '체중 (kg)', data: vals, yAxisID: 'yMain', borderColor: '#0f172a', backgroundColor: '#6366f1', borderWidth: 2.5, spanGaps: true, tension: 0.25, pointRadius: ptR, pointHoverRadius: 5 });
     if (state.showTrendLine && state.bodyGroup === 'day' && vals.length >= 4) datasets.push({ label: '7일 추세선', data: calcMovingAvg(vals, 7), yAxisID: 'yMain', borderColor: '#10b981', borderWidth: 2, borderDash: [5, 4], pointRadius: 0 });
-    if (state.showGoalLine && state.goalWeight != null) datasets.push({ label: `🎯 목표 (${state.goalWeight}kg)`, data: labels.map(() => state.goalWeight), yAxisID: 'yMain', borderColor: '#7c3aed', borderWidth: 2, borderDash: [6, 4], pointRadius: 0 });
+    if (includeGoalInScale) datasets.push({ label: `🎯 목표 (${state.goalWeight}kg)`, data: labels.map(() => state.goalWeight), yAxisID: 'yMain', borderColor: '#7c3aed', borderWidth: 2, borderDash: [6, 4], pointRadius: 0 });
   } else if (focus === 'bodyFat') {
     const vals = sliced.map(d => d.bodyFat), b = computeNiceBounds(vals, [], 'kg');
-    scales.yMain = { position: 'left', min: b.min, max: b.max, ticks: { font: { size: 10 }, callback: v => `${v}kg` } };
-    datasets.push({ label: '체지방량 (kg)', data: vals, yAxisID: 'yMain', borderColor: '#e11d48', backgroundColor: 'rgba(225,29,72,0.12)', fill: true, borderWidth: 2.5, spanGaps: true, pointRadius: ptR });
+    scales.yMain = { position: 'left', min: b.min, max: b.max, ticks: { font: { size: 10 }, callback: v => `${Number(v).toFixed(1)}kg` } };
+    datasets.push({ label: '체지방량 (kg)', data: vals, yAxisID: 'yMain', borderColor: '#e11d48', backgroundColor: 'rgba(225,29,72,0.12)', fill: true, borderWidth: 2.5, spanGaps: true, tension: 0.25, pointRadius: ptR });
   } else if (focus === 'muscle') {
     const vals = sliced.map(d => d.muscle), b = computeNiceBounds(vals, [], 'kg');
-    scales.yMain = { position: 'left', min: b.min, max: b.max, ticks: { font: { size: 10 }, callback: v => `${v}kg` } };
-    datasets.push({ label: '골격근량 (kg)', data: vals, yAxisID: 'yMain', borderColor: '#059669', backgroundColor: 'rgba(5,150,105,0.12)', fill: true, borderWidth: 2.5, spanGaps: true, pointRadius: ptR });
+    scales.yMain = { position: 'left', min: b.min, max: b.max, ticks: { font: { size: 10 }, callback: v => `${Number(v).toFixed(1)}kg` } };
+    datasets.push({ label: '골격근량 (kg)', data: vals, yAxisID: 'yMain', borderColor: '#059669', backgroundColor: 'rgba(5,150,105,0.12)', fill: true, borderWidth: 2.5, spanGaps: true, tension: 0.25, pointRadius: ptR });
   } else if (focus === 'bmr') {
     const vals = sliced.map(d => d.bmr), b = computeNiceBounds(vals, [], 'kcal');
     scales.yMain = { position: 'left', min: b.min, max: b.max, ticks: { font: { size: 10 } } };
-    datasets.push({ label: '기초대사량 (kcal)', data: vals, yAxisID: 'yMain', borderColor: '#d97706', backgroundColor: 'rgba(217,119,6,0.12)', fill: true, borderWidth: 2.5, spanGaps: true, pointRadius: ptR });
+    datasets.push({ label: '기초대사량 (kcal)', data: vals, yAxisID: 'yMain', borderColor: '#d97706', backgroundColor: 'rgba(217,119,6,0.12)', fill: true, borderWidth: 2.5, spanGaps: true, tension: 0.25, pointRadius: ptR });
   } else {
     const wV = sliced.map(d => d.weight), fV = sliced.map(d => d.bodyFat), bW = computeNiceBounds(wV, [], 'kg'), bF = computeNiceBounds(fV, [], 'kg');
-    scales.yMain = { position: 'left', min: bW.min, max: bW.max, ticks: { font: { size: 10 }, callback: v => `${v}kg` } };
-    scales.yRight = { position: 'right', min: bF.min, max: bF.max, grid: { drawOnChartArea: false }, ticks: { font: { size: 10 }, color: '#e11d48', callback: v => `${v}kg` } };
-    datasets.push({ label: '체중 (kg)', data: wV, yAxisID: 'yMain', borderColor: '#0f172a', borderWidth: 2.5, spanGaps: true, pointRadius: ptR });
-    datasets.push({ label: '체지방량 (kg)', data: fV, yAxisID: 'yRight', borderColor: '#e11d48', borderWidth: 2.2, spanGaps: true, pointRadius: ptR });
+    scales.yMain = { position: 'left', min: bW.min, max: bW.max, ticks: { font: { size: 10 }, callback: v => `${Number(v).toFixed(1)}kg` } };
+    scales.yRight = { position: 'right', min: bF.min, max: bF.max, grid: { drawOnChartArea: false }, ticks: { font: { size: 10 }, color: '#e11d48', callback: v => `${Number(v).toFixed(1)}kg` } };
+    datasets.push({ label: '체중 (kg)', data: wV, yAxisID: 'yMain', borderColor: '#0f172a', borderWidth: 2.5, spanGaps: true, tension: 0.25, pointRadius: ptR });
+    datasets.push({ label: '체지방량 (kg)', data: fV, yAxisID: 'yRight', borderColor: '#e11d48', borderWidth: 2.2, spanGaps: true, tension: 0.25, pointRadius: ptR });
   }
 
   if (state.showConcOverlay && focus !== 'dual') {
