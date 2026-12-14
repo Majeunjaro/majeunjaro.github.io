@@ -474,11 +474,11 @@ function renderDashboard() {
       ];
       const scales = {
         x: { ticks: { font: { size: 10 }, maxTicksLimit: 10 }, grid: { display: false } },
-        yConc: { position: 'right', beginAtZero: true, grid: { drawOnChartArea: false }, ticks: { font: { size: 10 }, color: accentHex, callback: v => `${v}mg` } }
+        yConc: { position: 'left', beginAtZero: true, ticks: { font: { size: 10 }, color: accentHex, callback: v => `${v}mg` } }
       };
       if (weightArr.some(v => v != null)) {
         const wb = typeof computeNiceBounds === 'function' ? computeNiceBounds(weightArr, [], 'kg') : { min: undefined, max: undefined };
-        scales.yWeight = { position: 'left', min: wb.min, max: wb.max, ticks: { font: { size: 10 }, color: '#059669', callback: v => `${Number(v).toFixed(1)}kg` } };
+        scales.yWeight = { position: 'right', min: wb.min, max: wb.max, grid: { drawOnChartArea: false }, ticks: { font: { size: 10 }, color: '#059669', callback: v => `${Number(v).toFixed(1)}kg` } };
         datasets.push({ label: '체중 (kg)', data: weightArr, yAxisID: 'yWeight', borderColor: '#059669', backgroundColor: '#059669', borderWidth: 2.5, spanGaps: true, tension: 0.25, pointRadius: 3.5 });
       }
       charts.timeline = new Chart(document.getElementById('timeline-chart'), {
@@ -749,18 +749,18 @@ function copyClinicReportText() {
       `• 신체 정보: ${state.profile.gender === 'female' ? '여성' : '남성'} / 키 ${state.profile.height || '미입력'}cm${d.currentBmi ? ` / BMI ${d.currentBmi}` : ''}`,
       `• 현재 주기: ${state.regimen.dose}mg / ${state.regimen.interval}일 (오늘 추정 체내 농도 ${d.todayConc.toFixed(2)}mg)`,
       `• 체중 변화: ${fmt(d.weightCh, 'kg')} | 체지방: ${fmt(d.fatCh, 'kg')} | 골격근: ${fmt(d.muscleCh, 'kg')} | BMR: ${fmt(d.bmrCh, 'kcal')}`,
-      `• 식욕 억제: ${d.avgAppetite != null ? `평균 ${d.avgAppetite}/5점 (${d.appetiteEntries.length}일 기록)` : '기록 없음'}`,
-      `• 부작용 요약: ${seTxt}`,
-      `• 투약 이력 (${d.filteredInj.length}회):`,
+       `• 식욕 억제:  ${d.avgAppetite != null ? `평균 ${d.avgAppetite}/5점 (${d.appetiteEntries.length}일 기록)` : '기록 없음'}`, `• 식욕 억제: ${d.avgAppetite != null ? `평균 ${d.avgAppetite}/5점 (${d.appetiteEntries.length}일 기록)` : '기록 없음'}`,
+       `• 부작용 요약:  ${seTxt}`, `• 부작용 요약: ${seTxt}`,
+       `• 투약 이력 (${d.filteredInj.length}회):`, `• 투약 이력 (${d.filteredInj.length}회):`,
       injTxt
     ].join('\n');
 
     navigator.clipboard?.writeText(lines)
-      .then(() => showToast('🩺 병원 진료용 요약 텍스트가 복사되었습니다!'))
-      .catch(() => showToast('복사에 실패했습니다.', 'error'));
+       .then(() => showToast('🩺 병원 진료용 요약 텍스트가 복사되었습니다!')) then(() => showToast('🩺 병원 진료용 요약 텍스트가 복사되었습니다!'))
+       .catch(() => showToast('복사에 실패했습니다.', 'error')); catch(() => showToast('복사에 실패했습니다.', 'error'));
   } catch (err) {
     console.error('copyClinicReportText error:', err);
-    showToast('요약 텍스트 생성 중 오류가 발생했습니다.', 'error');
+     showToast('요약 텍스트 생성 중 오류가 발생했습니다.', 'error'); showToast('요약 텍스트 생성 중 오류가 발생했습니다.', 'error');
   }
 }
 
@@ -771,13 +771,13 @@ function printClinicReport() {
     if (!contentEl) return;
     const win = window.open('', '_blank', 'width=860,height=960');
     if (!win) {
-      showToast('팝업이 차단되어 인쇄 창을 열 수 없습니다. 팝업 허용 후 다시 시도해 주세요.', 'error');
+       showToast('팝업이 차단되어 인쇄 창을 열 수 없습니다. 팝업 허용 후 다시 시도해 주세요.', 'error'); showToast('팝업이 차단되어 인쇄 창을 열 수 없습니다. 팝업 허용 후 다시 시도해 주세요.', 'error');
       return;
     }
-    win.document.write(`<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><title>마운자로 진료용 요약 리포트</title><script src="https://cdn.tailwindcss.com"><\/script><style>body{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;padding:24px;color:#0f172a;}@media print{body{padding:0;}}</style></head><body><div class="max-w-2xl mx-auto space-y-4"><div class="border-b pb-3"><h1 class="text-xl font-black">🩺 마운자로 투약 · 경과 요약 리포트</h1><p class="text-xs text-slate-500 mt-1">${escapeHtml(metaText)}</p></div><div class="space-y-4 text-xs">${contentEl.innerHTML}</div><p class="text-[10px] text-slate-400 pt-3 border-t">* 환자 자가 기록(마즌자로) 기준이며, 체내 농도는 평균 반감기 5일 참고 추정치입니다.</p></div><script>setTimeout(function(){window.print();}, 500);<\/script></body></html>`);
+    win.document.write(`<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><title>마운자로 진료용 요약 리포트</title><script src="https://cdn.tailwindcss.com"><\/1">${escapeHtml(metaText)}</p></div><div class="space-y-4 text-xs">${contentEl.innerHTML}</div><p class="text-[10px] text-slate-400 pt-3 border-t">* 환자 자가 기록(마즌자로) 기준이며, 체내 농도는 평균 반감기 5일 참고 추정치입니다.</p></div><script>setTimeout(function(){window.print();}, 500);<\/script></body></html>`);${escapeHtml(metaText)}</p></div><div class="space-y-4 text-xs">${contentEl.innerHTML}</div><p class="text-[10px] text-slate-400 pt-3 border-t">* 환자 자가 기록(마즌자로) 기준이며, 체내 농도는 평균 반감기 5일 참고 추정치입니다.</p></div><script>setTimeout(function(){window.print();}, 500);<\/script></body></html>`);
     win.document.close();
   } catch (err) {
     console.error('printClinicReport error:', err);
-    showToast('인쇄 창을 여는 중 오류가 발생했습니다.', 'error');
+     showToast('인쇄 창을 여는 중 오류가 발생했습니다.', 'error'); showToast('인쇄 창을 여는 중 오류가 발생했습니다.', 'error');
   }
-                                                                                               }
+}
