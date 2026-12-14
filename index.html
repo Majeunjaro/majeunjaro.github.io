@@ -277,6 +277,10 @@
               📊 체성분 올리기
             </button>
           </div>
+          <button type="button" onclick="openClinicReportModal()" class="w-full py-2.5 px-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 text-xs font-extrabold shadow-xs flex items-center justify-center gap-1.5 transition-colors">
+            <span>🩺 병원 진료용 요약 리포트</span>
+            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700">의사 보여주기</span>
+          </button>
         </div>
       </div>
 
@@ -1829,6 +1833,41 @@
       <div class="pt-2 border-t border-slate-100 flex items-center justify-end gap-2">
         <button type="button" onclick="closeIcsModal()" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">취소</button>
         <button type="button" onclick="confirmDownloadIcs()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm">📅 캘린더 파일(.ics) 저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 병원 진료용 요약 리포트 모달 (의사 선생님 보여주기 모드) -->
+  <div id="clinic-report-modal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4" onclick="closeClinicReportModal()">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl" onclick="event.stopPropagation()">
+      <div class="flex flex-wrap items-center justify-between gap-2 px-5 py-4 border-b border-slate-200 bg-slate-50">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded-md bg-indigo-600 text-white text-[10px] font-extrabold">진료실 요약</span>
+            <h4 class="font-extrabold text-slate-900 text-base">🩺 마운자로 투약 · 경과 요약 리포트</h4>
+          </div>
+          <p id="clinic-report-meta" class="text-[11px] text-slate-500 mt-0.5">의사 선생님께 바로 보여드릴 수 있도록 최근 경과를 한 화면에 정리했습니다.</p>
+        </div>
+        <button type="button" onclick="closeClinicReportModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-200/70 font-bold">✕</button>
+      </div>
+
+      <div class="px-5 py-2.5 border-b border-slate-100 bg-white flex flex-wrap items-center justify-between gap-2">
+        <div class="inline-flex bg-slate-100 p-0.5 rounded-lg text-xs">
+          <button type="button" data-clinic-range="28" onclick="setClinicReportRange(28)" class="clinic-range-btn px-3 py-1 rounded-md font-bold transition-all">최근 4주</button>
+          <button type="button" data-clinic-range="56" onclick="setClinicReportRange(56)" class="clinic-range-btn px-3 py-1 rounded-md font-bold transition-all">최근 8주</button>
+          <button type="button" data-clinic-range="0" onclick="setClinicReportRange(0)" class="clinic-range-btn px-3 py-1 rounded-md font-bold transition-all">전체 기간</button>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="copyClinicReportText()" class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition-colors">📋 텍스트 복사</button>
+          <button type="button" onclick="printClinicReport()" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-colors">🖨️ 인쇄 / PDF</button>
+        </div>
+      </div>
+
+      <div id="clinic-report-body" class="p-4 sm:p-5 overflow-y-auto space-y-4 flex-1 text-xs"></div>
+
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
+        <span class="text-[10px] text-slate-400">* 본 요약은 환자 자가 기록(마즌자로)이며, 체내 농도는 반감기 5일 기준 참고 추정치입니다.</span>
+        <button type="button" onclick="closeClinicReportModal()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shrink-0">닫기</button>
       </div>
     </div>
   </div>
