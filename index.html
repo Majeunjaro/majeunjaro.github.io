@@ -299,6 +299,19 @@
         </div>
         <div id="appetite-score-buttons" class="grid grid-cols-5 gap-1.5 sm:gap-2"></div>
         <div id="appetite-analysis-box" class="rounded-xl bg-indigo-50/60 border border-indigo-100 p-3 text-xs text-slate-700 leading-relaxed"></div>
+
+        <!-- 위장 부작용 · 컨디션 빠른 체크 & 농도 상한선 상관관계 -->
+        <div class="pt-3.5 border-t border-slate-100 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">🩺 위장 부작용 · 컨디션 빠른 체크</h3>
+              <p class="text-[11px] text-slate-500 mt-0.5">해당 날짜에 겪은 증상을 눌러두면 부작용이 올라오는 체내 농도 상한선을 분석합니다. (중복 선택 가능)</p>
+            </div>
+            <span id="side-effect-count-badge" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700">누적 0일 기록</span>
+          </div>
+          <div id="side-effect-buttons" class="grid grid-cols-3 sm:grid-cols-6 gap-1.5"></div>
+          <div id="side-effect-analysis-box" class="rounded-xl bg-rose-50/60 border border-rose-100 p-3 text-xs text-slate-700 leading-relaxed"></div>
+        </div>
       </div>
 
       <!-- 오늘의 수분 · 단백질 · 공복 타이머 보조 트래커 -->
