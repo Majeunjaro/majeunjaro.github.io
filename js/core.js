@@ -844,4 +844,3 @@ function initApp() {
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initApp);
 else initApp();
 window.onload = function () { initApp(); try { renderCurrentTab(); } catch (_) {} };
-```
