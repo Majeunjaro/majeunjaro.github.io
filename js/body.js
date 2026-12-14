@@ -7,10 +7,15 @@ const AI_OPINION_STORAGE = {
   BODY: 'mj_ai_opinion_body_v1',
   SIM: 'mj_ai_opinion_sim_v1'
 };
-const PREFERRED_GEMINI_MODEL_KEY = 'mj_preferred_gemini_model_v1';
+const CUSTOM_API_MODEL_STORAGE = 'mj_custom_gemini_model_v1';
+const FREE_GEMINI_MODELS = [
+  'gemini-3.5-flash-lite',
+  'gemini-3.6-flash',
+  'gemini-3.8-flash'
+];
 
 // =========================================================================
-// 공용 Gemini API 호출 엔진 (AQ. / AIza 키 헤더 인증 + 3.8-flash 1순위)
+// 공용 Gemini API 호출 엔진 (선택한 무료 모델 우선 + 나머지 2종 폴백)
 // =========================================================================
 function getStoredGeminiApiKey() {
   try {
@@ -20,6 +25,21 @@ function getStoredGeminiApiKey() {
   }
 }
 
+function getStoredGeminiModel() {
+  try {
+    const saved = String(localStorage.getItem(CUSTOM_API_MODEL_STORAGE) || '').trim();
+    return FREE_GEMINI_MODELS.includes(saved) ? saved : FREE_GEMINI_MODELS[0];
+  } catch {
+    return FREE_GEMINI_MODELS[0];
+  }
+}
+
+function saveCustomApiModel(modelName, silent = false) {
+  const valid = FREE_GEMINI_MODELS.includes(modelName) ? modelName : FREE_GEMINI_MODELS[0];
+  try { localStorage.setItem(CUSTOM_API_MODEL_STORAGE, valid); } catch (_) {}
+  if (!silent) showToast(`AI 모델이 ${valid}로 설정되었습니다.`);
+}
+
 function toggleApiKeyBox() {
   const box = document.getElementById('api-key-box');
   if (!box) return;
@@ -27,16 +47,19 @@ function toggleApiKeyBox() {
   if (!box.classList.contains('hidden')) {
     const input = document.getElementById('custom-api-key-input');
     if (input) input.value = getStoredGeminiApiKey();
+    const sel = document.getElementById('custom-api-model-select');
+    if (sel) sel.value = getStoredGeminiModel();
   }
 }
 
 function saveCustomApiKey() {
   const input = document.getElementById('custom-api-key-input');
+  const sel = document.getElementById('custom-api-model-select');
   const val = String(input?.value || '').trim().replace(/^["']|["']$/g, '');
+  if (sel?.value) saveCustomApiModel(sel.value, true);
   if (val) {
     localStorage.setItem(CUSTOM_API_KEY_STORAGE, val);
-    try { sessionStorage.removeItem(PREFERRED_GEMINI_MODEL_KEY); } catch (_) {}
-    showToast('AI API 키가 저장되었습니다.');
+    showToast(`AI API 키 및 모델(${getStoredGeminiModel()})이 저장되었습니다.`);
   } else {
     localStorage.removeItem(CUSTOM_API_KEY_STORAGE);
     showToast('저장된 AI 키를 삭제했습니다.');
@@ -52,19 +75,9 @@ async function callGeminiAPI(payload) {
     throw err;
   }
 
-  const baseModels = [
-    'gemini-3.8-flash',
-    'gemini-3.6-flash',
-    'gemini-3.5-flash-lite',
-    'gemini-2.5-flash-lite',
-    'gemini-2.5-flash'
-  ];
-
-  let savedModel = '';
-  try { savedModel = sessionStorage.getItem(PREFERRED_GEMINI_MODEL_KEY) || ''; } catch (_) {}
-  const models = savedModel && baseModels.includes(savedModel)
-    ? [savedModel, ...baseModels.filter(m => m !== savedModel)]
-    : baseModels;
+  // 사용자가 선택한 무료 모델을 1순위로 두고 나머지 2종을 자동 폴백
+  const selectedModel = getStoredGeminiModel();
+  const models = [selectedModel, ...FREE_GEMINI_MODELS.filter(m => m !== selectedModel)];
 
   let lastErr = null;
   for (const modelName of models) {
@@ -83,7 +96,7 @@ async function callGeminiAPI(payload) {
         );
 
         if (res.status === 503 && attempt === 0) {
-          await new Promise(r => setTimeout(r, 1200));
+          await new Promise(r => setTimeout(r, 800));
           continue;
         }
         if (!res.ok) {
@@ -98,11 +111,10 @@ async function callGeminiAPI(payload) {
         const text = result?.candidates?.[0]?.content?.parts?.[0]?.text || '';
         if (!text) throw new Error('빈 응답');
 
-        try { sessionStorage.setItem(PREFERRED_GEMINI_MODEL_KEY, modelName); } catch (_) {}
         return { text, modelName };
       } catch (err) {
         lastErr = err;
-        if (err.status === 400 || err.status === 401 || err.status === 403 || err.status === 429) {
+        if (err.status === 401 || err.status === 403 || err.status === 429) {
           throw err;
         }
         break;
@@ -1386,149 +1398,6 @@ function parseExcelWorkbook(wb) {
   const headers = (rawRows[0] || []).map((h, idx) => String(h ?? '').trim() || `열 ${idx + 1}`);
   return { sheetName: firstSheet, rawRows, rows: rawRows, isTransposed: false, headerRowIdx: 0, headers, colMap: detectColumnsFromHeader(headers, rawRows.slice(1, 12)), records: [], rawCount: 0, anomalyCount: 0, showMapper: true };
 }
-      const dateStr = `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-      return { dateStr, ts: new Date(y, mo - 1, d, hh, mm, ss).getTime() };
-    }
-  }
-  return null;
-}
-
-function detectColumnsFromHeader(headers) {
-  const raw = headers.map(h => String(h ?? '').trim());
-  const norm = raw.map(h => h.replace(/[\uFEFF\s()\[\]{}\-_]/g, '').toLowerCase());
-  const isSkipGeneral = idx =>
-    /목표|기준|표준|이상|조절|적정|권장|내장|피하|복부|goal|target|ideal|control|visceral|subcutaneous/.test(raw[idx]) ||
-    /목표|기준|표준|이상|조절|적정|권장|내장|피하|복부|goal|target|ideal|control|visceral|subcutaneous/.test(norm[idx]);
-
-  const findIdx = (pats, extraSkipFn = null) =>
-    norm.findIndex((h, idx) => h && !isSkipGeneral(idx) && (!extraSkipFn || !extraSkipFn(raw[idx], h)) && pats.some(p => p.test(h)));
-
-  // 체중 열: 제지방체중/체수분 등 제외하고 정확한 체중/몸무게 우선 매칭
-  const skipWeight = (r, n) => /제지방|수분|근육|지방|fatfree|lean|water/.test(r) || /제지방|수분|근육|지방|fatfree|lean|water/.test(n);
-  let wCol = findIdx([/^(몸무게|체중|weight)(kg)?$/], skipWeight);
-  if (wCol === -1) wCol = findIdx([/몸무게|체중|weight/], skipWeight);
-
-  // 체지방량(kg) 열: %, 률, 율 제외
-  const skipFatMass = (r, n) => /%|률|율|rate|ratio|pbf/.test(r) || /%|률|율|rate|ratio|pbf/.test(n);
-  let fatMassCol = findIdx([/^(체지방량|지방량|bodyfatmass|fatmass)(kg)?$/], skipFatMass);
-  if (fatMassCol === -1) fatMassCol = findIdx([/체지방량|지방량|fatmass/], skipFatMass);
-
-  // 체지방률(%) 열
-  let fatPctCol = findIdx([/체지방률|체지방율|지방률|bodyfatrate|fatrate|fat%|pbf/]);
-  if (fatPctCol === -1 && fatMassCol === -1) fatPctCol = findIdx([/체지방|bodyfat/]);
-
-  // 골격근량(kg) 열: 골격근 우선, 지수(SMI)/%/률 제외
-  const skipMuscle = (r, n) => /%|률|율|지수|smi|rate|ratio/.test(r) || /%|률|율|지수|smi|rate|ratio/.test(n);
-  let muscleCol = findIdx([/골격근량|골격근|skeletalmuscle|smm/], skipMuscle);
-  if (muscleCol === -1) muscleCol = findIdx([/근육량|musclemass/], skipMuscle);
-
-  return {
-    dateCol: norm.findIndex(h => h && [/측정시간|측정일시|측정일|기록일|시간|날짜|일자|date|time/].some(p => p.test(h))),
-    weightCol: wCol,
-    fatMassCol,
-    fatPctCol,
-    muscleCol,
-    bmrCol: findIdx([/기초대사량|기초대사|bmr|basal/])
-  };
-}
-
-function extractRecordsWithMapping(rows, headerRowIdx, colMap) {
-  if (colMap.dateCol === -1 || colMap.weightCol === -1) return { records: [], rawCount: 0, anomalyCount: 0 };
-  const byDate = new Map();
-  let rawCount = 0;
-
-  for (let r = headerRowIdx + 1; r < rows.length; r++) {
-    const row = rows[r];
-    if (!Array.isArray(row)) continue;
-    const dp = parseDateCell(row[colMap.dateCol]);
-    const w = parseNumCell(row[colMap.weightCol]);
-    if (!dp || w === null || w < 20 || w > 300) continue;
-
-    let fat = colMap.fatMassCol !== -1 ? parseNumCell(row[colMap.fatMassCol]) : null;
-    if ((fat === null || fat <= 0) && colMap.fatPctCol !== -1) {
-      const pct = parseNumCell(row[colMap.fatPctCol]);
-      if (pct !== null && pct > 0 && pct < 80) fat = Number(((w * pct) / 100).toFixed(1));
-    }
-    const muscle = colMap.muscleCol !== -1 ? parseNumCell(row[colMap.muscleCol]) : null;
-    const bmr = colMap.bmrCol !== -1 ? parseNumCell(row[colMap.bmrCol]) : null;
-
-    const cleanFat = fat != null && fat > 0 ? Number(fat.toFixed(1)) : null;
-    const cleanMuscle = muscle != null && muscle > 0 ? Number(muscle.toFixed(1)) : null;
-    const cleanBmr = bmr != null && bmr >= 500 ? Math.round(bmr) : null;
-    const hasInbody = cleanFat != null || cleanMuscle != null || cleanBmr != null;
-    const isAnom = hasInbody && isInbodyRowAnomaly(w, cleanFat, cleanMuscle, cleanBmr);
-
-    rawCount++;
-    const candidate = {
-      id: `excel-${dp.dateStr}-${r}`,
-      date: dp.dateStr,
-      ts: dp.ts,
-      weight: Number(w.toFixed(1)),
-      bodyFat: isAnom ? null : cleanFat,
-      muscle: isAnom ? null : cleanMuscle,
-      bmr: isAnom ? null : cleanBmr,
-      hasValidInbody: hasInbody && !isAnom,
-      inbodyFiltered: isAnom,
-      tags: [],
-      memo: isAnom ? '엑셀 등록 (인바디 오류 제외)' : '엑셀 일괄 등록',
-      photo: null
-    };
-
-    const existing = byDate.get(dp.dateStr);
-    if (!existing) {
-      byDate.set(dp.dateStr, candidate);
-    } else {
-      // 같은 날 여러 건이면 정상 인바디가 있는 기록 우선, 동률이면 최신 시각(ts) 우선
-      if (candidate.hasValidInbody && !existing.hasValidInbody) {
-        byDate.set(dp.dateStr, candidate);
-      } else if (candidate.hasValidInbody === existing.hasValidInbody && candidate.ts >= existing.ts) {
-        byDate.set(dp.dateStr, candidate);
-      }
-    }
-  }
-
-  // 전체 기간 체지방량 중앙값 기반 2차 이상치 필터링 (±10kg 이상 급락/급등 차단)
-  const list = Array.from(byDate.values()).sort((a, b) => a.date.localeCompare(b.date));
-  const validFats = list.filter(x => x.bodyFat != null).map(x => x.bodyFat);
-  const medFat = validFats.length >= 3 ? calcMedian(validFats) : null;
-
-  let anomalyCount = 0;
-  const cleaned = list.map(rec => {
-    let filtered = rec.inbodyFiltered;
-    if (!filtered && medFat != null && rec.bodyFat != null && Math.abs(rec.bodyFat - medFat) >= 10) {
-      filtered = true;
-    }
-    if (filtered) anomalyCount++;
-    const { ts, hasValidInbody, ...rest } = rec;
-    return filtered
-      ? { ...rest, bodyFat: null, muscle: null, bmr: null, inbodyFiltered: true, memo: '엑셀 등록 (인바디 오류 제외)' }
-      : { ...rest, inbodyFiltered: false };
-  });
-
-  return { records: cleaned, rawCount, anomalyCount };
-}
-
-function parseExcelWorkbook(wb) {
-  let fallback = null;
-  for (const sheetName of wb.SheetNames) {
-    const rawRows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, raw: true, defval: '' });
-    for (const [rows, isTransposed] of [[rawRows, false], [transposeRows(rawRows), true]]) {
-      for (let i = 0; i < Math.min(rows.length, 30); i++) {
-        const headers = (rows[i] || []).map((h, idx) => String(h ?? '').trim() || `열 ${idx + 1}`);
-        const colMap = detectColumnsFromHeader(headers);
-        if (colMap.dateCol !== -1 && colMap.weightCol !== -1) {
-          const res = extractRecordsWithMapping(rows, i, colMap);
-          if (!fallback) fallback = { sheetName, rawRows, rows, isTransposed, headerRowIdx: i, headers, colMap, ...res, showMapper: res.records.length === 0 };
-          if (res.records.length > 0) return { sheetName, rawRows, rows, isTransposed, headerRowIdx: i, headers, colMap, ...res, showMapper: false };
-        }
-      }
-    }
-  }
-  if (fallback) return fallback;
-  const firstSheet = wb.SheetNames[0], rawRows = XLSX.utils.sheet_to_json(wb.Sheets[firstSheet], { header: 1, raw: true, defval: '' });
-  const headers = (rawRows[0] || []).map((h, idx) => String(h ?? '').trim() || `열 ${idx + 1}`);
-  return { sheetName: firstSheet, rawRows, rows: rawRows, isTransposed: false, headerRowIdx: 0, headers, colMap: detectColumnsFromHeader(headers), records: [], rawCount: 0, anomalyCount: 0, showMapper: true };
-}
 
 async function handleExcelSelect(e) {
   const file = e.target.files?.[0]; if (!file) return;
@@ -1569,9 +1438,12 @@ function toggleExcelMapper() { if (!state.excel) return; state.excel.showMapper 
 
 function changeExcelHeaderRow(rowIdx) {
   if (!state.excel) return;
-  state.excel.headerRowIdx = rowIdx;
-  state.excel.headers = (state.excel.rows[rowIdx] || []).map((h, idx) => String(h ?? '').trim() || `열 ${idx + 1}`);
-  state.excel.colMap = detectColumnsFromHeader(state.excel.headers); recalculateExcelRecords(); renderExcelModal();
+  const ex = state.excel;
+  ex.headerRowIdx = rowIdx;
+  ex.headers = (ex.rows[rowIdx] || []).map((h, idx) => String(h ?? '').trim() || `열 ${idx + 1}`);
+  ex.colMap = detectColumnsFromHeader(ex.headers, ex.rows.slice(rowIdx + 1, rowIdx + 12));
+  recalculateExcelRecords();
+  renderExcelModal();
 }
 
 function changeExcelColMap(field, colIdx) {
