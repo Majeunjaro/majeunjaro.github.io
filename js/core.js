@@ -1,3 +1,4 @@
+```javascript
 // =========================================================================
 // 마즌자로 · 공통 핵심 모듈 (js/core.js)
 // 상수 · 상태 · 저장소 · 테마 · PWA · 모달 · 약동학(PK) · 캘린더(.ics) · 초기화
@@ -785,6 +786,7 @@ function switchTab(tabId) {
     btn.className = `mobile-tab flex flex-col items-center justify-center min-h-[58px] py-2 px-1 gap-1 rounded-2xl text-[11px] font-bold leading-tight transition-all active:scale-95 ${active ? 'text-indigo-600 bg-indigo-50 shadow-xs' : 'text-slate-500 hover:text-slate-700'}`;
   });
   try { window.scrollTo(0, 0); } catch (_) {}
+  if (window.CloudSync?.trackTab) window.CloudSync.trackTab(tabId);
   renderCurrentTab();
 }
 function renderHeader() {
@@ -843,3 +845,4 @@ function initApp() {
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initApp);
 else initApp();
 window.onload = function () { initApp(); try { renderCurrentTab(); } catch (_) {} };
+```
