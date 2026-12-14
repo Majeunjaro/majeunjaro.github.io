@@ -598,6 +598,265 @@ function copyBodyReportText() {
     .then(() => showToast('복사되었습니다!'));
 }
 
+// =========================================================================
+// [4-1] 감량 리포트 인증 카드 PNG 이미지 생성 및 다운로드 (인스타·커뮤니티 공유용)
+// =========================================================================
+function drawCanvasRoundRect(ctx, x, y, w, h, r) {
+  const radius = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.lineTo(x + w - radius, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+  ctx.lineTo(x + w, y + h - radius);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+  ctx.lineTo(x + radius, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+  ctx.lineTo(x, y + radius);
+  ctx.quadraticCurveTo(x, y, x + radius, y);
+  ctx.closePath();
+}
+
+function downloadBodyReportCardPng() {
+  try {
+    const sortedBody = getSortedBodyLogs();
+    if (sortedBody.length < 2) {
+      showToast('인증 카드를 만들려면 체중 기록이 최소 2건 이상 필요합니다.', 'error');
+      return;
+    }
+
+    const analyzed = analyzeBodyLogsWithAnomalyFilter(sortedBody);
+    const sortedInj = getSortedInjections();
+    const first = sortedBody[0];
+    const latest = sortedBody[sortedBody.length - 1];
+    const daysElapsed = Math.max(1, Math.round(diffDays(latest.date, first.date)) + 1);
+    const weeksElapsed = Math.max(1, Math.ceil(daysElapsed / 7));
+
+    const wDelta = Number((latest.weight - first.weight).toFixed(1));
+    const validFat = analyzed.filter(b => b.effBodyFat != null);
+    const fDelta = validFat.length >= 2
+      ? Number((validFat[validFat.length - 1].effBodyFat - validFat[0].effBodyFat).toFixed(1))
+      : null;
+    const validMuscle = analyzed.filter(b => b.effMuscle != null);
+    const mDelta = validMuscle.length >= 2
+      ? Number((validMuscle[validMuscle.length - 1].effMuscle - validMuscle[0].effMuscle).toFixed(1))
+      : null;
+
+    const W = 1080, H = 1350;
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    const fontBase = '-apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+
+    // 1. 배경 그라데이션 (세련된 다크 인디고 카드)
+    const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+    bgGrad.addColorStop(0, '#0f172a');
+    bgGrad.addColorStop(0.52, '#1e1b4b');
+    bgGrad.addColorStop(1, '#312e81');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    // 배경 장식 원형 글로우
+    ctx.save();
+    ctx.globalAlpha = 0.16;
+    ctx.fillStyle = '#6366f1';
+    ctx.beginPath(); ctx.arc(920, 180, 290, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#10b981';
+    ctx.beginPath(); ctx.arc(140, 1180, 260, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+
+    // 2. 상단 브랜드 배지 & 기간 표시
+    drawCanvasRoundRect(ctx, 72, 72, 230, 56, 28);
+    ctx.fillStyle = 'rgba(255,255,255,0.14)';
+    ctx.fill();
+    ctx.fillStyle = '#e0e7ff';
+    ctx.font = `800 26px ${fontBase}`;
+    ctx.textAlign = 'left';
+    ctx.fillText('💉 마즌자로 리포트', 98, 110);
+
+    ctx.fillStyle = '#a5b4fc';
+    ctx.font = `700 24px ${fontBase}`;
+    ctx.textAlign = 'right';
+    ctx.fillText(`${first.date} ~ ${latest.date}`, W - 72, 108);
+
+    // 3. 메인 타이틀
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `900 54px ${fontBase}`;
+    ctx.fillText(`${daysElapsed}일간의 변화 기록`, 72, 215);
+
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = `600 26px ${fontBase}`;
+    const subInfo = sortedInj.length > 0
+      ? `누적 ${weeksElapsed}주차 · 총 ${sortedInj.length}회 투약 기록 · 기본 ${state.regimen.dose}mg / ${state.regimen.interval}일 주기`
+      : `누적 ${weeksElapsed}주차 · 총 ${sortedBody.length}일 체성분 기록`;
+    ctx.fillText(subInfo, 72, 262);
+
+    // 4. 핵심 체중 변화 대형 히어로 카드
+    drawCanvasRoundRect(ctx, 72, 310, W - 144, 270, 32);
+    ctx.fillStyle = 'rgba(255,255,255,0.09)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = '#c7d2fe';
+    ctx.font = `700 26px ${fontBase}`;
+    ctx.fillText('누적 체중 변화', 112, 368);
+
+    const wSign = wDelta > 0 ? '+' : '';
+    ctx.fillStyle = wDelta <= 0 ? '#34d399' : '#fb7185';
+    ctx.font = `900 96px ${fontBase}`;
+    ctx.fillText(`${wSign}${wDelta} kg`, 110, 480);
+
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = `700 32px ${fontBase}`;
+    ctx.fillText(`시작 ${first.weight.toFixed(1)}kg  →  현재 ${latest.weight.toFixed(1)}kg`, 112, 542);
+
+    // 목표 체중 진행률 배지 (설정된 경우)
+    if (state.goalWeight != null && first.weight > state.goalWeight) {
+      const pct = Math.max(0, Math.min(100, Math.round(((first.weight - latest.weight) / (first.weight - state.goalWeight)) * 100)));
+      drawCanvasRoundRect(ctx, W - 310, 355, 200, 62, 18);
+      ctx.fillStyle = 'rgba(52, 211, 153, 0.2)';
+      ctx.fill();
+      ctx.fillStyle = '#6ee7b7';
+      ctx.font = `800 26px ${fontBase}`;
+      ctx.textAlign = 'center';
+      ctx.fillText(`목표 ${pct}% 달성`, W - 210, 396);
+      ctx.textAlign = 'left';
+    }
+
+    // 5. 체성분 3대 지표 미니 카드 (체지방 / 골격근 / 투약 횟수)
+    const cards = [
+      {
+        label: '순수 체지방 변화',
+        val: fDelta != null ? `${fDelta > 0 ? '+' : ''}${fDelta} kg` : '기록 대기',
+        color: fDelta != null && fDelta <= 0 ? '#fb7185' : '#f8fafc'
+      },
+      {
+        label: '골격근량 변화',
+        val: mDelta != null ? `${mDelta > 0 ? '+' : ''}${mDelta} kg` : '기록 대기',
+        color: mDelta != null && mDelta >= 0 ? '#34d399' : '#fcd34d'
+      },
+      {
+        label: '누적 투약 / 경과',
+        val: sortedInj.length > 0 ? `${sortedInj.length}회 · ${daysElapsed}일` : `${daysElapsed}일차`,
+        color: '#a5b4fc'
+      }
+    ];
+
+    const cardW = (W - 144 - 36) / 3;
+    cards.forEach((c, idx) => {
+      const cx = 72 + idx * (cardW + 18);
+      drawCanvasRoundRect(ctx, cx, 610, cardW, 165, 24);
+      ctx.fillStyle = 'rgba(255,255,255,0.08)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = `700 22px ${fontBase}`;
+      ctx.fillText(c.label, cx + 26, 662);
+
+      ctx.fillStyle = c.color;
+      ctx.font = `900 38px ${fontBase}`;
+      ctx.fillText(c.val, cx + 26, 728);
+    });
+
+    // 6. 체중 추세 미니 스파크라인 그래프 카드
+    const chartX = 72, chartY = 810, chartW = W - 144, chartH = 350;
+    drawCanvasRoundRect(ctx, chartX, chartY, chartW, chartH, 28);
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = `700 24px ${fontBase}`;
+    ctx.fillText('📉 체중 감량 흐름 그래프', chartX + 34, chartY + 50);
+
+    const pts = sortedBody.slice(-40);
+    const weights = pts.map(p => p.weight);
+    const minW = Math.min(...weights);
+    const maxW = Math.max(...weights);
+    const rangeW = Math.max(0.5, maxW - minW);
+
+    const padL = 44, padR = 44, padT = 84, padB = 56;
+    const plotW = chartW - padL - padR;
+    const plotH = chartH - padT - padB;
+
+    const coords = pts.map((p, i) => ({
+      x: chartX + padL + (pts.length === 1 ? plotW / 2 : (i / (pts.length - 1)) * plotW),
+      y: chartY + padT + ((maxW - p.weight) / rangeW) * plotH,
+      weight: p.weight,
+      date: p.date
+    }));
+
+    // 영역 채우기
+    const areaGrad = ctx.createLinearGradient(0, chartY + padT, 0, chartY + padT + plotH);
+    areaGrad.addColorStop(0, 'rgba(52, 211, 153, 0.38)');
+    areaGrad.addColorStop(1, 'rgba(52, 211, 153, 0.0)');
+    ctx.beginPath();
+    coords.forEach((pt, i) => (i === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y)));
+    ctx.lineTo(coords[coords.length - 1].x, chartY + padT + plotH);
+    ctx.lineTo(coords[0].x, chartY + padT + plotH);
+    ctx.closePath();
+    ctx.fillStyle = areaGrad;
+    ctx.fill();
+
+    // 추세선
+    ctx.beginPath();
+    coords.forEach((pt, i) => (i === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y)));
+    ctx.strokeStyle = '#34d399';
+    ctx.lineWidth = 6;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.stroke();
+
+    // 시작/끝 포인트 강조
+    [coords[0], coords[coords.length - 1]].forEach(pt => {
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, 9, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.strokeStyle = '#10b981';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+    });
+
+    // 시작/끝 날짜 라벨
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = `600 20px ${fontBase}`;
+    ctx.textAlign = 'left';
+    ctx.fillText(`${formatShortDate(pts[0].date)} (${pts[0].weight}kg)`, chartX + padL, chartY + chartH - 20);
+    ctx.textAlign = 'right';
+    ctx.fillText(`${formatShortDate(pts[pts.length - 1].date)} (${pts[pts.length - 1].weight}kg)`, chartX + chartW - padR, chartY + chartH - 20);
+
+    // 7. 하단 워터마크 푸터
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#e0e7ff';
+    ctx.font = `800 28px ${fontBase}`;
+    ctx.fillText('마즌자로 · 마운자로 체내농도 & 체성분 트래커', W / 2, 1245);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = `600 22px ${fontBase}`;
+    ctx.fillText('https://majeunjaro.github.io', W / 2, 1286);
+
+    // PNG 다운로드
+    const a = document.createElement('a');
+    a.href = canvas.toDataURL('image/png');
+    a.download = `마즌자로_감량인증_${latest.date}.png`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    showToast('📸 감량 인증 카드 이미지(.png)가 저장되었습니다!');
+  } catch (err) {
+    console.error('Report card PNG error:', err);
+    showToast('인증 카드 생성 중 오류가 발생했습니다.', 'error');
+  }
+}
+
 function setGoalWeight(v) { const n = parseFloat(v); state.goalWeight = (!isNaN(n) && n > 20 && n < 250) ? Number(n.toFixed(1)) : null; saveAll(); renderBody(); }
 function setBodyGroup(g) { state.bodyGroup = g; state.zoomLevel = 1; state.zoomPan = 1; renderBody(); }
 function setBodyAgg(a) { state.bodyAgg = a; renderBody(); }
