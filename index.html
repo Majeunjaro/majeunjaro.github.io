@@ -17,8 +17,8 @@
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="./icon-192.png" />
   <link id="pwa-manifest-link" rel="manifest" href="./manifest.json" />
   <title>마즌자로 · 마운자로 체내 농도 & 체성분 트래커</title>
-  <meta name="description" content="마운자로(터제파타이드) 반감기 5일 기반 체내 농도 계산기, 투약 주기 시뮬레이터, 보유 펜 재고·퀵펜 클릭 계산, 체중·체성분 변화 그래프를 무료로 기록하고 관리하세요." />
-  <meta name="keywords" content="마운자로, 터제파타이드, 마운자로 반감기, 체내 농도 계산기, 마운자로 5일 주기, 마운자로 퀵펜 클릭, 체성분 트래커, 마즌자로" />
+  <meta name="description" content="마운자로(터제파타이드) 반감기 5일 기반 체내 농도 계산기, 투약 주기 시뮬레이터, 보유 펜 재고·퀵펜 클릭 계산, 마운자로 vs 위고비 비교, 체중·체성분 변화 그래프를 무료로 기록하고 관리하세요." />
+  <meta name="keywords" content="마운자로, 터제파타이드, 마운자로 반감기, 체내 농도 계산기, 마운자로 5일 주기, 마운자로 퀵펜 클릭, 마운자로 위고비 비교, 체성분 트래커, 마즌자로" />
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://majeunjaro.github.io/" />
   <meta property="og:type" content="website" />
@@ -399,6 +399,73 @@
           </div>
         </div>
       </div>
+
+      <!-- [4-4] 터제파타이드(마운자로) vs 세마글루티드(위고비) 반감기·용량 참고 비교표 -->
+      <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-violet-50 text-violet-700">약동학 참고 비교</span>
+            <h2 class="text-base font-bold text-slate-900 mt-1">⚖️ 마운자로(터제파타이드) vs 위고비(세마글루티드) 핵심 비교표</h2>
+            <p class="text-xs text-slate-500 mt-0.5">위고비에서 마운자로로 전환하거나 두 약물의 반감기·Tmax·용량 체계 차이를 참고할 때 한눈에 비교해 보세요.</p>
+          </div>
+          <a href="./guide.html#compare-wegovy" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors">
+            자세히 보기 →
+          </a>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
+              <tr>
+                <th class="px-3.5 py-2.5 whitespace-nowrap">구분</th>
+                <th class="px-3.5 py-2.5 text-indigo-700 whitespace-nowrap">💉 마운자로 (터제파타이드)</th>
+                <th class="px-3.5 py-2.5 text-emerald-700 whitespace-nowrap">💉 위고비 (세마글루티드)</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 text-slate-700">
+              <tr>
+                <td class="px-3.5 py-2 font-bold text-slate-800 whitespace-nowrap">작용 기전</td>
+                <td class="px-3.5 py-2 font-semibold text-indigo-700">GIP / GLP-1 이중 수용체 작용제</td>
+                <td class="px-3.5 py-2">GLP-1 단일 수용체 작용제</td>
+              </tr>
+              <tr>
+                <td class="px-3.5 py-2 font-bold text-slate-800 whitespace-nowrap">평균 반감기 (t½)</td>
+                <td class="px-3.5 py-2 font-extrabold text-indigo-700">약 5일 (약 120시간)</td>
+                <td class="px-3.5 py-2 font-extrabold text-emerald-700">약 7일 (약 168시간)</td>
+              </tr>
+              <tr>
+                <td class="px-3.5 py-2 font-bold text-slate-800 whitespace-nowrap">최고농도 도달 (Tmax)</td>
+                <td class="px-3.5 py-2">8 ~ 72시간 (중앙값 약 24시간)</td>
+                <td class="px-3.5 py-2">1 ~ 3일 (약 24 ~ 72시간)</td>
+              </tr>
+              <tr>
+                <td class="px-3.5 py-2 font-bold text-slate-800 whitespace-nowrap">정상상태 도달</td>
+                <td class="px-3.5 py-2">주 1회 투여 시 약 4주 전후</td>
+                <td class="px-3.5 py-2">주 1회 투여 시 약 4 ~ 5주 전후</td>
+              </tr>
+              <tr>
+                <td class="px-3.5 py-2 font-bold text-slate-800 whitespace-nowrap">7일 차 직전 잔류율</td>
+                <td class="px-3.5 py-2">직전 투여량의 약 37.9%</td>
+                <td class="px-3.5 py-2">직전 투여량의 약 50.0%</td>
+              </tr>
+              <tr>
+                <td class="px-3.5 py-2 font-bold text-slate-800 whitespace-nowrap">허가 용량 (주 1회)</td>
+                <td class="px-3.5 py-2 font-semibold">2.5 → 5 → 7.5 → 10 → 12.5 → 15 mg (6단계)</td>
+                <td class="px-3.5 py-2">0.25 → 0.5 → 1.0 → 1.7 → 2.4 mg (5단계)</td>
+              </tr>
+              <tr>
+                <td class="px-3.5 py-2 font-bold text-slate-800 whitespace-nowrap">주요 펜 형태</td>
+                <td class="px-3.5 py-2">프리필드(1회용) / 퀵펜(4회분·60클릭)</td>
+                <td class="px-3.5 py-2">플렉스터치 펜 (다회용)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="rounded-xl bg-amber-50/80 border border-amber-200/80 px-3.5 py-2.5 text-[11px] text-amber-900 leading-relaxed">
+          ⚠️ <strong>전환 시 주의:</strong> 터제파타이드와 세마글루티드는 성분·작용 기전·mg 단위가 다르므로 <strong>1:1 단순 용량 환산이 불가능</strong>합니다. 위고비에서 마운자로로 교체할 때의 시작 용량과 전환 시점은 반드시 처방 의료진과 상의하세요. (본 계산기는 반감기 5일 마운자로 전용입니다.)
+        </div>
+      </section>
 
       <!-- 체내 농도 계산 원리 & 의학적 안내 & FAQ (풀버전) -->
       <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
