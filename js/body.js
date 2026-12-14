@@ -52,7 +52,6 @@ async function callGeminiAPI(payload) {
     throw err;
   }
 
-  // 실제 정상 응답이 확인된 3.8-flash를 1순위로 배치 (앞순위 실패 대기 제거)
   const baseModels = [
     'gemini-3.8-flash',
     'gemini-3.6-flash',
@@ -61,7 +60,6 @@ async function callGeminiAPI(payload) {
     'gemini-2.5-flash'
   ];
 
-  // 직전에 성공한 모델이 있으면 맨 앞으로 올려 재시도 대기 시간 최소화
   let savedModel = '';
   try { savedModel = sessionStorage.getItem(PREFERRED_GEMINI_MODEL_KEY) || ''; } catch (_) {}
   const models = savedModel && baseModels.includes(savedModel)
@@ -299,7 +297,6 @@ function compressImage(file) {
     reader.onload = ev => {
       const img = new Image();
       img.onload = () => {
-        // 전송 용량을 줄여 AI 사진 인식 속도를 높이기 위해 1024px 기준으로 경량 압축
         const scale = Math.min(1, 1024 / img.width);
         const canvas = document.createElement('canvas');
         canvas.width = Math.round(img.width * scale);
@@ -624,18 +621,55 @@ function getWeekStartKey(d) { const dt = parseDateStr(d), day = dt.getDay(); dt.
 function calcStat(arr, mode, isInt = false) { const v = arr.filter(x => x != null && !isNaN(x)); if (!v.length) return null; const r = mode === 'min' ? Math.min(...v) : v.reduce((a, b) => a + b, 0) / v.length; return isInt ? Math.round(r) : Number(r.toFixed(1)); }
 function calcMedian(nums) { if (!nums?.length) return null; const a = [...nums].sort((x, y) => x - y), m = Math.floor(a.length / 2); return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; }
 
+// =========================================================================
+// 인바디 측정 오류 판별 (단건 물리적 오류 + 체지방 비정상 저하/급등 + 주변 중앙값 이탈)
+// =========================================================================
+function isInbodyRowAnomaly(weight, fat, muscle, bmr) {
+  if (fat == null && muscle == null && bmr == null) return false;
+  if (!weight || weight <= 0) return false;
+  // 1) 지방량 10kg 미만 비정상 저하 (예: 체중 96kg에 지방 8.8~9.2kg)
+  if (fat != null && fat < 10) return true;
+  // 2) 체중 대비 체지방률 12% 미만 또는 65% 초과 (예: 96kg에 10.4kg=10.8% / 59kg에 47.7kg=80%)
+  if (fat != null && ((fat / weight) < 0.12 || (fat / weight) > 0.65)) return true;
+  // 3) 골격근량이 체중의 55% 초과 (예: 96kg에 근육 53.7kg=56%)
+  if (muscle != null && (muscle / weight) > 0.55) return true;
+  // 4) 지방 + 골격근 합이 체중의 98% 이상 (물리적으로 불가능한 측정 오류)
+  if (fat != null && muscle != null && (fat + muscle) >= weight * 0.98) return true;
+  // 5) 기초대사량 비정상 범위
+  if (bmr != null && (bmr < 800 || bmr > 3500)) return true;
+  return false;
+}
+
 function analyzeBodyLogsWithAnomalyFilter(sortedLogs) {
   const normalIdx = [];
-  sortedLogs.forEach((b, i) => { if (b.bodyFat >= 10) normalIdx.push(i); });
+  sortedLogs.forEach((b, i) => {
+    if (b.bodyFat != null && !isInbodyRowAnomaly(b.weight, b.bodyFat, b.muscle, b.bmr)) {
+      normalIdx.push(i);
+    }
+  });
   return sortedLogs.map((b, i) => {
-    if (b.bodyFat == null && b.muscle == null && b.bmr == null) return { ...b, effBodyFat: null, effMuscle: null, effBmr: null, weightOnly: true, inbodyAnomaly: false };
-    let anom = false;
-    if (b.bodyFat != null && b.bodyFat < 10) anom = true;
-    else if (b.bodyFat != null && normalIdx.length >= 3) {
-      const med = calcMedian(normalIdx.filter(n => n !== i).sort((a, c) => Math.abs(a - i) - Math.abs(c - i)).slice(0, 6).map(n => sortedLogs[n].bodyFat));
+    if (b.bodyFat == null && b.muscle == null && b.bmr == null) {
+      return { ...b, effBodyFat: null, effMuscle: null, effBmr: null, weightOnly: true, inbodyAnomaly: Boolean(b.inbodyFiltered) };
+    }
+    let anom = isInbodyRowAnomaly(b.weight, b.bodyFat, b.muscle, b.bmr);
+    if (!anom && b.bodyFat != null && normalIdx.length >= 3) {
+      const med = calcMedian(
+        normalIdx
+          .filter(n => n !== i)
+          .sort((a, c) => Math.abs(a - i) - Math.abs(c - i))
+          .slice(0, 6)
+          .map(n => sortedLogs[n].bodyFat)
+      );
       if (med != null && Math.abs(b.bodyFat - med) >= 10) anom = true;
     }
-    return { ...b, effBodyFat: anom ? null : b.bodyFat, effMuscle: anom ? null : b.muscle, effBmr: anom ? null : b.bmr, weightOnly: false, inbodyAnomaly: anom };
+    return {
+      ...b,
+      effBodyFat: anom ? null : b.bodyFat,
+      effMuscle: anom ? null : b.muscle,
+      effBmr: anom ? null : b.bmr,
+      weightOnly: false,
+      inbodyAnomaly: anom
+    };
   });
 }
 
@@ -808,13 +842,25 @@ function renderBody(disableAnim = false) {
           <button onclick="deleteHabitLog('${log.date}')" class="px-2 py-1 text-xs font-bold text-slate-400 hover:text-rose-600 self-end sm:self-center">삭제</button>
         </div>`;
     }
+    const showFat = log.effBodyFat != null;
+    const showMuscle = log.effMuscle != null;
+    const showBmr = log.effBmr != null;
     return `
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3.5 rounded-xl border border-slate-100 bg-slate-50/70">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3.5 rounded-xl border ${log.inbodyAnomaly ? 'border-amber-200/80 bg-amber-50/30' : 'border-slate-100 bg-slate-50/70'}">
         <div class="flex items-center gap-3">
           ${log.photo ? `<button onclick="openLightbox('${log.id}')" class="w-12 h-12 rounded-xl overflow-hidden border shrink-0"><img src="${log.photo}" class="w-full h-full object-cover" /></button>` : `<div class="w-12 h-12 rounded-xl bg-slate-200/70 text-slate-400 flex items-center justify-center shrink-0 text-[10px] font-bold">사진없음</div>`}
           <div>
-            <div class="flex items-center gap-1.5 flex-wrap"><span class="font-bold text-sm">${log.date} (${getDayKor(log.date)})</span><span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[11px] font-bold">농도 ${conc.toFixed(1)}mg</span></div>
-            <div class="flex flex-wrap gap-x-2.5 mt-1 text-xs"><span class="font-extrabold">체중 ${log.weight}kg</span>${log.bodyFat != null ? `<span class="text-rose-600 font-semibold">지방 ${log.bodyFat}kg</span>` : ''}${log.muscle != null ? `<span class="text-emerald-600 font-semibold">근육 ${log.muscle}kg</span>` : ''}${log.bmr != null ? `<span class="text-amber-600 font-semibold">BMR ${log.bmr}</span>` : ''}</div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="font-bold text-sm">${log.date} (${getDayKor(log.date)})</span>
+              <span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[11px] font-bold">농도 ${conc.toFixed(1)}mg</span>
+              ${log.inbodyAnomaly ? `<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-extrabold">⚠️ 인바디 오류 제외 (체중만 반영)</span>` : ''}
+            </div>
+            <div class="flex flex-wrap gap-x-2.5 mt-1 text-xs">
+              <span class="font-extrabold">체중 ${log.weight}kg</span>
+              ${showFat ? `<span class="text-rose-600 font-semibold">지방 ${log.effBodyFat}kg</span>` : ''}
+              ${showMuscle ? `<span class="text-emerald-600 font-semibold">근육 ${log.effMuscle}kg</span>` : ''}
+              ${showBmr ? `<span class="text-amber-600 font-semibold">BMR ${log.effBmr}</span>` : ''}
+            </div>
             ${hBadges ? `<div class="flex flex-wrap gap-1.5 mt-1.5">${hBadges}</div>` : ''}
           </div>
         </div>
@@ -825,7 +871,7 @@ function renderBody(disableAnim = false) {
 }
 
 // =========================================================================
-// 엑셀(.xlsx / .xls / .csv) 파서 + 시리얼 날짜 + 수동 열 매핑 + 내보내기
+// 엑셀(.xlsx / .xls / .csv) 파서 (Fitdays/인바디 최적화 + 측정 오류 자동 제한)
 // =========================================================================
 function transposeRows(rows) {
   if (!Array.isArray(rows) || !rows.length) return [];
@@ -837,55 +883,103 @@ function transposeRows(rows) {
   }
   return out;
 }
+
 function parseNumCell(val) {
   if (val === null || val === undefined || val === '') return null;
   if (typeof val === 'number') return isNaN(val) ? null : val;
   const m = String(val).replace(/,/g, '').match(/-?\d+(\.\d+)?/);
   return m ? parseFloat(m[0]) : null;
 }
+
 function parseDateCell(val) {
   if (val === null || val === undefined || val === '') return null;
-  if (val instanceof Date && !isNaN(val.getTime())) return { dateStr: formatDateStr(val), ts: val.getTime() };
+  if (val instanceof Date && !isNaN(val.getTime())) {
+    return { dateStr: formatDateStr(val), ts: val.getTime() };
+  }
   if (typeof val === 'number' && val > 20000 && val < 80000) {
-    const dt = new Date(Math.floor(val - 25569) * 86400000);
+    const wholeDays = Math.floor(val);
+    const fracDay = val - wholeDays;
+    const dt = new Date((wholeDays - 25569) * 86400000);
     if (!isNaN(dt.getTime())) {
-      const localDt = new Date(dt.getUTCFullYear(), dt.getUTCMonth(), dt.getUTCDate(), 12, 0, 0);
+      const totalSec = Math.round(fracDay * 86400);
+      const hh = Math.floor(totalSec / 3600);
+      const mm = Math.floor((totalSec % 3600) / 60);
+      const ss = totalSec % 60;
+      const localDt = new Date(dt.getUTCFullYear(), dt.getUTCMonth(), dt.getUTCDate(), hh || 12, mm, ss);
       return { dateStr: formatDateStr(localDt), ts: localDt.getTime() };
     }
   }
-  const m = String(val).trim().match(/(\d{2,4})[-./년\s]+(\d{1,2})[-./월\s]+(\d{1,2})/);
+  const str = String(val).trim();
+  const m = str.match(/(\d{2,4})[-./년\s]+(\d{1,2})[-./월\s]+(\d{1,2})/);
   if (m) {
     let y = Number(m[1]); if (y < 100) y += 2000;
     const mo = Number(m[2]), d = Number(m[3]);
     if (y >= 2000 && y <= 2100 && mo >= 1 && mo <= 12 && d >= 1 && d <= 31) {
-      return { dateStr: `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`, ts: new Date(y, mo - 1, d, 12, 0, 0).getTime() };
+      let hh = 12, mm = 0, ss = 0;
+      const tm = str.match(/(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+      if (tm) {
+        hh = Number(tm[1]); mm = Number(tm[2]); ss = Number(tm[3] || 0);
+        if (/오후|pm/i.test(str) && hh < 12) hh += 12;
+        if (/오전|am/i.test(str) && hh === 12) hh = 0;
+      }
+      const dateStr = `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      return { dateStr, ts: new Date(y, mo - 1, d, hh, mm, ss).getTime() };
     }
   }
   return null;
 }
+
 function detectColumnsFromHeader(headers) {
   const raw = headers.map(h => String(h ?? '').trim());
   const norm = raw.map(h => h.replace(/[\uFEFF\s()\[\]{}\-_]/g, '').toLowerCase());
-  const isSkip = idx => /목표|기준|표준|이상|goal|target|ideal/.test(raw[idx]) || /목표|기준|표준|이상|goal|target|ideal/.test(norm[idx]);
-  const findIdx = (pats, skipTarget = false) => norm.findIndex((h, idx) => h && (!skipTarget || !isSkip(idx)) && pats.some(p => p.test(h)));
-  let wCol = findIdx([/^(몸무게|체중|weight)(kg)?$/], true);
-  if (wCol === -1) wCol = findIdx([/몸무게|체중|weight/], true);
+  const isSkipGeneral = idx =>
+    /목표|기준|표준|이상|조절|적정|권장|내장|피하|복부|goal|target|ideal|control|visceral|subcutaneous/.test(raw[idx]) ||
+    /목표|기준|표준|이상|조절|적정|권장|내장|피하|복부|goal|target|ideal|control|visceral|subcutaneous/.test(norm[idx]);
+
+  const findIdx = (pats, extraSkipFn = null) =>
+    norm.findIndex((h, idx) => h && !isSkipGeneral(idx) && (!extraSkipFn || !extraSkipFn(raw[idx], h)) && pats.some(p => p.test(h)));
+
+  // 체중 열: 제지방체중/체수분 등 제외하고 정확한 체중/몸무게 우선 매칭
+  const skipWeight = (r, n) => /제지방|수분|근육|지방|fatfree|lean|water/.test(r) || /제지방|수분|근육|지방|fatfree|lean|water/.test(n);
+  let wCol = findIdx([/^(몸무게|체중|weight)(kg)?$/], skipWeight);
+  if (wCol === -1) wCol = findIdx([/몸무게|체중|weight/], skipWeight);
+
+  // 체지방량(kg) 열: %, 률, 율 제외
+  const skipFatMass = (r, n) => /%|률|율|rate|ratio|pbf/.test(r) || /%|률|율|rate|ratio|pbf/.test(n);
+  let fatMassCol = findIdx([/^(체지방량|지방량|bodyfatmass|fatmass)(kg)?$/], skipFatMass);
+  if (fatMassCol === -1) fatMassCol = findIdx([/체지방량|지방량|fatmass/], skipFatMass);
+
+  // 체지방률(%) 열
+  let fatPctCol = findIdx([/체지방률|체지방율|지방률|bodyfatrate|fatrate|fat%|pbf/]);
+  if (fatPctCol === -1 && fatMassCol === -1) fatPctCol = findIdx([/체지방|bodyfat/]);
+
+  // 골격근량(kg) 열: 골격근 우선, 지수(SMI)/%/률 제외
+  const skipMuscle = (r, n) => /%|률|율|지수|smi|rate|ratio/.test(r) || /%|률|율|지수|smi|rate|ratio/.test(n);
+  let muscleCol = findIdx([/골격근량|골격근|skeletalmuscle|smm/], skipMuscle);
+  if (muscleCol === -1) muscleCol = findIdx([/근육량|musclemass/], skipMuscle);
+
   return {
-    dateCol: findIdx([/측정시간|측정일|시간|날짜|일자|date/]),
+    dateCol: norm.findIndex(h => h && [/측정시간|측정일시|측정일|기록일|시간|날짜|일자|date|time/].some(p => p.test(h))),
     weightCol: wCol,
-    fatMassCol: findIdx([/체지방량|지방량|fatmass/], true),
-    fatPctCol: findIdx([/체지방률|체지방율|체지방|fatrate/], true),
-    muscleCol: findIdx([/골격근량|골격근|muscle/], true),
-    bmrCol: findIdx([/기초대사량|기초대사|bmr/], true)
+    fatMassCol,
+    fatPctCol,
+    muscleCol,
+    bmrCol: findIdx([/기초대사량|기초대사|bmr|basal/])
   };
 }
+
 function extractRecordsWithMapping(rows, headerRowIdx, colMap) {
-  if (colMap.dateCol === -1 || colMap.weightCol === -1) return { records: [], rawCount: 0 };
-  const byDate = new Map(); let rawCount = 0;
+  if (colMap.dateCol === -1 || colMap.weightCol === -1) return { records: [], rawCount: 0, anomalyCount: 0 };
+  const byDate = new Map();
+  let rawCount = 0;
+
   for (let r = headerRowIdx + 1; r < rows.length; r++) {
-    const row = rows[r]; if (!Array.isArray(row)) continue;
-    const dp = parseDateCell(row[colMap.dateCol]), w = parseNumCell(row[colMap.weightCol]);
+    const row = rows[r];
+    if (!Array.isArray(row)) continue;
+    const dp = parseDateCell(row[colMap.dateCol]);
+    const w = parseNumCell(row[colMap.weightCol]);
     if (!dp || w === null || w < 20 || w > 300) continue;
+
     let fat = colMap.fatMassCol !== -1 ? parseNumCell(row[colMap.fatMassCol]) : null;
     if ((fat === null || fat <= 0) && colMap.fatPctCol !== -1) {
       const pct = parseNumCell(row[colMap.fatPctCol]);
@@ -893,17 +987,63 @@ function extractRecordsWithMapping(rows, headerRowIdx, colMap) {
     }
     const muscle = colMap.muscleCol !== -1 ? parseNumCell(row[colMap.muscleCol]) : null;
     const bmr = colMap.bmrCol !== -1 ? parseNumCell(row[colMap.bmrCol]) : null;
+
+    const cleanFat = fat != null && fat > 0 ? Number(fat.toFixed(1)) : null;
+    const cleanMuscle = muscle != null && muscle > 0 ? Number(muscle.toFixed(1)) : null;
+    const cleanBmr = bmr != null && bmr >= 500 ? Math.round(bmr) : null;
+    const hasInbody = cleanFat != null || cleanMuscle != null || cleanBmr != null;
+    const isAnom = hasInbody && isInbodyRowAnomaly(w, cleanFat, cleanMuscle, cleanBmr);
+
     rawCount++;
-    byDate.set(dp.dateStr, {
-      id: `excel-${dp.dateStr}-${r}`, date: dp.dateStr, weight: Number(w.toFixed(1)),
-      bodyFat: fat > 0 ? Number(fat.toFixed(1)) : null,
-      muscle: muscle > 0 ? Number(muscle.toFixed(1)) : null,
-      bmr: bmr >= 500 ? Math.round(bmr) : null,
-      tags: [], memo: '엑셀 일괄 등록', photo: null
-    });
+    const candidate = {
+      id: `excel-${dp.dateStr}-${r}`,
+      date: dp.dateStr,
+      ts: dp.ts,
+      weight: Number(w.toFixed(1)),
+      bodyFat: isAnom ? null : cleanFat,
+      muscle: isAnom ? null : cleanMuscle,
+      bmr: isAnom ? null : cleanBmr,
+      hasValidInbody: hasInbody && !isAnom,
+      inbodyFiltered: isAnom,
+      tags: [],
+      memo: isAnom ? '엑셀 등록 (인바디 오류 제외)' : '엑셀 일괄 등록',
+      photo: null
+    };
+
+    const existing = byDate.get(dp.dateStr);
+    if (!existing) {
+      byDate.set(dp.dateStr, candidate);
+    } else {
+      // 같은 날 여러 건이면 정상 인바디가 있는 기록 우선, 동률이면 최신 시각(ts) 우선
+      if (candidate.hasValidInbody && !existing.hasValidInbody) {
+        byDate.set(dp.dateStr, candidate);
+      } else if (candidate.hasValidInbody === existing.hasValidInbody && candidate.ts >= existing.ts) {
+        byDate.set(dp.dateStr, candidate);
+      }
+    }
   }
-  return { records: Array.from(byDate.values()).sort((a, b) => a.date.localeCompare(b.date)), rawCount };
+
+  // 전체 기간 체지방량 중앙값 기반 2차 이상치 필터링 (±10kg 이상 급락/급등 차단)
+  const list = Array.from(byDate.values()).sort((a, b) => a.date.localeCompare(b.date));
+  const validFats = list.filter(x => x.bodyFat != null).map(x => x.bodyFat);
+  const medFat = validFats.length >= 3 ? calcMedian(validFats) : null;
+
+  let anomalyCount = 0;
+  const cleaned = list.map(rec => {
+    let filtered = rec.inbodyFiltered;
+    if (!filtered && medFat != null && rec.bodyFat != null && Math.abs(rec.bodyFat - medFat) >= 10) {
+      filtered = true;
+    }
+    if (filtered) anomalyCount++;
+    const { ts, hasValidInbody, ...rest } = rec;
+    return filtered
+      ? { ...rest, bodyFat: null, muscle: null, bmr: null, inbodyFiltered: true, memo: '엑셀 등록 (인바디 오류 제외)' }
+      : { ...rest, inbodyFiltered: false };
+  });
+
+  return { records: cleaned, rawCount, anomalyCount };
 }
+
 function parseExcelWorkbook(wb) {
   let fallback = null;
   for (const sheetName of wb.SheetNames) {
@@ -923,8 +1063,9 @@ function parseExcelWorkbook(wb) {
   if (fallback) return fallback;
   const firstSheet = wb.SheetNames[0], rawRows = XLSX.utils.sheet_to_json(wb.Sheets[firstSheet], { header: 1, raw: true, defval: '' });
   const headers = (rawRows[0] || []).map((h, idx) => String(h ?? '').trim() || `열 ${idx + 1}`);
-  return { sheetName: firstSheet, rawRows, rows: rawRows, isTransposed: false, headerRowIdx: 0, headers, colMap: detectColumnsFromHeader(headers), records: [], rawCount: 0, showMapper: true };
+  return { sheetName: firstSheet, rawRows, rows: rawRows, isTransposed: false, headerRowIdx: 0, headers, colMap: detectColumnsFromHeader(headers), records: [], rawCount: 0, anomalyCount: 0, showMapper: true };
 }
+
 async function handleExcelSelect(e) {
   const file = e.target.files?.[0]; if (!file) return;
   if (typeof XLSX === 'undefined') { showToast('엑셀 라이브러리를 불러오지 못했습니다.', 'error'); return; }
@@ -936,32 +1077,42 @@ async function handleExcelSelect(e) {
   } catch (err) { showToast(err.message || '엑셀 파일 읽기 오류', 'error'); }
   finally { e.target.value = ''; }
 }
+
 function recalculateExcelRecords() {
   const ex = state.excel; if (!ex) return;
   ex.headers = (ex.rows[ex.headerRowIdx] || []).map((h, idx) => String(h ?? '').trim() || `열 ${idx + 1}`);
   const res = extractRecordsWithMapping(ex.rows, ex.headerRowIdx, ex.colMap);
-  ex.records = res.records; ex.rawCount = res.rawCount;
+  ex.records = res.records; ex.rawCount = res.rawCount; ex.anomalyCount = res.anomalyCount;
 }
+
 function toggleExcelTranspose() {
   const ex = state.excel; if (!ex) return;
   ex.isTransposed = !ex.isTransposed; ex.rows = ex.isTransposed ? transposeRows(ex.rawRows) : ex.rawRows;
   ex.headerRowIdx = 0; ex.headers = (ex.rows[0] || []).map((h, idx) => String(h ?? '').trim() || `열 ${idx + 1}`);
   ex.colMap = detectColumnsFromHeader(ex.headers); recalculateExcelRecords(); renderExcelModal();
 }
+
 function toggleExcelMapper() { if (!state.excel) return; state.excel.showMapper = !state.excel.showMapper; renderExcelModal(); }
+
 function changeExcelHeaderRow(rowIdx) {
   if (!state.excel) return;
   state.excel.headerRowIdx = rowIdx;
   state.excel.headers = (state.excel.rows[rowIdx] || []).map((h, idx) => String(h ?? '').trim() || `열 ${idx + 1}`);
   state.excel.colMap = detectColumnsFromHeader(state.excel.headers); recalculateExcelRecords(); renderExcelModal();
 }
-function changeExcelColMap(field, colIdx) { if (!state.excel) return; state.excel.colMap[field] = colIdx; recalculateExcelRecords(); renderExcelModal(); }
+
+function changeExcelColMap(field, colIdx) {
+  if (!state.excel) return;
+  state.excel.colMap[field] = colIdx; recalculateExcelRecords(); renderExcelModal();
+}
+
 function renderExcelModal() {
   const ex = state.excel; if (!ex) return;
   document.getElementById('excel-modal-title').textContent = ex.records.length > 0 ? '엑셀 데이터 분석 완료' : '열을 직접 지정해 주세요';
   document.getElementById('excel-modal-file').textContent = `${ex.fileName} (${ex.sheetName})`;
   document.getElementById('excel-rec-count').textContent = `${ex.records.length}일`;
-  document.getElementById('excel-raw-note').textContent = ex.rawCount > 0 ? `원본 유효 ${ex.rawCount}건` : '열 매핑을 확인해 주세요';
+  const anomNote = ex.anomalyCount > 0 ? ` · 인바디 오류 ${ex.anomalyCount}건 체성분 제외` : '';
+  document.getElementById('excel-raw-note').textContent = ex.rawCount > 0 ? `원본 유효 ${ex.rawCount}건${anomNote}` : '열 매핑을 확인해 주세요';
   document.getElementById('excel-date-range').textContent = ex.records.length > 0 ? `${ex.records[0].date} ~ ${ex.records[ex.records.length - 1].date}` : '-';
   document.getElementById('excel-transposed-badge').classList.toggle('hidden', !ex.isTransposed);
 
@@ -996,15 +1147,19 @@ function renderExcelModal() {
   const prevWrap = document.getElementById('excel-preview-table-wrap');
   if (ex.records.length > 0) {
     prevWrap.classList.remove('hidden');
-    document.getElementById('excel-preview-tbody').innerHTML = ex.records.slice(-5).reverse().map(r => `<tr><td class="px-3 py-1.5 font-semibold">${escapeHtml(r.date)}</td><td class="px-3 py-1.5 font-bold">${r.weight}kg</td><td class="px-3 py-1.5 text-rose-600">${r.bodyFat != null ? `${r.bodyFat}kg` : '-'}</td><td class="px-3 py-1.5 text-emerald-600">${r.muscle != null ? `${r.muscle}kg` : '-'}</td><td class="px-3 py-1.5 text-amber-600">${r.bmr ?? '-'}</td></tr>`).join('');
+    document.getElementById('excel-preview-tbody').innerHTML = ex.records.slice(-5).reverse().map(r => `<tr><td class="px-3 py-1.5 font-semibold">${escapeHtml(r.date)}</td><td class="px-3 py-1.5 font-bold">${r.weight}kg</td><td class="px-3 py-1.5 text-rose-600">${r.bodyFat != null ? `${r.bodyFat}kg` : (r.inbodyFiltered ? '오류제외' : '-')}</td><td class="px-3 py-1.5 text-emerald-600">${r.muscle != null ? `${r.muscle}kg` : '-'}</td><td class="px-3 py-1.5 text-amber-600">${r.bmr ?? '-'}</td></tr>`).join('');
   } else prevWrap.classList.add('hidden');
 
   document.getElementById('excel-replace-btn').disabled = ex.records.length === 0;
   document.getElementById('excel-merge-btn').disabled = ex.records.length === 0;
 }
+
 function closeExcelModal() { document.getElementById('excel-modal').classList.add('hidden'); state.excel = null; }
+
 function applyExcelImport(mode) {
   if (!state.excel || !state.excel.records.length) return;
+  const anomCnt = state.excel.anomalyCount || 0;
+  const totalCnt = state.excel.records.length;
   if (mode === 'replace') state.bodyLogs = state.excel.records;
   else {
     const map = new Map(state.bodyLogs.map(b => [b.date, b]));
@@ -1012,8 +1167,9 @@ function applyExcelImport(mode) {
     state.bodyLogs = Array.from(map.values());
   }
   saveAll(); closeExcelModal(); renderBody();
-  showToast(`${state.excel.records.length}일 치 기록이 반영되었습니다!`);
+  showToast(anomCnt > 0 ? `${totalCnt}일 반영 완료! (인바디 오류 ${anomCnt}건은 체중만 반영)` : `${totalCnt}일 치 기록이 반영되었습니다!`);
 }
+
 function exportBodyExcel() {
   const sorted = getSortedBodyLogs();
   if (!sorted.length || typeof XLSX === 'undefined') { showToast('내보낼 기록이 없습니다.', 'error'); return; }
