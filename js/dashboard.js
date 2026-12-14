@@ -1,6 +1,6 @@
 // =========================================================================
 // 마즌자로 · 대시보드 모듈 (js/dashboard.js)
-// 오늘의 농도 · 일별 스크롤 · 권장 부위 · 퀵펜 진행 카드 · 식욕 마지노선 · 수분/단백질/공복 · 타임라인 차트
+// 오늘의 농도 · 일별 스크롤 · 권장 부위 · 퀵펜 진행 카드 · 식욕/부작용 농도 분석 · 수분/단백질/공복 · 타임라인 차트
 // =========================================================================
 
 function setInspectDate(dateStr) {
@@ -82,6 +82,100 @@ function renderAppetiteCard(sortedInj, projInj, today) {
   } else {
     box.innerHTML = `<div>보통(3점) 위주로 기록 중입니다.</div>`;
   }
+}
+
+// =========================================================================
+// [4-2] 위장 부작용 · 컨디션 빠른 체크 & 체내 농도 상한선 상관관계 분석
+// =========================================================================
+function toggleSideEffect(effectId) {
+  const d = state.inspectDate || getTodayStr();
+  if (!state.sideEffectLogs || typeof state.sideEffectLogs !== 'object') state.sideEffectLogs = {};
+  const cur = Array.isArray(state.sideEffectLogs[d]) ? [...state.sideEffectLogs[d]] : [];
+  const idx = cur.indexOf(effectId);
+  const meta = SIDE_EFFECT_OPTIONS.find(x => x.id === effectId);
+
+  if (idx >= 0) {
+    cur.splice(idx, 1);
+    if (cur.length === 0) delete state.sideEffectLogs[d];
+    else state.sideEffectLogs[d] = cur;
+    saveAll();
+    renderDashboard();
+    showToast(`${formatShortDate(d)} ${meta ? meta.label : '부작용'} 체크를 해제했습니다.`);
+  } else {
+    cur.push(effectId);
+    state.sideEffectLogs[d] = cur;
+    saveAll();
+    renderDashboard();
+    showToast(`${formatShortDate(d)} ${meta ? `${meta.emoji} ${meta.label}` : '부작용'} 기록 완료!`);
+  }
+}
+
+function renderSideEffectSection(sortedInj) {
+  const btnWrap = document.getElementById('side-effect-buttons');
+  const analysisBox = document.getElementById('side-effect-analysis-box');
+  const countBadge = document.getElementById('side-effect-count-badge');
+  if (!btnWrap || !analysisBox || !countBadge) return;
+
+  const d = state.inspectDate || getTodayStr();
+  const curList = Array.isArray(state.sideEffectLogs?.[d]) ? state.sideEffectLogs[d] : [];
+
+  btnWrap.innerHTML = SIDE_EFFECT_OPTIONS.map(opt => {
+    const active = curList.includes(opt.id);
+    return `
+      <button type="button" onclick="toggleSideEffect('${opt.id}')" class="flex items-center justify-center gap-1 py-2 px-2 rounded-xl border text-xs font-bold transition-all ${
+        active
+          ? 'bg-rose-600 text-white border-rose-600 shadow-xs scale-[1.02]'
+          : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-rose-50/70'
+      }">
+        <span>${opt.emoji}</span>
+        <span>${opt.label}</span>
+      </button>`;
+  }).join('');
+
+  const entries = Object.entries(state.sideEffectLogs || {})
+    .filter(([, arr]) => Array.isArray(arr) && arr.length > 0)
+    .map(([dateStr, effects]) => ({
+      date: dateStr,
+      effects,
+      conc: calcConcOnDate(sortedInj, dateStr, true)
+    }));
+
+  countBadge.textContent = `누적 ${entries.length}일 기록`;
+
+  const valid = entries.filter(e => e.conc > 0);
+  if (valid.length < 2) {
+    analysisBox.innerHTML = `<div>위장 부작용을 <strong>${2 - valid.length}일 더</strong> 체크해 두시면(투약 기록 포함), <strong>내 몸에서 부작용이 주로 나타나는 체내 농도 상한선(mg)</strong>을 자동으로 분석해 드립니다.</div>`;
+    return;
+  }
+
+  const freqMap = {};
+  valid.forEach(e => e.effects.forEach(id => { freqMap[id] = (freqMap[id] || 0) + 1; }));
+  const topEffects = Object.entries(freqMap)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 2)
+    .map(([id, cnt]) => {
+      const m = SIDE_EFFECT_OPTIONS.find(x => x.id === id);
+      return m ? `${m.emoji}${m.label} ${cnt}회` : `${id} ${cnt}회`;
+    })
+    .join(' · ');
+
+  const concs = valid.map(e => e.conc);
+  const minConc = Math.min(...concs);
+  const avgConc = concs.reduce((a, b) => a + b, 0) / concs.length;
+
+  const giEntries = valid.filter(e => e.effects.includes('nausea') || e.effects.includes('heartburn'));
+  const giAvg = giEntries.length > 0
+    ? giEntries.reduce((s, e) => s + e.conc, 0) / giEntries.length
+    : null;
+
+  analysisBox.innerHTML = `
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+      <span class="font-extrabold text-rose-800">⚠️ 내 부작용 주의 농도 구간: 약 ${minConc.toFixed(1)} ~ ${avgConc.toFixed(1)} mg 이상</span>
+      <span class="text-[11px] font-bold text-slate-500">주요 증상: ${escapeHtml(topEffects)}</span>
+    </div>
+    <p class="text-[11px] text-slate-600 leading-relaxed">
+      체내 농도가 <strong>${avgConc.toFixed(1)}mg</strong> 부근에 도달할 때 부작용 체크 빈도가 높습니다.${giAvg !== null ? ` 특히 울렁거림·속쓰림은 평균 <strong>${giAvg.toFixed(1)}mg</strong>에서 나타났습니다.` : ''} 증량이나 5일 주기 전환 시 참고하시고, 증상이 심할 경우 반드시 의료진과 상의하세요.
+    </p>`;
 }
 
 // =========================================================================
@@ -355,6 +449,7 @@ function renderDashboard() {
   }).join('');
 
   renderAppetiteCard(sortedInj, projInj, today);
+  renderSideEffectSection(sortedInj);
   renderDailyHabitWidget();
 
   const hasData = sortedInj.length > 0 || sortedBody.length > 0;
