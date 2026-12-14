@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#4f46e5" />
+  <title>마운자로 용량별 특징 (2.5~15mg) · 적응용량 vs 유지용량 가이드 · 마즌자로</title>
+  <meta name="description" content="마운자로(터제파타이드) 2.5mg, 5mg, 7.5mg, 10mg, 12.5mg, 15mg 용량별 역할과 .5 적응용량 vs 정수 유지용량 차이, 주 1회 안정기 예상 체내 농도, 투약일 놓쳤을 때 대처법을 정리했습니다." />
+  <meta name="keywords" content="마운자로 용량, 마운자로 2.5mg, 마운자로 5mg, 마운자로 7.5mg, 마운자로 10mg, 마운자로 증량, 마운자로 유지용량, 터제파타이드 체내 농도, 마즌자로" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://majeunjaro.github.io/dosing.html" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <meta property="og:type" content="article" />
+  <meta property="og:locale" content="ko_KR" />
+  <meta property="og:title" content="마운자로 용량별 특징 (2.5~15mg) · 적응용량 vs 유지용량 가이드" />
+  <meta property="og:description" content="터제파타이드 6단계 용량 구조, 4주 차 정상상태(안정기) 체내 농도 표, 투약일 누락 시 일반 기준을 한눈에 정리했습니다." />
+  <meta property="og:url" content="https://majeunjaro.github.io/dosing.html" />
+  <!-- Google AdSense -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2816192577648403" crossorigin="anonymous"></script>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; }
+    html.dark body { background-color: #0b1120 !important; color: #f1f5f9 !important; }
+    html.dark header, html.dark .card-box { background-color: #111827 !important; border-color: #1e293b !important; }
+    html.dark .sub-box { background-color: #1e293b !important; border-color: #334155 !important; }
+    html.dark .text-slate-900 { color: #f8fafc !important; }
+    html.dark .text-slate-800 { color: #e2e8f0 !important; }
+    html.dark .text-slate-700 { color: #cbd5e1 !important; }
+    html.dark .text-slate-600 { color: #94a3b8 !important; }
+    html.dark thead { background-color: #1e293b !important; color: #cbd5e1 !important; }
+  </style>
+  <script>
+    try {
+      const pref = JSON.parse(localStorage.getItem('mj_theme_pref_v1') || '{}');
+      if (pref.mode === 'dark') document.documentElement.classList.add('dark');
+    } catch (_) {}
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+
+  <!-- 상단 헤더 -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <a href="./" class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-sm">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M18 2l4 4m-5.5-1.5L19 7m-2-2L6.5 15.5a2.12 2.12 0 000 3l1 1a2.12 2.12 0 003 0L21 9M9 13l2 2m-7 5l2.5-2.5"/>
+          </svg>
+        </div>
+        <span class="text-lg font-black tracking-tight text-slate-900">마즌자로</span>
+      </a>
+      <nav class="flex items-center gap-2 sm:gap-3 text-xs font-bold">
+        <a href="./" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white transition-colors">트래커로 돌아가기</a>
+        <a href="./guide.html" class="hidden sm:inline-block px-2.5 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100">약동학 가이드</a>
+        <a href="./about.html" class="hidden sm:inline-block px-2.5 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100">서비스 소개</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- 본문 -->
+  <main class="max-w-4xl mx-auto px-4 sm:px-6 py-8 space-y-6 flex-1 w-full">
+    <div class="space-y-2">
+      <span class="inline-block text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700">DOSING & TITRATION GUIDE</span>
+      <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-slate-900">마운자로 용량별 특징 (2.5~15mg) · 적응용량 vs 유지용량 총정리</h1>
+      <p class="text-sm text-slate-600 leading-relaxed">
+        터제파타이드(마운자로)는 총 6단계 용량으로 설계되어 있으며, <strong>.5 단위의 적응(징검다리) 용량</strong>과 <strong>정수 단위의 유지(본게임) 용량</strong>이 서로 다른 목적을 가집니다. 단계별 특징과 주 1회 안정기(4주 차 이후) 예상 체내 농도를 한눈에 정리했습니다.
+      </p>
+    </div>
+
+    <!-- 의학적 고지 -->
+    <div class="rounded-2xl bg-amber-50/90 border border-amber-200 p-4 text-xs text-amber-950 leading-relaxed">
+      <strong>⚠️ 의학적 고지:</strong> 본 문서는 공개된 허가사항 및 임상시험(SURMOUNT 등) 자료를 바탕으로 작성된 일반 정보입니다. 실제 처방 용량, 증량 시점, 휴약 후 재시작 여부는 반드시 담당 의료진과 상의하여 결정하시기 바랍니다.
+    </div>
+
+    <!-- 1. 왜 .5 용량과 정수 용량으로 나뉠까? -->
+    <section class="card-box bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-3.5">
+      <h2 class="text-lg font-extrabold text-slate-900">1. 왜 2.5 · 7.5 · 12.5mg은 '적응용량', 5 · 10 · 15mg은 '유지용량'일까?</h2>
+      <p class="text-sm text-slate-700 leading-relaxed">
+        마운자로(터제파타이드)의 허가 라벨 및 대규모 체중 감량 임상시험(SURMOUNT-1) 구조를 보면 6가지 용량의 역할이 명확히 구분됩니다. 위장관 부작용(울렁거림, 구토, 속쓰림, 설사)을 최소화하기 위해 한 번에 용량을 두 배로 올리지 않고, <strong>4주 단위의 징검다리 단계(.5mg)</strong>를 거쳐 다음 유지 용량으로 넘어가도록 설계되었습니다.
+      </p>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+        <div class="sub-box rounded-xl bg-amber-50/70 border border-amber-200/80 p-4 space-y-1.5">
+          <div class="font-extrabold text-amber-900 text-sm">🪜 적응(징검다리) 용량: 2.5 / 7.5 / 12.5 mg</div>
+          <p class="text-slate-700 leading-relaxed">
+            몸이 약물에 적응하고 위장 내약성을 확보하기 위해 최소 4주간 거치는 <strong>완충 단계</strong>입니다. 특히 2.5mg은 초기 치료 시작용(시동 용량)으로, 공식 유지 용량에는 포함되지 않습니다. 다만 개인에 따라 7.5mg이나 12.5mg에서도 감량 효과와 컨디션이 충분히 만족스럽다면 의료진 판단 하에 해당 단계를 더 유지하기도 합니다.
+          </p>
+        </div>
+        <div class="sub-box rounded-xl bg-indigo-50/70 border border-indigo-200/80 p-4 space-y-1.5">
+          <div class="font-extrabold text-indigo-900 text-sm">🎯 공식 유지(Maintenance) 용량: 5 / 10 / 15 mg</div>
+          <p class="text-slate-700 leading-relaxed">
+            SURMOUNT-1 임상시험에서 72주간 장기 감량 효능과 안전성을 검증한 <strong>핵심 유지 단계</strong>입니다. 5mg은 1차 유지 용량, 10mg은 정체기 돌파에 많이 활용되는 2차 유지 용량, 15mg은 최대 유지 용량으로 분류됩니다.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 6단계 용량별 역할 및 안정기(4주 차) 예상 체내 농도 표 -->
+    <section class="card-box bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-3.5">
+      <div class="space-y-1">
+        <h2 class="text-lg font-extrabold text-slate-900">2. 용량별 특징 및 주 1회(7일 주기) 안정기 예상 체내 농도</h2>
+        <p class="text-sm text-slate-700 leading-relaxed">
+          마운자로의 평균 반감기는 약 5일(120시간)입니다. 정석대로 7일마다 주 1회 투여하면 다음 주사 직전에도 이전 투여량의 약 38%가 체내에 남아 있어, 약 4주 차(정상상태)가 되면 <strong>주사 직후 최고 농도(Peak)는 표시 용량의 약 1.6배</strong>까지 올라가고 <strong>7일 차 최저 농도(Trough)는 약 0.6배</strong> 수준에서 유지됩니다.
+        </p>
+      </div>
+      <div class="overflow-x-auto rounded-xl border border-slate-200">
+        <table class="w-full text-xs text-left">
+          <thead class="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
+            <tr>
+              <th class="px-3.5 py-2.5 whitespace-nowrap">용량 (주 1회)</th>
+              <th class="px-3.5 py-2.5 whitespace-nowrap">구분</th>
+              <th class="px-3.5 py-2.5 whitespace-nowrap">7일 차 최저 (Trough)</th>
+              <th class="px-3.5 py-2.5 whitespace-nowrap">투여 직후 최고 (Peak)</th>
+              <th class="px-3.5 py-2.5">단계별 특징</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 text-slate-700">
+            <tr>
+              <td class="px-3.5 py-2.5 font-extrabold text-slate-900">2.5 mg</td>
+              <td class="px-3.5 py-2.5"><span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-bold">초기 적응</span></td>
+              <td class="px-3.5 py-2.5">약 1.54 mg</td>
+              <td class="px-3.5 py-2.5 font-bold text-indigo-700">약 4.04 mg</td>
+              <td class="px-3.5 py-2.5">첫 4주간 위장 적응용 시동 단계. 초기 수분·식욕 변화 체감 시작</td>
+            </tr>
+            <tr class="bg-indigo-50/30">
+              <td class="px-3.5 py-2.5 font-extrabold text-indigo-700">5.0 mg</td>
+              <td class="px-3.5 py-2.5"><span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">1차 유지</span></td>
+              <td class="px-3.5 py-2.5">약 3.08 mg</td>
+              <td class="px-3.5 py-2.5 font-bold text-indigo-700">약 8.08 mg</td>
+              <td class="px-3.5 py-2.5">첫 번째 공식 유지 용량. 감량 반응과 내약성이 가장 균형적인 구간</td>
+            </tr>
+            <tr>
+              <td class="px-3.5 py-2.5 font-extrabold text-slate-900">7.5 mg</td>
+              <td class="px-3.5 py-2.5"><span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-bold">중간 적응</span></td>
+              <td class="px-3.5 py-2.5">약 4.62 mg</td>
+              <td class="px-3.5 py-2.5 font-bold text-indigo-700">약 12.12 mg</td>
+              <td class="px-3.5 py-2.5">5mg → 10mg 직행 시 위장 쇼크를 막아주는 4주 완충 징검다리</td>
+            </tr>
+            <tr class="bg-indigo-50/30">
+              <td class="px-3.5 py-2.5 font-extrabold text-indigo-700">10.0 mg</td>
+              <td class="px-3.5 py-2.5"><span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">2차 유지</span></td>
+              <td class="px-3.5 py-2.5">약 6.16 mg</td>
+              <td class="px-3.5 py-2.5 font-bold text-indigo-700">약 16.16 mg</td>
+              <td class="px-3.5 py-2.5">임상시험 기준 강력한 감량 효율을 보인 핵심 2차 유지 용량</td>
+            </tr>
+            <tr>
+              <td class="px-3.5 py-2.5 font-extrabold text-slate-900">12.5 mg</td>
+              <td class="px-3.5 py-2.5"><span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-bold">고용량 적응</span></td>
+              <td class="px-3.5 py-2.5">약 7.70 mg</td>
+              <td class="px-3.5 py-2.5 font-bold text-indigo-700">약 20.20 mg</td>
+              <td class="px-3.5 py-2.5">10mg에서 최대 용량(15mg)으로 넘어가기 전 거치는 마지막 완충 단계</td>
+            </tr>
+            <tr class="bg-indigo-50/30">
+              <td class="px-3.5 py-2.5 font-extrabold text-indigo-700">15.0 mg</td>
+              <td class="px-3.5 py-2.5"><span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">최대 유지</span></td>
+              <td class="px-3.5 py-2.5">약 9.24 mg</td>
+              <td class="px-3.5 py-2.5 font-bold text-indigo-700">약 24.24 mg</td>
+              <td class="px-3.5 py-2.5">허가된 최고 유지 용량. 근손실·탈수·위장 부작용 모니터링 필수</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="text-[11px] text-slate-500">
+        * 위 수치는 평균 반감기 5일 지수 감쇠 모델(흡수 생략 추정) 기준이며, 실제 국내 공급 용량 현황은 의료기관 및 약국 안내를 확인하세요.
+      </p>
+    </section>
+
+    <!-- 3. 증량을 고민할 때 체크해야 할 3가지 기준 -->
+    <section class="card-box bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-3">
+      <h2 class="text-lg font-extrabold text-slate-900">3. 용량 증량을 고민하기 전 꼭 확인할 3가지</h2>
+      <div class="space-y-2.5 text-sm text-slate-700 leading-relaxed">
+        <div class="sub-box rounded-xl bg-slate-50 border border-slate-200/80 p-3.5">
+          <div class="font-extrabold text-slate-900 mb-1">① 현재 용량으로 최소 4주(정상상태)를 채웠는가?</div>
+          <p class="text-xs text-slate-600 leading-relaxed">1~2주 차에는 체내 약물이 아직 덜 쌓여 있어 3~4주 차보다 체감 식욕 억제가 약하게 느껴질 수 있습니다. 특히 여행 등으로 1~2주 쉬었다가 다시 맞은 직후에는 2~3회차까지 농도가 다시 올라오는 시간이 필요합니다.</p>
+        </div>
+        <div class="sub-box rounded-xl bg-slate-50 border border-slate-200/80 p-3.5">
+          <div class="font-extrabold text-slate-900 mb-1">② 진짜 정체기인가, 일시적 수분 변동인가?</div>
+          <p class="text-xs text-slate-600 leading-relaxed">체중이 1주일 정도 멈춰 있더라도 체지방량(kg)이 줄고 골격근·체수분이 회복되는 구간일 수 있습니다. 최소 2~4주간의 7일 이동평균 추세선과 체지방 변화를 함께 확인한 뒤 의료진과 증량을 상의하세요.</p>
+        </div>
+        <div class="sub-box rounded-xl bg-slate-50 border border-slate-200/80 p-3.5">
+          <div class="font-extrabold text-slate-900 mb-1">③ 현재 용량에서 위장 부작용이 충분히 견딜 만한가?</div>
+          <p class="text-xs text-slate-600 leading-relaxed">울렁거림, 속쓰림, 심한 변비나 피로감이 지속되는 상태에서 무리하게 증량하면 식사·수분 섭취 자체가 어려워져 탈수와 근손실이 급격히 진행될 수 있습니다. 부작용이 가라앉은 뒤 단계를 올리는 것이 안전합니다.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. 투약일을 놓쳤거나 요일을 바꾸고 싶을 때 (일반 허가 기준) -->
+    <section class="card-box bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-3">
+      <h2 class="text-lg font-extrabold text-slate-900">4. 투약일을 놓쳤거나 요일을 변경하고 싶을 때</h2>
+      <ul class="list-disc list-inside text-sm text-slate-700 space-y-2 leading-relaxed">
+        <li><strong>예정일로부터 4일(96시간) 이내인 경우:</strong> 기억난 즉시 투여하고, 이후에는 원래 정해진 주간 일정대로 이어서 투여하는 것이 일반 기준입니다.</li>
+        <li><strong>예정일로부터 4일(96시간)을 초과한 경우:</strong> 놓친 1회분은 건너뛰고, 다음 예정일에 평소 용량을 투여합니다. (놓친 분량을 보충하기 위해 2배 용량을 한 번에 투여하면 안 됩니다.)</li>
+        <li><strong>투약 요일을 변경하고 싶을 때:</strong> 이전 투약일과 새 투약일 사이에 <strong>최소 3일(72시간) 이상</strong> 간격을 두는 것이 공식 안내 기준입니다.</li>
+        <li><strong>2주 이상 길게 휴약했을 때:</strong> 휴약 기간이 길어지면 체내 잔류량이 크게 줄어들어 기존 고용량으로 바로 복귀 시 위장 부작용이 심해질 수 있으므로, 재시작 용량은 반드시 처방 의사와 상의하세요.</li>
+      </ul>
+      <div class="pt-2">
+        <a href="./" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition-colors">
+          📈 마즌자로 시뮬레이터에서 내 농도 곡선 직접 확인하기 →
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <!-- 푸터 -->
+  <footer class="border-t border-slate-200/80 py-6 text-center text-xs text-slate-500 space-y-2">
+    <div class="flex items-center justify-center gap-3 flex-wrap font-semibold">
+      <a href="./" class="hover:text-indigo-600 underline underline-offset-2">홈 (트래커)</a>
+      <span class="text-slate-300">·</span>
+      <a href="./guide.html" class="hover:text-indigo-600 underline underline-offset-2">약동학·비교 가이드</a>
+      <span class="text-slate-300">·</span>
+      <a href="./dosing.html" class="text-indigo-600 font-bold underline underline-offset-2">용량별 가이드</a>
+      <span class="text-slate-300">·</span>
+      <a href="./about.html" class="hover:text-indigo-600 underline underline-offset-2">서비스 소개 · 면책조항</a>
+      <span class="text-slate-300">·</span>
+      <a href="./privacy.html" class="hover:text-indigo-600 underline underline-offset-2">개인정보처리방침</a>
+    </div>
+    <p class="text-[11px] text-slate-400">© 2026 마즌자로 (majeunjaro.github.io). All rights reserved.</p>
+  </footer>
+</body>
+</html>
