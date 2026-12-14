@@ -474,11 +474,11 @@ function renderDashboard() {
       ];
       const scales = {
         x: { ticks: { font: { size: 10 }, maxTicksLimit: 10 }, grid: { display: false } },
-        yConc: { position: 'left', beginAtZero: true, ticks: { font: { size: 10 }, color: accentHex, callback: v => `${v}mg` } }
+        yConc: { position: 'right', beginAtZero: true, grid: { drawOnChartArea: false }, ticks: { font: { size: 10 }, color: accentHex, callback: v => `${v}mg` } }
       };
       if (weightArr.some(v => v != null)) {
         const wb = typeof computeNiceBounds === 'function' ? computeNiceBounds(weightArr, [], 'kg') : { min: undefined, max: undefined };
-        scales.yWeight = { position: 'right', min: wb.min, max: wb.max, grid: { drawOnChartArea: false }, ticks: { font: { size: 10 }, color: '#059669', callback: v => `${Number(v).toFixed(1)}kg` } };
+        scales.yWeight = { position: 'left', min: wb.min, max: wb.max, ticks: { font: { size: 10 }, color: '#059669', callback: v => `${Number(v).toFixed(1)}kg` } };
         datasets.push({ label: '체중 (kg)', data: weightArr, yAxisID: 'yWeight', borderColor: '#059669', backgroundColor: '#059669', borderWidth: 2.5, spanGaps: true, tension: 0.25, pointRadius: 3.5 });
       }
       charts.timeline = new Chart(document.getElementById('timeline-chart'), {
@@ -780,4 +780,4 @@ function printClinicReport() {
     console.error('printClinicReport error:', err);
     showToast('인쇄 창을 여는 중 오류가 발생했습니다.', 'error');
   }
-    }
+                                                                                               }
