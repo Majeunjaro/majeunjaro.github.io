@@ -474,11 +474,11 @@ function renderDashboard() {
       ];
       const scales = {
         x: { ticks: { font: { size: 10 }, maxTicksLimit: 10 }, grid: { display: false } },
-        yConc: { position: 'left', beginAtZero: true, ticks: { font: { size: 10 }, color: accentHex, callback: v => `${v}mg` } }
+        yConc: { position: 'right', beginAtZero: true, grid: { drawOnChartArea: false }, ticks: { font: { size: 10 }, color: accentHex, callback: v => `${v}mg` } }
       };
       if (weightArr.some(v => v != null)) {
         const wb = typeof computeNiceBounds === 'function' ? computeNiceBounds(weightArr, [], 'kg') : { min: undefined, max: undefined };
-        scales.yWeight = { position: 'right', min: wb.min, max: wb.max, grid: { drawOnChartArea: false }, ticks: { font: { size: 10 }, color: '#059669', callback: v => `${Number(v).toFixed(1)}kg` } };
+        scales.yWeight = { position: 'left', min: wb.min, max: wb.max, ticks: { font: { size: 10 }, color: '#059669', callback: v => `${Number(v).toFixed(1)}kg` } };
         datasets.push({ label: '체중 (kg)', data: weightArr, yAxisID: 'yWeight', borderColor: '#059669', backgroundColor: '#059669', borderWidth: 2.5, spanGaps: true, tension: 0.25, pointRadius: 3.5 });
       }
       charts.timeline = new Chart(document.getElementById('timeline-chart'), {
@@ -725,7 +725,7 @@ function renderClinicReportContent() {
     <!-- 4. 위장 부작용 및 식욕 억제 체감 요약 -->
     <div class="rounded-xl bg-rose-50/50 border border-rose-200/70 p-3.5 space-y-2">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <span class="font-extrabold text-rose-900 text-sm">4. 위장 부작용 · 식욕 억제 체감 요약</span>
+         <span class="font-extrabold text-rose-900 text-sm">4. 위장 부작용 · 식욕 억제 체감 요약</span> 
         <span class="text-[11px] font-bold text-slate-600">${d.avgAppetite != null ? `평균 식욕 억제 ${d.avgAppetite} / 5점 (${d.appetiteEntries.length}일)` : '식욕 점수 기록 없음'}</span>
       </div>
       ${seHtml}
@@ -737,47 +737,47 @@ function copyClinicReportText() {
     const d = buildClinicReportData(clinicReportRangeDays);
     const fmt = (ch, unit) => ch.latest == null ? '기록 없음' : (ch.delta != null ? `${ch.first}→${ch.latest}${unit} (${ch.delta > 0 ? '+' : ''}${ch.delta}${unit})` : `${ch.latest}${unit}`);
     const seTxt = d.seSummaryList.length > 0
-      ? d.seSummaryList.map(s => `${s.plainLabel} ${s.count}회${s.avgConc != null ? `(평균 ${s.avgConc}mg)` : ''}`).join(', ')
-      : '특이 부작용 기록 없음';
+       ?  d.seSummaryList.map(s => `${s.plainLabel} ${s.count}회${s.avgConc != null ? `(평균 ${s.avgConc}mg)` : ''}`).join(', ')
+       :  '특이 부작용 기록 없음';
     const injTxt = d.filteredInj.length > 0
-      ? d.filteredInj.map(i => `  - ${i.date}: ${i.dose}mg${i.penType === 'kwikpen' ? ` (퀵펜 ${i.kwikpenDose}mg/${i.clicks}클릭)` : ''}${i.memo ? ` [${i.memo}]` : ''}`).join('\n')
-      : '  - 기록 없음';
+       ?  d.filteredInj.map(i => `  - ${i.date}: ${i.dose}mg${i.penType === 'kwikpen' ? ` (퀵펜 ${i.kwikpenDose}mg/${i.clicks}클릭)` : ''}${i.memo ? ` [${i.memo}]` : ''}`).join('\n')
+       :  '  - 기록 없음';
 
     const lines = [
-      `[마운자로 진료용 경과 요약 리포트 - ${d.today}]`,
-      `• 조회 구간: ${d.rangeLabel}`,
-      `• 신체 정보: ${state.profile.gender === 'female' ? '여성' : '남성'} / 키 ${state.profile.height || '미입력'}cm${d.currentBmi ? ` / BMI ${d.currentBmi}` : ''}`,
-      `• 현재 주기: ${state.regimen.dose}mg / ${state.regimen.interval}일 (오늘 추정 체내 농도 ${d.todayConc.toFixed(2)}mg)`,
-      `• 체중 변화: ${fmt(d.weightCh, 'kg')} | 체지방: ${fmt(d.fatCh, 'kg')} | 골격근: ${fmt(d.muscleCh, 'kg')} | BMR: ${fmt(d.bmrCh, 'kcal')}`,
-       `• 식욕 억제:  ${d.avgAppetite != null ? `평균 ${d.avgAppetite}/5점 (${d.appetiteEntries.length}일 기록)` : '기록 없음'}`, `• 식욕 억제: ${d.avgAppetite != null ? `평균 ${d.avgAppetite}/5점 (${d.appetiteEntries.length}일 기록)` : '기록 없음'}`,
-       `• 부작용 요약:  ${seTxt}`, `• 부작용 요약: ${seTxt}`,
+       `[마운자로 진료용 경과 요약 리포트 -  ${d.today}]`,
+       `• 조회 구간:  ${d.rangeLabel}`,
+       `• 신체 정보:  ${state.profile.gender === 'female' ? '여성' : '남성'}  / 키  ${state.profile.height || '미입력'}cm${d.currentBmi ? ` / BMI ${d.currentBmi}` : ''}`,
+       `• 현재 주기:  ${state.regimen.dose}mg / ${state.regimen.interval}일 (오늘 추정 체내 농도  ${d.todayConc.toFixed(2)}mg)`,
+ '• 체중 변화: ${fmt(d.weightCh, 'kg')} | 체르: ${fmt(d.fatCh, 'kg')} | 골격 근소: ${fmt(d.muscleCh, 'kg')} | BMR: ${fmt(d.bmrCh, 'kcal')}, `• 체중 변화: ${fmt(d.weightCh, 'kg')} | 체지방: ${fmt(d.fatCh, 'kg')} | 골격근: ${fmt(d.muscleCh, 'kg')} | BMR: ${fmt(d.bmrCh, 'kcal')}`,
+       `• 식욕 억제: ${d.avgAppetite != null ? `평균 ${d.avgAppetite}/5점 (${d.appetiteEntries.length}일 기록)` : '기록 없음'}`, 
+        `• 부작용 요약:  ${seTxt}`, `• 부작용 요약: ${seTxt}`,
        `• 투약 이력 (${d.filteredInj.length}회):`, `• 투약 이력 (${d.filteredInj.length}회):`,
-      injTxt
-    ].join('\n');
+ injTxt injTxt
+ ].join('\n'); ].join('\n');
 
-    navigator.clipboard?.writeText(lines)
+ navigator.clipboard?.writeText(줄) navigator.clipboard?.writeText(lines)
        .then(() => showToast('🩺 병원 진료용 요약 텍스트가 복사되었습니다!')) then(() => showToast('🩺 병원 진료용 요약 텍스트가 복사되었습니다!'))
        .catch(() => showToast('복사에 실패했습니다.', 'error')); catch(() => showToast('복사에 실패했습니다.', 'error'));
-  } catch (err) {
-    console.error('copyClinicReportText error:', err);
+ } catch(err) { } catch (err) {
+ console.error('copyClinicReportText error:', err); console.error('copyClinicReportText error:', err);
      showToast('요약 텍스트 생성 중 오류가 발생했습니다.', 'error'); showToast('요약 텍스트 생성 중 오류가 발생했습니다.', 'error');
-  }
+   } }
 }
 
-function printClinicReport() {
-  try {
-    const contentEl = document.getElementById('clinic-report-body');
-    const metaText = document.getElementById('clinic-report-meta')?.textContent || '';
-    if (!contentEl) return;
-    const win = window.open('', '_blank', 'width=860,height=960');
-    if (!win) {
+  기능   printClinicReport()  printClinicReport() {
+ 시도해 보세요 { try {
+ const contentEl = document.getElementById('clinic-report-body'); const contentEl = document.getElementById('clinic-report-body');
+ const metaText = document.getElementById('clinic-report-meta')?.textContent || '; const metaText = document.getElementById('clinic-report-meta')?.textContent || '';
+ (!contentEl)가  가   돌아오면; if (!contentEl) return;
+ const win = window.open('', '_blank', 'width=860,height=960'); const win = window.open('', '_blank', 'width=860,height=960');
+ if (!win) { if (!win) {
        showToast('팝업이 차단되어 인쇄 창을 열 수 없습니다. 팝업 허용 후 다시 시도해 주세요.', 'error'); showToast('팝업이 차단되어 인쇄 창을 열 수 없습니다. 팝업 허용 후 다시 시도해 주세요.', 'error');
-      return;
-    }
+ 반환; return;
+     } }
     win.document.write(`<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><title>마운자로 진료용 요약 리포트</title><script src="https://cdn.tailwindcss.com"><\/1">${escapeHtml(metaText)}</p></div><div class="space-y-4 text-xs">${contentEl.innerHTML}</div><p class="text-[10px] text-slate-400 pt-3 border-t">* 환자 자가 기록(마즌자로) 기준이며, 체내 농도는 평균 반감기 5일 참고 추정치입니다.</p></div><script>setTimeout(function(){window.print();}, 500);<\/script></body></html>`);${escapeHtml(metaText)}</p></div><div class="space-y-4 text-xs">${contentEl.innerHTML}</div><p class="text-[10px] text-slate-400 pt-3 border-t">* 환자 자가 기록(마즌자로) 기준이며, 체내 농도는 평균 반감기 5일 참고 추정치입니다.</p></div><script>setTimeout(function(){window.print();}, 500);<\/script></body></html>`);
-    win.document.close();
-  } catch (err) {
-    console.error('printClinicReport error:', err);
+     win.document.close(); win.document.close();
+ } catch(err) { } catch (err) {
+ console.error('printClinicReport error:', err); console.error('printClinicReport error:', err);
      showToast('인쇄 창을 여는 중 오류가 발생했습니다.', 'error'); showToast('인쇄 창을 여는 중 오류가 발생했습니다.', 'error');
-  }
-}
+   } }
+         showToast('팝업이 차단되어 인쇄 창을 열 수 없습니다. 팝업 허용 후 다시 시도해 주세요.', 'error');   showToast('팝업이 차단되어 인쇄 창을 열 수 없습니다. 팝업 허용 후 다시 시도해 주세요.', 'error');   showToast('팝업이 차단되어 인쇄 창을 열 수 없습니다. 팝업 허용 후 다시 시도해 주세요.', 'error');  showToast('팝업이 차단되어 인쇄 창을 열 수 없습니다. 팝업 허용 후 다시 시도해 주세요.', 'error');   showToast('팝업이 차단되어 인쇄 창을 열 수 없습니다. 팝업 허용 후 다시 시도해 주세요.', 'error');   showToast('팝업이 차단되어 인쇄 창을 열 수 없습니다. 팝업 허용 후 다시 시도해 주세요.', 'error');   showToast('팝업이 차단되어 인쇄 창을 열 수 없습니다. 팝업 허용 후 다시 시도해 주세요.', 'error');  showToast('팝업이 차단되어 인쇄 창을 열 수 없습니다. 팝업 허용 후 다시 시도해 주세요.', 'error');    showToast('팝업이 차단되어 인쇄 창을 열 수 없습니다. 팝업 허용 후 다시 시도해 주세요.', 'error');   
