@@ -489,3 +489,295 @@ function renderDashboard() {
     }
   }
 }
+
+// =========================================================================
+// [4-3] 병원 진료용 요약 리포트 (의사 선생님 보여주기 모드)
+// =========================================================================
+let clinicReportRangeDays = 28;
+
+function openClinicReportModal() {
+  renderClinicReportContent();
+  document.getElementById('clinic-report-modal')?.classList.remove('hidden');
+}
+
+function closeClinicReportModal() {
+  document.getElementById('clinic-report-modal')?.classList.add('hidden');
+}
+
+function setClinicReportRange(days) {
+  clinicReportRangeDays = Number(days) || 0;
+  renderClinicReportContent();
+}
+
+function buildClinicReportData(rangeDays) {
+  const today = getTodayStr();
+  const cutoffDate = rangeDays > 0 ? addDays(today, -(rangeDays - 1)) : null;
+
+  const allInj = getSortedInjections();
+  const filteredInj = cutoffDate ? allInj.filter(i => i.date >= cutoffDate) : allInj;
+
+  const allBody = getSortedBodyLogs();
+  const analyzedAllBody = typeof analyzeBodyLogsWithAnomalyFilter === 'function'
+    ? analyzeBodyLogsWithAnomalyFilter(allBody)
+    : allBody.map(b => ({ ...b, effBodyFat: b.bodyFat, effMuscle: b.muscle, effBmr: b.bmr }));
+  const filteredBody = cutoffDate ? analyzedAllBody.filter(b => b.date >= cutoffDate) : analyzedAllBody;
+
+  // 체중·체지방·골격근·BMR 기간 변화 계산
+  const calcChange = (list, field) => {
+    const valid = list.filter(x => x[field] != null);
+    if (valid.length === 0) return { first: null, latest: null, delta: null };
+    const first = valid[0][field];
+    const latest = valid[valid.length - 1][field];
+    const delta = valid.length >= 2 ? Number((latest - first).toFixed(1)) : null;
+    return { first, latest, delta };
+  };
+
+  const weightCh = calcChange(filteredBody, 'weight');
+  const fatCh = calcChange(filteredBody, 'effBodyFat');
+  const muscleCh = calcChange(filteredBody, 'effMuscle');
+  const bmrCh = calcChange(filteredBody, 'effBmr');
+
+  // 식욕 억제 점수 집계
+  const appetiteEntries = Object.entries(state.appetiteLogs || {})
+    .filter(([d, sc]) => sc >= 1 && sc <= 5 && (!cutoffDate || d >= cutoffDate))
+    .map(([date, score]) => ({ date, score, conc: calcConcOnDate(allInj, date, true) }));
+  const avgAppetite = appetiteEntries.length > 0
+    ? Number((appetiteEntries.reduce((s, e) => s + e.score, 0) / appetiteEntries.length).toFixed(1))
+    : null;
+
+  // 위장 부작용·컨디션 집계
+  const seEntries = Object.entries(state.sideEffectLogs || {})
+    .filter(([d, arr]) => Array.isArray(arr) && arr.length > 0 && (!cutoffDate || d >= cutoffDate))
+    .map(([date, effects]) => ({ date, effects, conc: calcConcOnDate(allInj, date, true) }))
+    .sort((a, b) => b.date.localeCompare(a.date));
+
+  const seCounts = {};
+  seEntries.forEach(e => e.effects.forEach(id => { seCounts[id] = (seCounts[id] || 0) + 1; }));
+  const seSummaryList = Object.entries(seCounts)
+    .sort((a, b) => b[1] - a[1])
+    .map(([id, count]) => {
+      const opt = SIDE_EFFECT_OPTIONS.find(x => x.id === id);
+      const matched = seEntries.filter(e => e.effects.includes(id) && e.conc > 0);
+      const avgC = matched.length > 0 ? Number((matched.reduce((s, x) => s + x.conc, 0) / matched.length).toFixed(1)) : null;
+      return { id, label: opt ? `${opt.emoji} ${opt.label}` : id, plainLabel: opt ? opt.label : id, count, avgConc: avgC };
+    });
+
+  // 투여 용량 변화 요약
+  const uniqueDoses = [...new Set(filteredInj.map(i => Number(i.dose)))];
+  const doseFlow = filteredInj.reduce((acc, inj) => {
+    const d = Number(inj.dose);
+    if (acc.length === 0 || acc[acc.length - 1] !== d) acc.push(d);
+    return acc;
+  }, []);
+
+  const latestWeight = allBody.length > 0 ? allBody[allBody.length - 1].weight : null;
+  const h = state.profile?.height;
+  const currentBmi = (h && latestWeight) ? Number((latestWeight / ((h / 100) ** 2)).toFixed(1)) : null;
+  const todayConc = calcConcOnDate(allInj, today, true);
+
+  return {
+    today,
+    rangeLabel: rangeDays > 0 ? `최근 ${Math.round(rangeDays / 7)}주 (${cutoffDate} ~ ${today})` : '전체 기록 기간',
+    allInjCount: allInj.length,
+    filteredInj,
+    uniqueDoses,
+    doseFlow,
+    filteredBody,
+    weightCh,
+    fatCh,
+    muscleCh,
+    bmrCh,
+    appetiteEntries,
+    avgAppetite,
+    seEntries,
+    seSummaryList,
+    latestWeight,
+    currentBmi,
+    todayConc
+  };
+}
+
+function renderClinicReportContent() {
+  const bodyEl = document.getElementById('clinic-report-body');
+  const metaEl = document.getElementById('clinic-report-meta');
+  if (!bodyEl) return;
+
+  document.querySelectorAll('.clinic-range-btn').forEach(btn => {
+    const active = Number(btn.dataset.clinicRange) === clinicReportRangeDays;
+    btn.className = `clinic-range-btn px-3 py-1 rounded-md font-bold transition-all ${
+      active ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-500 hover:text-slate-800'
+    }`;
+  });
+
+  const d = buildClinicReportData(clinicReportRangeDays);
+  if (metaEl) metaEl.textContent = `기준일: ${d.today} · 조회 구간: ${d.rangeLabel}`;
+
+  const fmtCh = (ch, unit, goodDown = true) => {
+    if (ch.latest == null) return `<span class="text-slate-400">기록 없음</span>`;
+    const deltaHtml = ch.delta != null
+      ? `<span class="ml-1 font-extrabold ${(goodDown ? ch.delta <= 0 : ch.delta >= 0) ? 'text-emerald-600' : 'text-rose-600'}">(${ch.delta > 0 ? '+' : ''}${ch.delta}${unit})</span>`
+      : '';
+    return ch.first != null && ch.delta != null
+      ? `<span class="font-extrabold text-slate-900">${ch.first} → ${ch.latest}${unit}</span>${deltaHtml}`
+      : `<span class="font-extrabold text-slate-900">${ch.latest}${unit}</span>`;
+  };
+
+  const injRowsHtml = d.filteredInj.length > 0
+    ? [...d.filteredInj].reverse().map((inj, idx) => {
+        const penTxt = inj.penType === 'kwikpen' ? `퀵펜 ${inj.kwikpenDose}mg (${inj.clicks}클릭)` : '프리필드';
+        return `
+          <tr class="border-b border-slate-100 last:border-b-0">
+            <td class="px-3 py-2 font-bold text-slate-800 whitespace-nowrap">${inj.date} (${getDayKor(inj.date)})</td>
+            <td class="px-3 py-2 font-extrabold text-indigo-700 whitespace-nowrap">${inj.dose} mg</td>
+            <td class="px-3 py-2 text-slate-600 whitespace-nowrap">${escapeHtml(penTxt)}</td>
+            <td class="px-3 py-2 text-slate-500">${escapeHtml(inj.memo || normalizeSiteLabel(inj.site) || '-')}</td>
+          </tr>`;
+      }).join('')
+    : `<tr><td colspan="4" class="px-3 py-4 text-center text-slate-400">해당 기간 투약 기록이 없습니다.</td></tr>`;
+
+  const seHtml = d.seSummaryList.length > 0
+    ? `
+      <div class="flex flex-wrap gap-1.5 mb-2">
+        ${d.seSummaryList.map(s => `
+          <span class="px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 font-bold text-[11px]">
+            ${escapeHtml(s.label)} <strong>${s.count}회</strong>${s.avgConc != null ? ` (평균 ${s.avgConc}mg)` : ''}
+          </span>`).join('')}
+      </div>
+      <div class="space-y-1 max-h-28 overflow-y-auto pr-1">
+        ${d.seEntries.slice(0, 6).map(e => {
+          const names = e.effects.map(id => SIDE_EFFECT_OPTIONS.find(x => x.id === id)?.label || id).join(', ');
+          return `<div class="flex items-center justify-between text-[11px] bg-white rounded-lg border border-slate-200/70 px-2.5 py-1.5"><span class="font-bold text-slate-700">${e.date} (${getDayKor(e.date)})</span><span class="text-rose-700 font-semibold">${escapeHtml(names)}</span><span class="text-slate-400 font-semibold">농도 ${e.conc.toFixed(1)}mg</span></div>`;
+        }).join('')}
+      </div>`
+    : `<div class="text-slate-500">해당 기간에 체크된 위장 부작용 기록이 없습니다.</div>`;
+
+  bodyEl.innerHTML = `
+    <!-- 1. 기본 환자 정보 & 현재 투약 요약 -->
+    <div class="rounded-xl bg-indigo-50/70 border border-indigo-200/80 p-3.5 space-y-2">
+      <div class="font-extrabold text-indigo-900 text-sm">1. 기본 정보 및 현재 투약 프로토콜</div>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div class="bg-white rounded-lg p-2.5 border border-indigo-100">
+          <span class="text-[10px] font-bold text-slate-400 block">성별 / 신장 / BMI</span>
+          <span class="font-extrabold text-slate-900">${state.profile.gender === 'female' ? '여성' : '남성'} · ${state.profile.height ? `${state.profile.height}cm` : '미입력'}${d.currentBmi ? ` (BMI ${d.currentBmi})` : ''}</span>
+        </div>
+        <div class="bg-white rounded-lg p-2.5 border border-indigo-100">
+          <span class="text-[10px] font-bold text-slate-400 block">현재 설정 주기</span>
+          <span class="font-extrabold text-indigo-700">${state.regimen.dose}mg / ${state.regimen.interval}일</span>
+        </div>
+        <div class="bg-white rounded-lg p-2.5 border border-indigo-100">
+          <span class="text-[10px] font-bold text-slate-400 block">오늘 추정 체내 농도</span>
+          <span class="font-extrabold text-slate-900">${d.todayConc.toFixed(2)} mg</span>
+        </div>
+        <div class="bg-white rounded-lg p-2.5 border border-indigo-100">
+          <span class="text-[10px] font-bold text-slate-400 block">구간 투약 / 전체 누적</span>
+          <span class="font-extrabold text-slate-900">${d.filteredInj.length}회 / 총 ${d.allInjCount}회</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. 체중 및 체성분 변화 -->
+    <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3.5 space-y-2">
+      <div class="flex items-center justify-between">
+        <span class="font-extrabold text-slate-900 text-sm">2. 체중 · 체성분 변화 (${d.filteredBody.length}일 측정)</span>
+        ${state.goalWeight ? `<span class="text-[11px] font-bold text-indigo-600">목표 체중 ${state.goalWeight}kg</span>` : ''}
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <div class="bg-white rounded-lg p-2.5 border border-slate-200/70 flex items-center justify-between">
+          <span class="font-bold text-slate-500">체중 변화</span>
+          <div>${fmtCh(d.weightCh, 'kg', true)}</div>
+        </div>
+        <div class="bg-white rounded-lg p-2.5 border border-slate-200/70 flex items-center justify-between">
+          <span class="font-bold text-slate-500">체지방량 변화</span>
+          <div>${fmtCh(d.fatCh, 'kg', true)}</div>
+        </div>
+        <div class="bg-white rounded-lg p-2.5 border border-slate-200/70 flex items-center justify-between">
+          <span class="font-bold text-slate-500">골격근량 변화</span>
+          <div>${fmtCh(d.muscleCh, 'kg', false)}</div>
+        </div>
+        <div class="bg-white rounded-lg p-2.5 border border-slate-200/70 flex items-center justify-between">
+          <span class="font-bold text-slate-500">기초대사량(BMR)</span>
+          <div>${fmtCh(d.bmrCh, 'kcal', false)}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. 기간 내 투약 이력 및 용량 변화 -->
+    <div class="rounded-xl bg-white border border-slate-200/80 p-3.5 space-y-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="font-extrabold text-slate-900 text-sm">3. 투약 이력 및 용량 변화</span>
+        <span class="text-[11px] font-bold text-indigo-700">${d.doseFlow.length > 0 ? `용량 흐름: ${d.doseFlow.map(x => `${x}mg`).join(' → ')}` : '투약 기록 없음'}</span>
+      </div>
+      <div class="overflow-x-auto rounded-lg border border-slate-200 max-h-48 overflow-y-auto">
+        <table class="w-full text-[11px] text-left">
+          <thead class="bg-slate-50 text-slate-500 font-bold border-b border-slate-200 sticky top-0">
+            <tr>
+              <th class="px-3 py-2">투약일</th>
+              <th class="px-3 py-2">용량</th>
+              <th class="px-3 py-2">펜 유형</th>
+              <th class="px-3 py-2">부위 / 메모</th>
+            </tr>
+          </thead>
+          <tbody>${injRowsHtml}</tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 4. 위장 부작용 및 식욕 억제 체감 요약 -->
+    <div class="rounded-xl bg-rose-50/50 border border-rose-200/70 p-3.5 space-y-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="font-extrabold text-rose-900 text-sm">4. 위장 부작용 · 식욕 억제 체감 요약</span>
+        <span class="text-[11px] font-bold text-slate-600">${d.avgAppetite != null ? `평균 식욕 억제 ${d.avgAppetite} / 5점 (${d.appetiteEntries.length}일)` : '식욕 점수 기록 없음'}</span>
+      </div>
+      ${seHtml}
+    </div>`;
+}
+
+function copyClinicReportText() {
+  try {
+    const d = buildClinicReportData(clinicReportRangeDays);
+    const fmt = (ch, unit) => ch.latest == null ? '기록 없음' : (ch.delta != null ? `${ch.first}→${ch.latest}${unit} (${ch.delta > 0 ? '+' : ''}${ch.delta}${unit})` : `${ch.latest}${unit}`);
+    const seTxt = d.seSummaryList.length > 0
+      ? d.seSummaryList.map(s => `${s.plainLabel} ${s.count}회${s.avgConc != null ? `(평균 ${s.avgConc}mg)` : ''}`).join(', ')
+      : '특이 부작용 기록 없음';
+    const injTxt = d.filteredInj.length > 0
+      ? d.filteredInj.map(i => `  - ${i.date}: ${i.dose}mg${i.penType === 'kwikpen' ? ` (퀵펜 ${i.kwikpenDose}mg/${i.clicks}클릭)` : ''}${i.memo ? ` [${i.memo}]` : ''}`).join('\n')
+      : '  - 기록 없음';
+
+    const lines = [
+      `[마운자로 진료용 경과 요약 리포트 - ${d.today}]`,
+      `• 조회 구간: ${d.rangeLabel}`,
+      `• 신체 정보: ${state.profile.gender === 'female' ? '여성' : '남성'} / 키 ${state.profile.height || '미입력'}cm${d.currentBmi ? ` / BMI ${d.currentBmi}` : ''}`,
+      `• 현재 주기: ${state.regimen.dose}mg / ${state.regimen.interval}일 (오늘 추정 체내 농도 ${d.todayConc.toFixed(2)}mg)`,
+      `• 체중 변화: ${fmt(d.weightCh, 'kg')} | 체지방: ${fmt(d.fatCh, 'kg')} | 골격근: ${fmt(d.muscleCh, 'kg')} | BMR: ${fmt(d.bmrCh, 'kcal')}`,
+      `• 식욕 억제: ${d.avgAppetite != null ? `평균 ${d.avgAppetite}/5점 (${d.appetiteEntries.length}일 기록)` : '기록 없음'}`,
+      `• 부작용 요약: ${seTxt}`,
+      `• 투약 이력 (${d.filteredInj.length}회):`,
+      injTxt
+    ].join('\n');
+
+    navigator.clipboard?.writeText(lines)
+      .then(() => showToast('🩺 병원 진료용 요약 텍스트가 복사되었습니다!'))
+      .catch(() => showToast('복사에 실패했습니다.', 'error'));
+  } catch (err) {
+    console.error('copyClinicReportText error:', err);
+    showToast('요약 텍스트 생성 중 오류가 발생했습니다.', 'error');
+  }
+}
+
+function printClinicReport() {
+  try {
+    const contentEl = document.getElementById('clinic-report-body');
+    const metaText = document.getElementById('clinic-report-meta')?.textContent || '';
+    if (!contentEl) return;
+    const win = window.open('', '_blank', 'width=860,height=960');
+    if (!win) {
+      showToast('팝업이 차단되어 인쇄 창을 열 수 없습니다. 팝업 허용 후 다시 시도해 주세요.', 'error');
+      return;
+    }
+    win.document.write(`<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><title>마운자로 진료용 요약 리포트</title><script src="https://cdn.tailwindcss.com"><\/script><style>body{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;padding:24px;color:#0f172a;}@media print{body{padding:0;}}</style></head><body><div class="max-w-2xl mx-auto space-y-4"><div class="border-b pb-3"><h1 class="text-xl font-black">🩺 마운자로 투약 · 경과 요약 리포트</h1><p class="text-xs text-slate-500 mt-1">${escapeHtml(metaText)}</p></div><div class="space-y-4 text-xs">${contentEl.innerHTML}</div><p class="text-[10px] text-slate-400 pt-3 border-t">* 환자 자가 기록(마즌자로) 기준이며, 체내 농도는 평균 반감기 5일 참고 추정치입니다.</p></div><script>setTimeout(function(){window.print();}, 500);<\/script></body></html>`);
+    win.document.close();
+  } catch (err) {
+    console.error('printClinicReport error:', err);
+    showToast('인쇄 창을 여는 중 오류가 발생했습니다.', 'error');
+  }
+}
