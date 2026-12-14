@@ -72,6 +72,14 @@ const BODY_TAGS = [
   { id: 'hungry', label: '⚡ 식욕폭발' },
   { id: 'workout', label: '💪 운동' }
 ];
+const SIDE_EFFECT_OPTIONS = [
+  { id: 'nausea', emoji: '🤢', label: '울렁거림' },
+  { id: 'heartburn', emoji: '🔥', label: '속쓰림' },
+  { id: 'constipation', emoji: '🧱', label: '변비' },
+  { id: 'fatigue', emoji: '🥱', label: '피로감' },
+  { id: 'diarrhea', emoji: '💧', label: '설사' },
+  { id: 'headache', emoji: '🤕', label: '두통' }
+];
 const STORAGE_KEYS = {
   REGIMEN: 'mj_apk_regimen_v1',
   INJECTIONS: 'mj_apk_injections_v1',
@@ -82,6 +90,7 @@ const STORAGE_KEYS = {
   STOCK_HISTORY: 'mj_apk_stock_hist_v1',
   KWIKPEN: 'mj_apk_kwikpen_v1',
   APPETITE: 'mj_apk_appetite_v1',
+  SIDE_EFFECTS: 'mj_apk_side_effects_v1',
   FEEDBACK: 'mj_apk_feedback_v1',
   DAILY_HABITS: 'mj_apk_habits_v1',
   FASTING: 'mj_apk_fasting_v1'
@@ -206,6 +215,7 @@ const state = {
   stockHistory: loadStorage(STORAGE_KEYS.STOCK_HISTORY, []),
   kwikpen: normalizeKwikpen(loadStorage(STORAGE_KEYS.KWIKPEN, null)),
   appetiteLogs: loadStorage(STORAGE_KEYS.APPETITE, {}),
+  sideEffectLogs: loadStorage(STORAGE_KEYS.SIDE_EFFECTS, {}),
   feedbackHistory: loadStorage(STORAGE_KEYS.FEEDBACK, []),
   dailyHabits: loadStorage(STORAGE_KEYS.DAILY_HABITS, {}),
   fasting: loadStorage(STORAGE_KEYS.FASTING, { active: false, startTs: null, goalHours: 16 }),
@@ -254,6 +264,7 @@ function exportStatePayload(includePhotos = false) {
     stockHistory: state.stockHistory,
     kwikpen: state.kwikpen,
     appetiteLogs: state.appetiteLogs,
+    sideEffectLogs: state.sideEffectLogs,
     dailyHabits: state.dailyHabits,
     fasting: state.fasting,
     updatedAt: Date.now()
@@ -273,6 +284,7 @@ function applyCloudPayload(d, resetIfEmpty = false) {
       state.stockHistory = [];
       state.kwikpen = normalizeKwikpen(null);
       state.appetiteLogs = {};
+      state.sideEffectLogs = {};
       state.dailyHabits = {};
       state.fasting = { active: false, startTs: null, goalHours: 16 };
       saveAll(true);
@@ -289,6 +301,7 @@ function applyCloudPayload(d, resetIfEmpty = false) {
   if (Array.isArray(d.stockHistory)) state.stockHistory = d.stockHistory;
   if (d.kwikpen) state.kwikpen = normalizeKwikpen(d.kwikpen);
   if (d.appetiteLogs && typeof d.appetiteLogs === 'object') state.appetiteLogs = d.appetiteLogs;
+  if (d.sideEffectLogs && typeof d.sideEffectLogs === 'object') state.sideEffectLogs = d.sideEffectLogs;
   if (d.dailyHabits && typeof d.dailyHabits === 'object') state.dailyHabits = d.dailyHabits;
   if (d.fasting && typeof d.fasting === 'object') state.fasting = d.fasting;
   saveAll(true);
@@ -306,6 +319,7 @@ function saveAll(skipCloudSync = false) {
     localStorage.setItem(STORAGE_KEYS.STOCK_HISTORY, JSON.stringify(state.stockHistory));
     localStorage.setItem(STORAGE_KEYS.KWIKPEN, JSON.stringify(state.kwikpen));
     localStorage.setItem(STORAGE_KEYS.APPETITE, JSON.stringify(state.appetiteLogs));
+    localStorage.setItem(STORAGE_KEYS.SIDE_EFFECTS, JSON.stringify(state.sideEffectLogs));
     localStorage.setItem(STORAGE_KEYS.FEEDBACK, JSON.stringify(state.feedbackHistory));
     localStorage.setItem(STORAGE_KEYS.DAILY_HABITS, JSON.stringify(state.dailyHabits));
     localStorage.setItem(STORAGE_KEYS.FASTING, JSON.stringify(state.fasting));
@@ -373,6 +387,7 @@ function openBackupModal() {
   const penStats = getTotalPenStats();
   const kpOverview = typeof getKwikpenOverview === 'function' ? getKwikpenOverview() : { unopenedPens: 0, ap: null, activeRemMg: 0 };
   const appetiteCnt = Object.keys(state.appetiteLogs || {}).length;
+  const sideEffCnt = Object.values(state.sideEffectLogs || {}).filter(arr => Array.isArray(arr) && arr.length > 0).length;
   const profTxt = `${state.profile.gender === 'female' ? '여성' : '남성'}${state.profile.height ? ` · ${state.profile.height}cm` : ''}${state.goalWeight ? ` · 목표 ${state.goalWeight}kg` : ''}`;
   document.getElementById('backup-summary-box').innerHTML = `
     <div>• 기본 주기: <strong>${state.regimen.dose}mg / ${state.regimen.interval}일 주기</strong></div>
@@ -381,12 +396,12 @@ function openBackupModal() {
     <div>• 퀵펜 재고: <strong>미개봉 ${kpOverview.unopenedPens}펜${kpOverview.ap ? ` + 개봉 ${kpOverview.ap.penDose}mg (잔여 ${kpOverview.activeRemMg}mg)` : ''}</strong></div>
     <div>• 투약 기록: <strong>${state.injections.length}건</strong></div>
     <div>• 체중 · 체성분 기록: <strong>${state.bodyLogs.length}건</strong> (첨부 사진 ${photoCnt}장 포함)</div>
-    <div>• 식욕 억제 점수 기록: <strong>${appetiteCnt}일</strong></div>`;
+    <div>• 식욕 억제 · 부작용 기록: <strong>식욕 ${appetiteCnt}일 · 부작용 ${sideEffCnt}일</strong></div>`;
   document.getElementById('backup-modal').classList.remove('hidden');
 }
 function closeBackupModal() { document.getElementById('backup-modal').classList.add('hidden'); }
 function exportFullBackupJson() {
-  const payload = { app: 'mounjaro-tracker', version: 5, exportedAt: new Date().toISOString(), data: exportStatePayload(true) };
+  const payload = { app: 'mounjaro-tracker', version: 6, exportedAt: new Date().toISOString(), data: exportStatePayload(true) };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a'); a.href = url; a.download = `마즌자로_전체백업_${getTodayStr()}.json`;
