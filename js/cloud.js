@@ -423,4 +423,3 @@ window.CloudSync = {
 };
 
 initCloudEngine();
-```
