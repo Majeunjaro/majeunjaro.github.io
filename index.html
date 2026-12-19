@@ -2143,12 +2143,26 @@
           <span>🔑 공용 Gemini API 키 설정 (체성분 · 식단 AI · 의견)</span>
           <span id="api-key-toggle-icon">▼</span>
         </button>
-        <div id="api-key-box" class="hidden mt-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-[11px]">
-          <p class="text-slate-600 leading-relaxed font-semibold">무료 Gemini API 키 연결 순서 (이 기기에만 저장):</p>
-          <ol class="list-decimal list-inside text-[10px] text-slate-500 space-y-1 leading-relaxed">
-            <li>Google AI Studio (<strong class="text-slate-700">aistudio.google.com</strong>)에 접속합니다. <a href="https://aistudio.google.com" target="_blank" rel="noopener noreferrer" class="ml-1 inline-flex items-center px-1.5 py-0.5 rounded bg-indigo-100 hover:bg-indigo-200 text-indigo-700 font-bold no-underline">새창 ↗</a></li>
-            <li>API 키 만들기(Create API key)로 <code class="px-1 py-0.5 rounded bg-slate-200 text-slate-700">AIza...</code> 또는 <code class="px-1 py-0.5 rounded bg-slate-200 text-slate-700">AQ...</code> 키를 발급받습니다.</li>
+        <div id="api-key-box" class="hidden mt-2.5 p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5 text-[11px]">
+          <div class="rounded-lg bg-emerald-50 border border-emerald-200/70 px-2.5 py-1.5 text-[10px] font-bold text-emerald-900 leading-snug">
+            ✓ 무료 등급 · 카드 등록 불필요 · 내 기기 브라우저에만 저장 (서버 전송 없음)
+          </div>
+          <p class="text-slate-700 leading-relaxed font-extrabold">무료 Gemini API 키 3단계 연결:</p>
+          <ol class="list-decimal list-inside text-[10px] text-slate-600 space-y-1 leading-relaxed">
+            <li>Google AI Studio (<strong class="text-slate-800">aistudio.google.com</strong>)에 접속해 구글 로그인합니다. <a href="https://aistudio.google.com" target="_blank" rel="noopener noreferrer" class="ml-1 inline-flex items-center px-1.5 py-0.5 rounded bg-indigo-100 hover:bg-indigo-200 text-indigo-700 font-bold no-underline">새창 ↗</a></li>
+            <li><strong>Get API key → API 키 만들기(Create API key)</strong>로 <code class="px-1 py-0.5 rounded bg-slate-200 text-slate-700">AIza...</code> 또는 <code class="px-1 py-0.5 rounded bg-slate-200 text-slate-700">AQ...</code> 키를 생성해 복사합니다.</li>
+            <li>아래 칸에 붙여넣고 <strong>저장</strong>을 누르면 한 번 등록으로 계속 유지됩니다.</li>
           </ol>
+          <div class="rounded-lg bg-white border border-slate-200/80 px-2.5 py-2 space-y-1 text-[10px] text-slate-600">
+            <div class="font-extrabold text-slate-800">등록하면 바로 열리는 AI 기능 4가지</div>
+            <div class="grid grid-cols-2 gap-x-2 gap-y-0.5">
+              <span>• 체성분(인바디) 사진 인식</span>
+              <span>• 식단 사진 칼로리 예측</span>
+              <span>• 없는 음식 AI 자동 검색</span>
+              <span>• 체성분·식단 AI 의견</span>
+            </div>
+            <p class="text-slate-400 pt-1 border-t border-slate-100">※ 오류·지연 시 위 모델 선택에서 다른 무료 모델로 바꿔 보세요. 무료 한도가 차면 잠시 후 다시 됩니다.</p>
+          </div>
           <div class="flex items-center justify-between gap-2 pt-0.5">
             <label for="custom-api-model-select" class="text-[11px] font-bold text-slate-600 shrink-0">무료 AI 모델</label>
             <select id="custom-api-model-select" onchange="saveCustomApiModel(this.value)" class="flex-1 px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:ring-1 focus:ring-indigo-500">
@@ -2496,7 +2510,7 @@
   <script src="./js/body.js?v=20261219p"></script>
   <script src="./js/meals.js?v=20261219r"></script>
   <script src="./js/demo.js?v=20261219q"></script>
-  <script type="module" src="./js/cloud.js?v=20261219m"></script>
+  <script type="module" src="./js/cloud.js?v=20261219s"></script>
   <script>
     if (typeof renderCurrentTab === 'function') renderCurrentTab();
     if (typeof renderSimAiOpinionBox === 'function') renderSimAiOpinionBox();
