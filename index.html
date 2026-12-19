@@ -392,7 +392,7 @@
       <div id="dash-kwikpen-card" class="hidden bg-white rounded-2xl border border-amber-200/90 p-4 sm:p-5 shadow-sm space-y-3"></div>
 
       <!-- 최신 체성분 4대 KPI -->
-      <div id="dash-kpi-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"></div>
+      <div id="dash-kpi-grid" data-clarity-mask="true" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"></div>
 
       <!-- 일별 식욕 억제 점수 (1~5점) & 마지노선 농도 분석 -->
       <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3.5">
@@ -734,7 +734,7 @@
     <!-- ======================================================================
          TAB 2: 투약 기록 & 내 주기 설정
          ====================================================================== -->
-    <section id="tab-injections" class="tab-panel hidden space-y-5">
+    <section id="tab-injections" data-clarity-mask="true" class="tab-panel hidden space-y-5">
       <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -1247,7 +1247,7 @@
     <!-- ======================================================================
          TAB 5: 체중 · 체성분
          ====================================================================== -->
-    <section id="tab-body" class="tab-panel hidden space-y-5">
+    <section id="tab-body" data-clarity-mask="true" class="tab-panel hidden space-y-5">
       <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -1556,7 +1556,7 @@
     <!-- ======================================================================
          TAB: 식단 기록 (건강 · 식단 그룹 내 서브탭)
          ====================================================================== -->
-    <section id="tab-meals" class="tab-panel hidden space-y-5">
+    <section id="tab-meals" data-clarity-mask="true" class="tab-panel hidden space-y-5">
       <!-- AI 식사 사진 칼로리 예측 & 식단 기록 -->
       <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -2208,7 +2208,7 @@
         </div>
         <button type="button" onclick="closeChangelogModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 font-bold">✕</button>
       </div>
-      <div class="space-y-3.5 text-xs">
+      <div id="changelog-list" class="space-y-3.5 text-xs">
         <div class="space-y-1">
           <div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 font-bold">v2.5</span><span class="font-bold text-slate-900">2026.12.19</span></div>
           <ul class="list-disc list-inside text-slate-600 space-y-0.5 leading-relaxed">
@@ -2250,15 +2250,15 @@
   <!-- =========================================================================
        분리된 7개 자바스크립트 모듈 로드 (순서 유지 · 캐시 방지 버전 적용)
        ========================================================================= -->
-  <script src="./js/core.js?v=20261219e"></script>
+  <script src="./js/core.js?v=20261219g"></script>
   <script src="./js/dashboard.js?v=20261219e"></script>
   <script src="./js/injections.js?v=20261215"></script>
   <script src="./js/stock.js?v=20261215"></script>
   <script src="./js/simulator.js?v=20261215"></script>
-  <script src="./js/body.js?v=20261219e"></script>
-  <script src="./js/meals.js?v=20261219e"></script>
-  <script src="./js/demo.js?v=20261219e"></script>
-  <script type="module" src="./js/cloud.js?v=20261219f"></script>
+  <script src="./js/body.js?v=20261219g"></script>
+  <script src="./js/meals.js?v=20261219g"></script>
+  <script src="./js/demo.js?v=20261219g"></script>
+  <script type="module" src="./js/cloud.js?v=20261219g"></script>
   <script>
     if (typeof renderCurrentTab === 'function') renderCurrentTab();
     if (typeof renderSimAiOpinionBox === 'function') renderSimAiOpinionBox();
