@@ -181,7 +181,8 @@ const STORAGE_KEYS = {
   FEEDBACK: 'mj_apk_feedback_v1',
   DAILY_HABITS: 'mj_apk_habits_v1',
   FASTING: 'mj_apk_fasting_v1',
-  MEAL_LOGS: 'mj_apk_meals_v1'
+  MEAL_LOGS: 'mj_apk_meals_v1',
+  WORKOUT_LOGS: 'mj_apk_workouts_v1'
 };
 const KWIKPEN_TARGET_DOSES = [1.25, 2.5, 3.75, 5, 6.25, 7.5, 10, 12.5, 15];
 const APPETITE_SCORES = [
@@ -307,6 +308,7 @@ const state = {
   feedbackHistory: loadStorage(STORAGE_KEYS.FEEDBACK, []),
   dailyHabits: loadStorage(STORAGE_KEYS.DAILY_HABITS, {}),
   mealLogs: loadStorage(STORAGE_KEYS.MEAL_LOGS, {}),
+  workoutLogs: loadStorage(STORAGE_KEYS.WORKOUT_LOGS, {}),
   fasting: loadStorage(STORAGE_KEYS.FASTING, { active: false, startTs: null, goalHours: 16 }),
   roadmapPreset: 'balanced',
   inspectDate: getTodayStr(),
@@ -356,6 +358,7 @@ function exportStatePayload(includePhotos = false) {
     sideEffectLogs: state.sideEffectLogs,
     dailyHabits: state.dailyHabits,
     mealLogs: state.mealLogs,
+    workoutLogs: state.workoutLogs,
     fasting: state.fasting,
     updatedAt: Date.now()
   };
@@ -377,6 +380,7 @@ function applyCloudPayload(d, resetIfEmpty = false) {
       state.sideEffectLogs = {};
       state.dailyHabits = {};
       state.mealLogs = {};
+      state.workoutLogs = {};
       state.fasting = { active: false, startTs: null, goalHours: 16 };
       saveAll(true);
       renderAll();
@@ -395,6 +399,7 @@ function applyCloudPayload(d, resetIfEmpty = false) {
   if (d.sideEffectLogs && typeof d.sideEffectLogs === 'object') state.sideEffectLogs = d.sideEffectLogs;
   if (d.dailyHabits && typeof d.dailyHabits === 'object') state.dailyHabits = d.dailyHabits;
   if (d.mealLogs && typeof d.mealLogs === 'object') state.mealLogs = d.mealLogs;
+  if (d.workoutLogs && typeof d.workoutLogs === 'object') state.workoutLogs = d.workoutLogs;
   if (d.fasting && typeof d.fasting === 'object') state.fasting = d.fasting;
   saveAll(true);
   renderAll();
@@ -415,6 +420,7 @@ function saveAll(skipCloudSync = false) {
     localStorage.setItem(STORAGE_KEYS.FEEDBACK, JSON.stringify(state.feedbackHistory));
     localStorage.setItem(STORAGE_KEYS.DAILY_HABITS, JSON.stringify(state.dailyHabits));
     localStorage.setItem(STORAGE_KEYS.MEAL_LOGS, JSON.stringify(state.mealLogs));
+    localStorage.setItem(STORAGE_KEYS.WORKOUT_LOGS, JSON.stringify(state.workoutLogs || {}));
     localStorage.setItem(STORAGE_KEYS.FASTING, JSON.stringify(state.fasting));
   } catch (e) {
     showToast('저장 공간이 부족합니다. 오래된 사진을 정리해 주세요.', 'error');
@@ -970,6 +976,7 @@ function renderCurrentTab() {
   if (state.activeTab === 'simulator' && typeof renderSimulator === 'function') renderSimulator();
   if (state.activeTab === 'body' && typeof renderBody === 'function') renderBody();
   if (state.activeTab === 'meals' && typeof renderMealsSection === 'function') renderMealsSection();
+  if (state.activeTab === 'meals' && typeof renderWorkoutsSection === 'function') renderWorkoutsSection();
 }
 function renderAll() {
   renderHeader();
@@ -979,6 +986,7 @@ function renderAll() {
   if (typeof renderSimulator === 'function') renderSimulator();
   if (typeof renderBody === 'function') renderBody();
   if (typeof renderMealsSection === 'function') renderMealsSection();
+  if (typeof renderWorkoutsSection === 'function') renderWorkoutsSection();
 }
 
 let appInitialized = false;
