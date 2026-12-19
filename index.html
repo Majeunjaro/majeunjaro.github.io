@@ -213,6 +213,8 @@
           <a href="./side-effects.html" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold whitespace-nowrap transition-colors">🩺 부작용 대처법</a>
           <a href="./kwikpen.html" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold whitespace-nowrap transition-colors">🔄 퀵펜 클릭표</a>
           <a href="./diet-tips.html" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold whitespace-nowrap transition-colors">🥩 근손실·정체기</a>
+          <a href="./injection-guide.html" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold whitespace-nowrap transition-colors">🩹 주사 부위</a>
+          <a href="./faq.html" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold whitespace-nowrap transition-colors">❓ FAQ</a>
         </nav>
       </div>
 
@@ -399,6 +401,84 @@
         </div>
       </div>
 
+      <!-- AI 식사 사진 칼로리 예측 & 식단 기록 -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">🍽️ AI 식사 사진 칼로리 예측 · 식단 기록</h2>
+            <p class="text-xs text-slate-500 mt-0.5">식사 사진을 올리면 본인 API 키(Gemini)로 칼로리와 탄단지를 예측해 식단에 추가합니다.</p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span id="meal-date-badge" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600">오늘 식단</span>
+            <button id="meal-api-status-badge" type="button" onclick="toggleMealApiSettings()" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200 transition-colors">⚙️ API 키 설정</button>
+          </div>
+        </div>
+
+        <!-- Gemini API 키 설정 패널 (BYOK - localStorage 전용) -->
+        <div id="meal-api-settings" class="hidden rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-2.5 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-extrabold text-slate-800">🔑 Google Gemini API 키 설정 (이 기기에만 저장)</span>
+            <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-[11px] font-bold text-indigo-600 hover:underline">무료 키 발급 →</a>
+          </div>
+          <p class="text-[11px] text-slate-500 leading-relaxed">GitHub Pages 보안을 위해 API 키는 서버나 코드에 저장되지 않고 현재 브라우저(localStorage)에만 보관됩니다.</p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input id="meal-gemini-key-input" type="password" placeholder="AIzaSy... API 키 입력" class="sm:col-span-2 px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <select id="meal-gemini-model-select" class="px-2.5 py-2 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-700">
+              <option value="gemini-2.5-flash">gemini-2.5-flash (권장)</option>
+              <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+            </select>
+          </div>
+          <div class="flex items-center justify-end gap-2">
+            <button type="button" onclick="clearMealApiKey()" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-600 font-bold">삭제</button>
+            <button type="button" onclick="saveMealApiKey()" class="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold">키 저장</button>
+          </div>
+        </div>
+
+        <!-- 사진 업로드 + AI 분석 -->
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-xs font-extrabold transition-colors">
+            <span>📷 식사 사진 선택/촬영</span>
+            <input id="meal-photo-input" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleMealPhotoSelected(this)" />
+          </label>
+          <button id="meal-analyze-btn" type="button" onclick="analyzeMealPhotoWithAI()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-extrabold transition-colors">✨ AI 칼로리 예측</button>
+        </div>
+
+        <div id="meal-photo-preview-wrap" class="hidden flex items-start gap-3 rounded-xl bg-slate-50 border border-slate-200 p-2.5">
+          <img id="meal-photo-preview-img" src="" alt="식사 사진 미리보기" class="w-20 h-20 rounded-lg object-cover border border-slate-200 shrink-0" />
+          <div class="flex-1 min-w-0 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold text-slate-600">첨부된 사진</span>
+              <button type="button" onclick="clearMealPhotoDraft()" class="text-[11px] font-bold text-rose-600 hover:underline">제거</button>
+            </div>
+            <div id="meal-ai-note" class="hidden"></div>
+          </div>
+        </div>
+
+        <!-- 식단 입력 폼 -->
+        <div class="grid grid-cols-2 sm:grid-cols-6 gap-2 text-xs">
+          <select id="meal-type-select" class="px-2.5 py-2 rounded-xl border border-slate-300 bg-white font-bold text-slate-700">
+            <option value="breakfast">🌅 아침</option>
+            <option value="lunch" selected>☀️ 점심</option>
+            <option value="dinner">🌙 저녁</option>
+            <option value="snack">🍎 간식</option>
+          </select>
+          <input id="meal-name-input" type="text" placeholder="음식명 (예: 닭가슴살 샐러드)" class="col-span-1 sm:col-span-2 px-3 py-2 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <input id="meal-kcal-input" type="number" min="0" placeholder="kcal" class="px-3 py-2 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <input id="meal-protein-input" type="number" min="0" placeholder="단백질(g)" class="px-3 py-2 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <input id="meal-carbs-input" type="number" min="0" placeholder="탄수(g)" class="px-3 py-2 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <input id="meal-fat-input" type="number" min="0" placeholder="지방(g)" class="px-3 py-2 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <label class="col-span-2 sm:col-span-4 flex items-center gap-2 text-[11px] font-semibold text-slate-600 cursor-pointer px-1">
+            <input id="meal-sync-protein-chk" type="checkbox" checked class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+            추가 시 오늘의 단백질 섭취량 위젯에 자동 합산하기
+          </label>
+          <button type="button" onclick="addMealEntry()" class="col-span-2 sm:col-span-2 py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold transition-colors">+ 식단에 추가</button>
+        </div>
+
+        <!-- 일별 요약 바 & 식단 리스트 -->
+        <div id="meal-summary-bar" class="grid grid-cols-4 gap-2"></div>
+        <div id="meal-log-list" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
+      </div>
+
       <!-- 반응형 광고 배너 슬롯 #1 -->
       <div id="ad-slot-mid" class="ad-slot-container"></div>
 
@@ -406,7 +486,7 @@
       <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
         <div class="mb-3">
           <h2 class="text-base font-bold text-slate-900">체내 농도 & 체중 통합 추이 (최근 3주 ~ 향후 2주)</h2>
-          <p class="text-xs text-slate-500 mt-0.5">실선은 실제 투약 기록, 점선은 현재 설정 주기 기준 예상 농도입니다.</p>
+          <p class="text-xs text-slate-500 mt-0.5">왼쪽 축: 체중(kg) · 오른쪽 축: 마운자로 체내 농도(mg) · 점선은 예정 주기 예상 농도</p>
         </div>
         <div class="relative h-72 sm:h-80 w-full">
           <canvas id="timeline-chart"></canvas>
@@ -1477,6 +1557,10 @@
         <span class="text-slate-300">·</span>
         <a href="./diet-tips.html" class="hover:text-indigo-600 underline underline-offset-2">근손실·정체기</a>
         <span class="text-slate-300">·</span>
+        <a href="./injection-guide.html" class="hover:text-indigo-600 underline underline-offset-2">주사 부위 가이드</a>
+        <span class="text-slate-300">·</span>
+        <a href="./faq.html" class="hover:text-indigo-600 underline underline-offset-2">FAQ</a>
+        <span class="text-slate-300">·</span>
         <a href="./about.html" class="hover:text-indigo-600 underline underline-offset-2">서비스 소개 · 면책조항</a>
         <span class="text-slate-300">·</span>
         <a href="./privacy.html" class="hover:text-indigo-600 underline underline-offset-2">개인정보처리방침</a>
@@ -1743,7 +1827,7 @@
     <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4 max-h-[88vh] overflow-y-auto" onclick="event.stopPropagation()">
       <div class="flex items-center justify-between">
         <div>
-          <h4 class="font-bold text-slate-900 text-base">☁️ Google 계정 · 클라우드 동기화</h4>
+          <h4 class="font-bold text-slate-900 text-base">☁️ Google · 카카오 계정 동기화</h4>
           <p class="text-xs text-slate-500 mt-0.5">로그인하면 사용자별 기록이 개인 클라우드에 자동 분리 저장됩니다.</p>
         </div>
         <button type="button" onclick="closeAuthModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 font-bold">✕</button>
@@ -1758,6 +1842,12 @@
             <path fill="#EA4335" d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
           </svg>
           Google 계정으로 계속하기
+        </button>
+        <button id="btn-kakao-login" type="button" onclick="handleKakaoSignIn()" class="w-full py-3 px-4 rounded-xl bg-[#FEE500] hover:bg-[#FDD800] text-[#191919] text-xs font-extrabold shadow-xs flex items-center justify-center gap-2 transition-colors">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="#191919">
+            <path d="M12 3C6.48 3 2 6.52 2 10.86c0 2.78 1.84 5.22 4.62 6.62-.15.54-.98 3.47-1.01 3.69 0 0-.02.17.09.24.11.06.24.01.24.01.32-.04 3.7-2.44 4.28-2.85.58.08 1.17.13 1.78.13 5.52 0 10-3.52 10-7.84C22 6.52 17.52 3 12 3z"/>
+          </svg>
+          카카오계정으로 로그인
         </button>
       </div>
       <div id="auth-logged-in-actions" class="hidden space-y-2">
@@ -1778,6 +1868,13 @@
           <div class="flex items-center justify-end gap-1.5">
             <button type="button" onclick="clearCustomCloudConfig()" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-600 font-bold">초기화</button>
             <button type="button" onclick="saveCustomCloudConfig()" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white font-bold">연결 저장</button>
+          </div>
+          <div class="pt-2 border-t border-slate-200 space-y-1.5">
+            <label class="block font-bold text-slate-700">카카오 로그인 JavaScript 키 (선택)</label>
+            <div class="flex gap-1.5">
+              <input id="kakao-js-key-input" type="text" placeholder="Kakao Developers JS 키" class="flex-1 px-2 py-1.5 rounded-lg border border-slate-300 bg-white font-mono text-[10px]" />
+              <button type="button" onclick="saveKakaoJsKey()" class="px-2.5 py-1.5 rounded-lg bg-[#FEE500] text-[#191919] font-bold">저장</button>
+            </div>
           </div>
         </div>
       </div>
@@ -1985,13 +2082,14 @@
   <!-- =========================================================================
        분리된 7개 자바스크립트 모듈 로드 (순서 유지 · 캐시 방지 버전 적용)
        ========================================================================= -->
-  <script src="./js/core.js?v=20261215"></script>
-  <script src="./js/dashboard.js?v=20261215"></script>
+  <script src="./js/core.js?v=20261219"></script>
+  <script src="./js/dashboard.js?v=20261219"></script>
   <script src="./js/injections.js?v=20261215"></script>
   <script src="./js/stock.js?v=20261215"></script>
   <script src="./js/simulator.js?v=20261215"></script>
-  <script src="./js/body.js?v=20261215"></script>
-  <script type="module" src="./js/cloud.js?v=20261215"></script>
+  <script src="./js/body.js?v=20261219"></script>
+  <script src="./js/meals.js?v=20261219"></script>
+  <script type="module" src="./js/cloud.js?v=20261219"></script>
   <script>
     if (typeof renderCurrentTab === 'function') renderCurrentTab();
     if (typeof renderSimAiOpinionBox === 'function') renderSimAiOpinionBox();

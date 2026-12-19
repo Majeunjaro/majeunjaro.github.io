@@ -188,6 +188,7 @@ function adjustWater(deltaMl) {
   state.dailyHabits[d] = { ...h, water: next };
   saveAll();
   renderDailyHabitWidget();
+  if (typeof renderMealsSection === 'function') renderMealsSection();
   if (deltaMl > 0) showToast(`💧 수분 +${deltaMl}mL 기록 (누적 ${next.toLocaleString()}mL · 체성분 기록에 연동됨)`);
 }
 
@@ -472,15 +473,16 @@ function renderDashboard() {
         { label: '실제 체내 농도 (mg)', data: actualArr, yAxisID: 'yConc', borderColor: accentHex, backgroundColor: `${accentHex}28`, fill: true, borderWidth: 2.5, tension: 0.25, pointRadius: 0 },
         { label: '예정 주기 예상 농도 (mg)', data: projArr, yAxisID: 'yConc', borderColor: '#8b5cf6', borderWidth: 2, borderDash: [5, 4], tension: 0.25, pointRadius: 0 }
       ];
+      const hasWeight = weightArr.some(v => v != null);
       const scales = {
-        x: { ticks: { font: { size: 10 }, maxTicksLimit: 10 }, grid: { display: false } },
-        yConc: { position: 'left', beginAtZero: true, ticks: { font: { size: 10 }, color: accentHex, callback: v => `${v}mg` } }
+        x: { ticks: { font: { size: 10 }, maxTicksLimit: 10 }, grid: { display: false } }
       };
-      if (weightArr.some(v => v != null)) {
+      if (hasWeight) {
         const wb = typeof computeNiceBounds === 'function' ? computeNiceBounds(weightArr, [], 'kg') : { min: undefined, max: undefined };
-        scales.yWeight = { position: 'right', min: wb.min, max: wb.max, grid: { drawOnChartArea: false }, ticks: { font: { size: 10 }, color: '#059669', callback: v => `${Number(v).toFixed(1)}kg` } };
+        scales.yWeight = { position: 'left', min: wb.min, max: wb.max, ticks: { font: { size: 10 }, color: '#059669', callback: v => `${Number(v).toFixed(1)}kg` } };
         datasets.push({ label: '체중 (kg)', data: weightArr, yAxisID: 'yWeight', borderColor: '#059669', backgroundColor: '#059669', borderWidth: 2.5, spanGaps: true, tension: 0.25, pointRadius: 3.5 });
       }
+      scales.yConc = { position: 'right', beginAtZero: true, grid: { drawOnChartArea: !hasWeight }, ticks: { font: { size: 10 }, color: accentHex, callback: v => `${v}mg` } };
       charts.timeline = new Chart(document.getElementById('timeline-chart'), {
         type: 'line',
         data: { labels, datasets },

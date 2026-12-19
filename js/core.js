@@ -93,7 +93,8 @@ const STORAGE_KEYS = {
   SIDE_EFFECTS: 'mj_apk_side_effects_v1',
   FEEDBACK: 'mj_apk_feedback_v1',
   DAILY_HABITS: 'mj_apk_habits_v1',
-  FASTING: 'mj_apk_fasting_v1'
+  FASTING: 'mj_apk_fasting_v1',
+  MEAL_LOGS: 'mj_apk_meals_v1'
 };
 const KWIKPEN_TARGET_DOSES = [1.25, 2.5, 3.75, 5, 6.25, 7.5, 10, 12.5, 15];
 const APPETITE_SCORES = [
@@ -218,6 +219,7 @@ const state = {
   sideEffectLogs: loadStorage(STORAGE_KEYS.SIDE_EFFECTS, {}),
   feedbackHistory: loadStorage(STORAGE_KEYS.FEEDBACK, []),
   dailyHabits: loadStorage(STORAGE_KEYS.DAILY_HABITS, {}),
+  mealLogs: loadStorage(STORAGE_KEYS.MEAL_LOGS, {}),
   fasting: loadStorage(STORAGE_KEYS.FASTING, { active: false, startTs: null, goalHours: 16 }),
   roadmapPreset: 'balanced',
   inspectDate: getTodayStr(),
@@ -266,6 +268,7 @@ function exportStatePayload(includePhotos = false) {
     appetiteLogs: state.appetiteLogs,
     sideEffectLogs: state.sideEffectLogs,
     dailyHabits: state.dailyHabits,
+    mealLogs: state.mealLogs,
     fasting: state.fasting,
     updatedAt: Date.now()
   };
@@ -286,6 +289,7 @@ function applyCloudPayload(d, resetIfEmpty = false) {
       state.appetiteLogs = {};
       state.sideEffectLogs = {};
       state.dailyHabits = {};
+      state.mealLogs = {};
       state.fasting = { active: false, startTs: null, goalHours: 16 };
       saveAll(true);
       renderAll();
@@ -303,6 +307,7 @@ function applyCloudPayload(d, resetIfEmpty = false) {
   if (d.appetiteLogs && typeof d.appetiteLogs === 'object') state.appetiteLogs = d.appetiteLogs;
   if (d.sideEffectLogs && typeof d.sideEffectLogs === 'object') state.sideEffectLogs = d.sideEffectLogs;
   if (d.dailyHabits && typeof d.dailyHabits === 'object') state.dailyHabits = d.dailyHabits;
+  if (d.mealLogs && typeof d.mealLogs === 'object') state.mealLogs = d.mealLogs;
   if (d.fasting && typeof d.fasting === 'object') state.fasting = d.fasting;
   saveAll(true);
   renderAll();
@@ -322,6 +327,7 @@ function saveAll(skipCloudSync = false) {
     localStorage.setItem(STORAGE_KEYS.SIDE_EFFECTS, JSON.stringify(state.sideEffectLogs));
     localStorage.setItem(STORAGE_KEYS.FEEDBACK, JSON.stringify(state.feedbackHistory));
     localStorage.setItem(STORAGE_KEYS.DAILY_HABITS, JSON.stringify(state.dailyHabits));
+    localStorage.setItem(STORAGE_KEYS.MEAL_LOGS, JSON.stringify(state.mealLogs));
     localStorage.setItem(STORAGE_KEYS.FASTING, JSON.stringify(state.fasting));
   } catch (e) {
     showToast('저장 공간이 부족합니다. 오래된 사진을 정리해 주세요.', 'error');
@@ -540,6 +546,8 @@ function toggleCloudConfigForm() {
   if (willOpen && window.CloudSync) document.getElementById('cloud-cfg-textarea').value = window.CloudSync.getSavedConfigText() || '';
 }
 function handleGoogleSignIn() { if (window.CloudSync) window.CloudSync.signInWithGoogle(); }
+function handleKakaoSignIn() { if (window.CloudSync) window.CloudSync.signInWithKakao(); }
+function saveKakaoJsKey() { const el = document.getElementById('kakao-js-key-input'); if (window.CloudSync && el) window.CloudSync.saveKakaoJsKey(el.value); }
 function handleGoogleSignOut() { if (window.CloudSync) window.CloudSync.signOutUser(); }
 function handleManualCloudPush() { if (window.CloudSync) window.CloudSync.pushNow(true); }
 function handleManualCloudPull() { if (window.CloudSync) window.CloudSync.pullNow(true); }

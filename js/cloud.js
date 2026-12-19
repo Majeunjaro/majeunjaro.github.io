@@ -4,7 +4,7 @@
 // =========================================================================
 import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
 import {
-  getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect,
+  getAuth, GoogleAuthProvider, OAuthProvider, signInWithPopup, signInWithRedirect,
   getRedirectResult, signInWithCustomToken, signInAnonymously, signOut, onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 import {
@@ -25,6 +25,9 @@ const LAST_VISIT_DATE_KEY = 'mj_last_visit_date_v1';
 const FIRST_VISIT_FLAG_KEY = 'mj_first_visit_v1';
 const TAB_TRACK_DATE_KEY = 'mj_tab_track_day_v1';
 const NOTICE_DISMISSED_KEY = 'mj_notice_dismissed_v1';
+const KAKAO_JS_KEY_STORAGE = 'mj_kakao_js_key_v1';
+const KAKAO_USER_STORAGE = 'mj_kakao_user_v1';
+const DEFAULT_KAKAO_JS_KEY = ''; // 카카오 디벨로퍼스 JavaScript 키 입력 시 기본 활성화
 const ADMIN_EMAILS = ['myongkkoyariong@gmail.com', 'kyuu16@gmail.com'];
 const appId = typeof __app_id !== 'undefined' ? __app_id : 'majeunjaro-web';
 
@@ -109,6 +112,8 @@ function detectPageKey() {
   if (path.endsWith('side-effects.html')) return 'page_side_effects';
   if (path.endsWith('kwikpen.html')) return 'page_kwikpen';
   if (path.endsWith('diet-tips.html')) return 'page_diet_tips';
+  if (path.endsWith('injection-guide.html')) return 'page_injection_guide';
+  if (path.endsWith('faq.html')) return 'page_faq';
   if (path.endsWith('storage-travel.html')) return 'page_storage_travel';
   if (path.endsWith('about.html')) return 'page_about';
   if (path.endsWith('privacy.html')) return 'page_privacy';
@@ -239,26 +244,69 @@ window.dismissSiteNotice = function (ts) {
 // =========================================================================
 // Google 로그인 UI & 사용자별 클라우드 동기화
 // =========================================================================
+
+function getActiveKakaoJsKey() {
+  if (DEFAULT_KAKAO_JS_KEY) return DEFAULT_KAKAO_JS_KEY.trim();
+  try { return (localStorage.getItem(KAKAO_JS_KEY_STORAGE) || '').trim(); } catch { return ''; }
+}
+
+function getStoredKakaoUser() {
+  try {
+    const raw = localStorage.getItem(KAKAO_USER_STORAGE);
+    return raw ? JSON.parse(raw) : null;
+  } catch { return null; }
+}
+
+function loadKakaoSdk() {
+  return new Promise((resolve, reject) => {
+    if (window.Kakao) return resolve(window.Kakao);
+    const script = document.createElement('script');
+    script.src = 'https://t1.kakaocdn.net/kakao_js_sdk/2.7.2/kakao.min.js';
+    script.crossOrigin = 'anonymous';
+    script.onload = () => window.Kakao ? resolve(window.Kakao) : reject(new Error('Kakao SDK 로드 실패'));
+    script.onerror = () => reject(new Error('Kakao SDK 스크립트를 불러오지 못했습니다.'));
+    document.head.appendChild(script);
+  });
+}
+
+async function handleKakaoCallbackIfNeeded() {
+  const url = new URL(location.href);
+  const code = url.searchParams.get('code');
+  if (!code) return;
+  try {
+    // OIDC/커스텀 서버 연동 시 code를 전달할 수 있도록 안내 후 파라미터 정리
+    url.searchParams.delete('code');
+    history.replaceState({}, '', url.pathname + url.search + url.hash);
+  } catch (_) {}
+}
+
 function updateAuthUI() {
   const btn = document.getElementById('auth-header-btn');
   const card = document.getElementById('auth-status-card');
   const loggedOutBox = document.getElementById('auth-logged-out-actions');
   const loggedInBox = document.getElementById('auth-logged-in-actions');
+  const kakaoUser = getStoredKakaoUser();
   const isGoogleUser = Boolean(currentUser && !currentUser.isAnonymous);
+  const isLoggedIn = isGoogleUser || Boolean(kakaoUser);
 
   if (btn) {
-    btn.innerHTML = isGoogleUser
-      ? `<span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-[10px] font-extrabold flex items-center justify-center">${safeEscape((currentUser.displayName || 'U').slice(0, 1))}</span><span class="hidden sm:inline max-w-[76px] truncate">${safeEscape(currentUser.displayName || '내 계정')}</span><span class="w-2 h-2 rounded-full bg-emerald-500"></span>`
+    const labelName = isGoogleUser ? (currentUser.displayName || '내 계정') : (kakaoUser?.nickname || '카카오');
+    btn.innerHTML = isLoggedIn
+      ? `<span class="w-5 h-5 rounded-full ${isGoogleUser ? 'bg-indigo-600 text-white' : 'bg-[#FEE500] text-[#191919]'} text-[10px] font-extrabold flex items-center justify-center">${safeEscape(labelName.slice(0, 1))}</span><span class="hidden sm:inline max-w-[76px] truncate">${safeEscape(labelName)}</span><span class="w-2 h-2 rounded-full bg-emerald-500"></span>`
       : `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z"/><path fill="#FBBC05" d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 000 10.76l3.98-3.09z"/><path fill="#EA4335" d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></svg><span>로그인</span>`;
   }
   if (card) {
-    card.innerHTML = isGoogleUser
-      ? `<div class="font-extrabold text-slate-900">${safeEscape(currentUser.displayName || 'Google 사용자')}</div><div class="text-[11px] text-slate-500">${safeEscape(currentUser.email || '')}</div><div class="text-[10px] text-emerald-700 font-bold mt-0.5">● ${safeEscape(syncStatusText)}</div>`
-      : `<div class="font-bold text-slate-800">현재 비로그인 상태입니다</div><p class="text-[11px] text-slate-500 mt-0.5">Google 계정으로 로그인하면 기록이 클라우드에 동기화됩니다.</p>`;
+    if (isGoogleUser) {
+      card.innerHTML = `<div class="font-extrabold text-slate-900">${safeEscape(currentUser.displayName || 'Google 사용자')}</div><div class="text-[11px] text-slate-500">${safeEscape(currentUser.email || '')}</div><div class="text-[10px] text-emerald-700 font-bold mt-0.5">● ${safeEscape(syncStatusText)}</div>`;
+    } else if (kakaoUser) {
+      card.innerHTML = `<div class="font-extrabold text-slate-900 flex items-center gap-1.5"><span class="px-1.5 py-0.5 rounded bg-[#FEE500] text-[#191919] text-[10px] font-black">K</span>${safeEscape(kakaoUser.nickname || '카카오 사용자')}</div><div class="text-[11px] text-slate-500">${safeEscape(kakaoUser.email || '카카오 계정 연결됨')}</div><div class="text-[10px] text-amber-700 font-bold mt-0.5">● 카카오 연결됨 (기기 로컬 저장 모드)</div>`;
+    } else {
+      card.innerHTML = `<div class="font-bold text-slate-800">현재 비로그인 상태입니다</div><p class="text-[11px] text-slate-500 mt-0.5">Google 또는 카카오 계정으로 로그인해 기록을 관리할 수 있습니다.</p>`;
+    }
   }
   if (loggedOutBox && loggedInBox) {
-    loggedOutBox.classList.toggle('hidden', isGoogleUser);
-    loggedInBox.classList.toggle('hidden', !isGoogleUser);
+    loggedOutBox.classList.toggle('hidden', isLoggedIn);
+    loggedInBox.classList.toggle('hidden', !isLoggedIn);
   }
 }
 
@@ -395,9 +443,67 @@ window.CloudSync = {
       }
     }
   },
+  async signInWithKakao() {
+    // 1) Firebase OIDC (oidc.kakao)가 설정되어 있는 경우 우선 시도
+    if (auth) {
+      try {
+        const provider = new OAuthProvider('oidc.kakao');
+        provider.addScope('profile_nickname');
+        provider.addScope('account_email');
+        await signInWithPopup(auth, provider);
+        if (typeof window.showToast === 'function') window.showToast('카카오 계정으로 로그인되었습니다!');
+        if (typeof window.closeAuthModal === 'function') window.closeAuthModal();
+        return;
+      } catch (err) {
+        const code = err?.code || '';
+        // OIDC 미설정 에러인 경우 아래 Kakao JS SDK 안내/흐름으로 자연스럽게 폴백
+        if (code !== 'auth/operation-not-allowed' && code !== 'auth/invalid-provider-id' && code !== 'auth/configuration-not-found' && code !== 'auth/unauthorized-domain') {
+          if (code === 'auth/popup-blocked') {
+            await signInWithRedirect(auth, new OAuthProvider('oidc.kakao'));
+            return;
+          }
+          if (code === 'auth/popup-closed-by-user') return;
+        }
+      }
+    }
+
+    // 2) Kakao JavaScript SDK 방식 (카카오 디벨로퍼스 JS 키 필요)
+    const jsKey = getActiveKakaoJsKey();
+    if (!jsKey) {
+      document.getElementById('cloud-cfg-form')?.classList.remove('hidden');
+      const icon = document.getElementById('cloud-cfg-toggle-icon');
+      if (icon) icon.textContent = '▲';
+      if (typeof window.showToast === 'function') {
+        window.showToast('카카오 로그인을 활성화하려면 아래 설정에서 Kakao JavaScript 키를 입력하거나 Firebase OIDC(oidc.kakao)를 연결해 주세요.', 'error');
+      }
+      return;
+    }
+
+    try {
+      const Kakao = await loadKakaoSdk();
+      if (!Kakao.isInitialized()) Kakao.init(jsKey);
+      if (Kakao.Auth?.authorize) {
+        Kakao.Auth.authorize({
+          redirectUri: location.origin + location.pathname,
+          scope: 'profile_nickname'
+        });
+      }
+    } catch (err) {
+      if (typeof window.showToast === 'function') window.showToast(err?.message || '카카오 로그인 실행 중 오류가 발생했습니다.', 'error');
+    }
+  },
+  saveKakaoJsKey(k) {
+    const clean = String(k || '').trim();
+    try {
+      if (clean) localStorage.setItem(KAKAO_JS_KEY_STORAGE, clean);
+      else localStorage.removeItem(KAKAO_JS_KEY_STORAGE);
+    } catch (_) {}
+    if (typeof window.showToast === 'function') window.showToast(clean ? '카카오 JavaScript 키가 저장되었습니다.' : '카카오 키가 삭제되었습니다.');
+  },
   async signOutUser() {
     if (!auth) return;
     detachDocListener();
+    try { localStorage.removeItem(KAKAO_USER_STORAGE); } catch (_) {}
     await signOut(auth);
     currentUser = null;
     if (typeof window.applyCloudPayload === 'function') window.applyCloudPayload(null, true);
@@ -412,7 +518,8 @@ window.CloudSync = {
   },
   async saveCustomConfig(t) {
     localStorage.setItem(CUSTOM_CLOUD_CFG_KEY, t.trim());
-    await initCloudEngine();
+    await handleKakaoCallbackIfNeeded();
+initCloudEngine();
     if (typeof window.showToast === 'function') window.showToast('연결 저장됨');
   },
   async clearCustomConfig() {
