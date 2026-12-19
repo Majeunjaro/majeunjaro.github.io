@@ -523,6 +523,15 @@ function applyTheme(redrawCharts = false) {
   const colorKey = THEME_PRESETS[state.theme?.color] ? state.theme.color : 'lavender';
   const preset = THEME_PRESETS[colorKey];
   if (typeof syncHeaderLogoColor === 'function') syncHeaderLogoColor(preset, colorKey);
+  const isDarkHeroSolid = ['red', 'blue', 'green'].includes(colorKey);
+  root.style.setProperty('--accent-hero-chip-bg', isDarkHeroSolid ? 'rgba(255, 255, 255, 0.16)' : 'rgba(255, 255, 255, 0.72)');
+  root.style.setProperty('--accent-hero-chip-hover', isDarkHeroSolid ? 'rgba(255, 255, 255, 0.28)' : 'rgba(255, 255, 255, 0.95)');
+  root.style.setProperty('--accent-hero-chip-border', isDarkHeroSolid ? 'rgba(255, 255, 255, 0.26)' : (preset.vars['--accent-hero-border'] || '#d7cef3'));
+  root.style.setProperty('--accent-hero-chip-ink', isDarkHeroSolid ? '#ffffff' : (preset.vars['--accent-hero-ink'] || '#2e2657'));
+  root.style.setProperty('--accent-hero-active-bg', isDarkHeroSolid ? '#ffffff' : (preset.vars['--accent-600'] || '#7f72c7'));
+  root.style.setProperty('--accent-hero-active-ink', isDarkHeroSolid ? (preset.vars['--accent-700'] || '#1e293b') : '#ffffff');
+  root.style.setProperty('--accent-hero-active-sub', isDarkHeroSolid ? (preset.vars['--accent-600'] || '#475569') : 'rgba(255, 255, 255, 0.85)');
+  root.style.setProperty('--accent-hero-scheme', isDarkHeroSolid ? 'dark' : 'light');
   document.documentElement.classList.toggle('dark', mode === 'dark');
   Object.entries(preset.vars).forEach(([k, v]) => document.documentElement.style.setProperty(k, v));
   const metaTheme = document.querySelector('meta[name="theme-color"]');
