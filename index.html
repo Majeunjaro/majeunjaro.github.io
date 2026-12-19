@@ -81,14 +81,68 @@
     .border-indigo-100, .border-indigo-200, .border-indigo-200\/80 { border-color: var(--accent-200) !important; }
     .border-indigo-500, .border-indigo-600 { border-color: var(--accent-600) !important; }
     .accent-indigo-600 { accent-color: var(--accent-600) !important; }
-    .theme-hero-grad { background: linear-gradient(145deg, #0f172a 0%, #1e293b 100%) !important; border: 1px solid rgba(255,255,255,0.06); }
+    .theme-hero-grad {
+      background: var(--accent-hero-bg, #ece8fb) !important;
+      color: var(--accent-hero-ink, #2e2657) !important;
+      border: 1px solid var(--accent-hero-border, #d7cef3) !important;
+    }
+    .theme-hero-grad .text-indigo-100,
+    .theme-hero-grad .text-indigo-100\/90,
+    .theme-hero-grad .text-indigo-200 {
+      color: var(--accent-hero-sub, #5a4f96) !important;
+    }
+    .theme-hero-grad .bg-white\/15,
+    .theme-hero-grad .bg-white\/10 {
+      background-color: rgba(255, 255, 255, 0.72) !important;
+      color: var(--accent-hero-ink, #2e2657) !important;
+      border-color: var(--accent-hero-border, #d7cef3) !important;
+    }
+    .theme-hero-grad .bg-white\/10:hover,
+    .theme-hero-grad .bg-white\/20:hover {
+      background-color: rgba(255, 255, 255, 0.95) !important;
+    }
+    .theme-hero-grad #dash-date-input {
+      color: var(--accent-hero-ink, #2e2657) !important;
+      color-scheme: light !important;
+    }
+    .theme-hero-grad .border-white\/15,
+    .theme-hero-grad .border-white\/20 {
+      border-color: var(--accent-hero-border, #d7cef3) !important;
+    }
+    .theme-hero-grad .bg-white.text-indigo-700 {
+      background-color: var(--accent-600, #7f72c7) !important;
+      color: #ffffff !important;
+    }
+    .theme-hero-grad .bg-white.text-indigo-700 .text-indigo-500 {
+      color: rgba(255, 255, 255, 0.85) !important;
+    }
+    html.dark .theme-hero-grad {
+      background: var(--accent-hero-dark-bg, #25213b) !important;
+      color: #f8fafc !important;
+      border-color: rgba(255, 255, 255, 0.1) !important;
+    }
+    html.dark .theme-hero-grad .text-indigo-100,
+    html.dark .theme-hero-grad .text-indigo-100\/90,
+    html.dark .theme-hero-grad .text-indigo-200 {
+      color: #cbd5e1 !important;
+    }
+    html.dark .theme-hero-grad .bg-white\/15,
+    html.dark .theme-hero-grad .bg-white\/10 {
+      background-color: rgba(255, 255, 255, 0.08) !important;
+      color: #f1f5f9 !important;
+      border-color: rgba(255, 255, 255, 0.14) !important;
+    }
+    html.dark .theme-hero-grad #dash-date-input {
+      color: #f8fafc !important;
+      color-scheme: dark !important;
+    }
     .surface-card { background-color: #ffffff; border: 1px solid #e6e8ec; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03); }
     .tabular-nums { font-variant-numeric: tabular-nums; }
     .bg-slate-50 { background-color: #f6f7f9; }
     .shadow-sm { box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important; }
     .shadow-md { box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06) !important; }
     html.dark .surface-card { background-color: #111827 !important; border-color: #1e293b !important; }
-    .theme-logo-grad { background: linear-gradient(135deg, var(--accent-grad-from), var(--accent-grad-to)) !important; }
+    .theme-logo-grad { background: var(--accent-600, #7f72c7) !important; }
 
     html.dark body { background-color: #0b1120 !important; color: #f1f5f9 !important; }
     html.dark header, html.dark nav.fixed { background-color: rgba(15, 23, 42, 0.94) !important; border-color: #1e293b !important; }
@@ -202,6 +256,18 @@
     <!-- 원격 긴급 공지 배너 (관리자 페이지에서 제어) -->
     <div id="site-notice-banner" class="hidden"></div>
 
+    <!-- 체험 모드 안내 배너 (가상 데이터 사용 중일 때만 표시) -->
+    <div id="demo-mode-banner" class="hidden rounded-2xl border border-indigo-200 bg-indigo-50 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div class="flex items-center gap-2 font-bold text-indigo-900">
+        <span class="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[10px]">체험 중</span>
+        <span id="demo-mode-label">가상 30일 데이터로 둘러보는 중입니다</span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button type="button" onclick="openDemoModal()" class="px-2.5 py-1 rounded-lg bg-white border border-indigo-200 text-indigo-700 font-bold hover:bg-indigo-100">시나리오 변경</button>
+        <button type="button" onclick="exitDemoMode()" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white font-bold hover:bg-slate-800">체험 종료 (내 기록 복귀)</button>
+      </div>
+    </div>
+
     <!-- 통합 탭 서브 내비게이션 (투약·계획 / 건강·식단) -->
     <div id="subnav-meds" class="hidden flex items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200/70 w-full sm:w-fit">
       <button type="button" data-tab="injections" onclick="switchTab('injections')" class="subtab-btn flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-all">투약 기록</button>
@@ -219,7 +285,7 @@
     <section id="tab-dashboard" class="tab-panel space-y-5">
       <!-- 서비스 한 줄 소개 & 핵심 가이드 바로가기 (SEO · 애드센스 탐색 구조 보강) -->
       <div class="bg-white rounded-2xl border border-slate-200 px-4 py-3 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-        <span class="text-[11px] font-bold text-slate-500 whitespace-nowrap shrink-0">핵심 가이드</span>
+        <div class="flex items-center gap-2 shrink-0"><span class="text-[11px] font-bold text-slate-500 whitespace-nowrap">핵심 가이드</span><button type="button" onclick="openDemoModal()" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/80 text-indigo-700 text-[11px] font-bold whitespace-nowrap transition-colors">👀 체험하기</button></div>
         <nav aria-label="마운자로 핵심 가이드 모음" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
           <a href="./guide.html" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-bold whitespace-nowrap transition-colors">약동학·위고비 비교</a>
           <a href="./dosing.html" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold whitespace-nowrap transition-colors">용량별 가이드</a>
@@ -1565,6 +1631,12 @@
         <button type="button" onclick="openFeedbackModal()" class="hover:text-indigo-600 underline underline-offset-2">✉️ 문의 · 개선의견 보내기</button>
         <span class="text-slate-300">·</span>
         <button type="button" onclick="openAuthModal()" class="hover:text-indigo-600 underline underline-offset-2">클라우드 동기화 / 계정</button>
+        <span class="text-slate-300">·</span>
+        <button type="button" onclick="openDemoModal()" class="hover:text-indigo-600 underline underline-offset-2">체험 모드</button>
+        <span class="text-slate-300">·</span>
+        <button type="button" onclick="openChangelogModal()" class="hover:text-indigo-600 underline underline-offset-2">업데이트 내역</button>
+        <span class="text-slate-300">·</span>
+        <a href="./admin.html" class="hover:text-indigo-600 underline underline-offset-2">관리자</a>
       </div>
       <p class="pt-1 text-[11px] text-slate-400">
         © 2026 마즌자로 (majeunjaro.github.io). All rights reserved. 무단 복제 및 재배포 금지.
@@ -2087,6 +2159,65 @@
     </div>
   </div>
 
+  <!-- 체험 모드 (30일 가상 데이터) 선택 모달 -->
+  <div id="demo-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeDemoModal()">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4 max-h-[86vh] overflow-y-auto" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h4 class="font-bold text-slate-900 text-base">👀 마즌자로 체험 모드</h4>
+          <p class="text-xs text-slate-500 mt-0.5">최근 30일치 가상 데이터로 모든 그래프와 기능을 둘러볼 수 있습니다.</p>
+        </div>
+        <button type="button" onclick="closeDemoModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 font-bold">✕</button>
+      </div>
+      <div id="demo-scenario-grid" class="space-y-2"></div>
+      <p class="text-[11px] text-slate-400 leading-relaxed">* 체험 중에는 클라우드 동기화가 자동 일시정지되며, 상단 [체험 종료]를 누르면 원래 기록으로 안전하게 복귀합니다.</p>
+    </div>
+  </div>
+
+  <!-- 업데이트 내역 (Changelog) 모달 -->
+  <div id="changelog-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeChangelogModal()">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4 max-h-[82vh] overflow-y-auto" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h4 class="font-bold text-slate-900 text-base">📋 업데이트 내역</h4>
+          <p class="text-xs text-slate-500 mt-0.5">마즌자로의 주요 기능 개선 및 변경 사항입니다.</p>
+        </div>
+        <button type="button" onclick="closeChangelogModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 font-bold">✕</button>
+      </div>
+      <div class="space-y-3.5 text-xs">
+        <div class="space-y-1">
+          <div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 font-bold">v2.5</span><span class="font-bold text-slate-900">2026.12.19</span></div>
+          <ul class="list-disc list-inside text-slate-600 space-y-0.5 leading-relaxed">
+            <li>파스텔 원톤 컬러 테마 8종(라벤더·로즈·민트·블루·그린·피치·버터·모노) 적용</li>
+            <li>첫 방문자용 체험 모드 추가 (남성·여성·고도비만·유지기 30일 가상 데이터)</li>
+            <li>하단 관리자 페이지 진입 버튼 및 업데이트 내역 창 추가</li>
+          </ul>
+        </div>
+        <div class="space-y-1 pt-2 border-t border-slate-100">
+          <div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-bold">v2.4</span><span class="font-bold text-slate-900">2026.12.19</span></div>
+          <ul class="list-disc list-inside text-slate-600 space-y-0.5 leading-relaxed">
+            <li>5개 탭을 3개 핵심 탭(홈 · 투약·계획 · 건강·식단)으로 통합</li>
+            <li>식단 기록(AI 칼로리 예측) 전용 탭 및 홈 식단 요약 카드 추가</li>
+            <li>대시보드 통합 차트 좌우 축 교체 (왼쪽: 체중 kg / 오른쪽: 농도 mg)</li>
+            <li>공용 Gemini API 키 설정을 계정 동기화 팝업 한 곳으로 통합</li>
+            <li>주사 부위 가이드(injection-guide.html) 및 자주 묻는 질문(faq.html) 추가</li>
+            <li>카카오톡 로그인 연동(Firebase OIDC / JS 키) UI 추가</li>
+          </ul>
+        </div>
+        <div class="space-y-1 pt-2 border-t border-slate-100">
+          <div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-bold">v2.3</span><span class="font-bold text-slate-900">2026.12.14</span></div>
+          <ul class="list-disc list-inside text-slate-600 space-y-0.5 leading-relaxed">
+            <li>병원 진료용 요약 리포트, 위장 부작용 상한선 분석, 퀵펜 진행 현황 카드 추가</li>
+            <li>가이드 페이지(용량별·부작용·퀵펜·근손실/정체기) 확장</li>
+          </ul>
+        </div>
+      </div>
+      <div class="pt-2 border-t border-slate-100 flex justify-end">
+        <button type="button" onclick="closeChangelogModal()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">닫기</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 토스트 알림 -->
   <div id="toast-box" class="hidden fixed bottom-20 md:bottom-6 right-4 left-4 md:left-auto z-50 flex justify-center md:justify-end pointer-events-none">
     <div id="toast-inner" class="px-4 py-3 rounded-xl shadow-lg text-xs font-bold bg-slate-900 text-white pointer-events-auto"></div>
@@ -2095,13 +2226,14 @@
   <!-- =========================================================================
        분리된 7개 자바스크립트 모듈 로드 (순서 유지 · 캐시 방지 버전 적용)
        ========================================================================= -->
-  <script src="./js/core.js?v=20261219c"></script>
+  <script src="./js/core.js?v=20261219d"></script>
   <script src="./js/dashboard.js?v=20261219"></script>
   <script src="./js/injections.js?v=20261215"></script>
   <script src="./js/stock.js?v=20261215"></script>
   <script src="./js/simulator.js?v=20261215"></script>
   <script src="./js/body.js?v=20261219b"></script>
-  <script src="./js/meals.js?v=20261219c"></script>
+  <script src="./js/meals.js?v=20261219d"></script>
+  <script src="./js/demo.js?v=20261219d"></script>
   <script type="module" src="./js/cloud.js?v=20261219"></script>
   <script>
     if (typeof renderCurrentTab === 'function') renderCurrentTab();
