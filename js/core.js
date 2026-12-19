@@ -330,7 +330,7 @@ const state = {
   zoomLevel: 1,
   zoomPan: 1,
   isFullscreenOpen: false,
-  visibleBodyCount: 20,
+  visibleBodyCount: 5,
   selectedBodyTags: [],
   photoDraft: null,
   excel: null,
