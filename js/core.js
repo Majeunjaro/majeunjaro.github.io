@@ -780,18 +780,50 @@ function downloadNextShotIcs() { openIcsModal('next'); }
 // =========================================================================
 // 탭 전환 · 공통 렌더링 · 앱 초기화
 // =========================================================================
+function getNavGroupForTab(tabId) {
+  if (tabId === 'injections' || tabId === 'stock' || tabId === 'simulator') return 'meds';
+  if (tabId === 'body' || tabId === 'meals') return 'health';
+  return 'dashboard';
+}
+
 function switchTab(tabId) {
+  if (tabId === 'meds') tabId = state.lastMedsTab || 'injections';
+  if (tabId === 'health') tabId = state.lastHealthTab || 'body';
   state.activeTab = tabId;
+  const group = getNavGroupForTab(tabId);
+  if (group === 'meds') state.lastMedsTab = tabId;
+  if (group === 'health') state.lastHealthTab = tabId;
+
   document.querySelectorAll('.tab-panel').forEach(el => el.classList.add('hidden'));
   document.getElementById(`tab-${tabId}`)?.classList.remove('hidden');
+
+  // 상단/하단 3개 통합 네비게이션 활성화
   document.querySelectorAll('.desktop-tab').forEach(btn => {
-    const active = btn.dataset.tab === tabId;
-    btn.className = `desktop-tab px-2.5 lg:px-3 py-1.5 rounded-lg text-xs lg:text-sm font-semibold whitespace-nowrap transition-all ${active ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/50'}`;
+    const active = btn.dataset.nav === group;
+    btn.className = `desktop-tab px-4 py-1.5 rounded-lg text-[13px] font-semibold whitespace-nowrap transition-all ${
+      active ? 'bg-slate-900 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
+    }`;
   });
   document.querySelectorAll('.mobile-tab').forEach(btn => {
-    const active = btn.dataset.tab === tabId;
-    btn.className = `mobile-tab flex flex-col items-center justify-center min-h-[58px] py-2 px-1 gap-1 rounded-2xl text-[11px] font-bold leading-tight transition-all active:scale-95 ${active ? 'text-indigo-600 bg-indigo-50 shadow-xs' : 'text-slate-500 hover:text-slate-700'}`;
+    const active = btn.dataset.nav === group;
+    btn.className = `mobile-tab flex flex-col items-center justify-center min-h-[54px] py-1.5 px-2 gap-1 rounded-xl text-[11px] font-semibold leading-tight transition-all active:scale-95 ${
+      active ? 'text-slate-900 bg-slate-100' : 'text-slate-400 hover:text-slate-700'
+    }`;
   });
+
+  // 그룹별 세그먼트 서브탭 바 표시 및 활성화
+  const medsSub = document.getElementById('subnav-meds');
+  const healthSub = document.getElementById('subnav-health');
+  if (medsSub) medsSub.classList.toggle('hidden', group !== 'meds');
+  if (healthSub) healthSub.classList.toggle('hidden', group !== 'health');
+
+  document.querySelectorAll('.subtab-btn').forEach(btn => {
+    const active = btn.dataset.tab === tabId;
+    btn.className = `subtab-btn flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
+      active ? 'bg-white text-slate-900 shadow-xs border border-slate-200/80' : 'text-slate-500 hover:text-slate-800 border border-transparent'
+    }`;
+  });
+
   try { window.scrollTo(0, 0); } catch (_) {}
   if (window.CloudSync?.trackTab) window.CloudSync.trackTab(tabId);
   renderCurrentTab();
@@ -807,6 +839,7 @@ function renderCurrentTab() {
   if (state.activeTab === 'stock' && typeof renderStock === 'function') renderStock();
   if (state.activeTab === 'simulator' && typeof renderSimulator === 'function') renderSimulator();
   if (state.activeTab === 'body' && typeof renderBody === 'function') renderBody();
+  if (state.activeTab === 'meals' && typeof renderMealsSection === 'function') renderMealsSection();
 }
 function renderAll() {
   renderHeader();
@@ -815,6 +848,7 @@ function renderAll() {
   if (typeof renderStock === 'function') renderStock();
   if (typeof renderSimulator === 'function') renderSimulator();
   if (typeof renderBody === 'function') renderBody();
+  if (typeof renderMealsSection === 'function') renderMealsSection();
 }
 
 let appInitialized = false;
