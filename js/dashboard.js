@@ -1142,3 +1142,218 @@ function printClinicReport() {
     showToast('인쇄 창을 여는 중 오류가 발생했습니다.', 'error');
   }
     }
+
+
+// ===== 최근 7일 주간 요약 PNG 카드 =====
+function buildWeeklyCardData() {
+  const today = getTodayStr();
+  const start = addDays(today, -6);
+  const injList = getSortedInjections().filter(i => i.date >= start && i.date <= today);
+  const injCount = injList.length;
+  const totalDose = Number(injList.reduce((s, i) => s + (Number(i.dose) || 0), 0).toFixed(2));
+
+  const bodyAll = (state.bodyLogs || []).slice().sort((a, b) => a.date.localeCompare(b.date));
+  const bodyWeek = bodyAll.filter(b => b.date >= start && b.date <= today && Number(b.weight) > 0);
+  const latestBody = bodyAll.filter(b => Number(b.weight) > 0).slice(-1)[0] || null;
+  let weightDiffStr = '기록 대기';
+  let latestWeightStr = latestBody ? `${Number(latestBody.weight).toFixed(1)} kg` : '-';
+  if (bodyWeek.length >= 2) {
+    const diff = Number((Number(bodyWeek[bodyWeek.length - 1].weight) - Number(bodyWeek[0].weight)).toFixed(1));
+    weightDiffStr = `${diff > 0 ? '+' : ''}${diff} kg`;
+  } else if (bodyWeek.length === 1 && bodyAll.length >= 2) {
+    const prev = bodyAll.filter(b => b.date < start && Number(b.weight) > 0).slice(-1)[0];
+    if (prev) {
+      const diff = Number((Number(bodyWeek[0].weight) - Number(prev.weight)).toFixed(1));
+      weightDiffStr = `${diff > 0 ? '+' : ''}${diff} kg`;
+    } else {
+      weightDiffStr = '기록 1건';
+    }
+  }
+
+  const appEntries = Object.entries(state.appetiteLogs || {})
+    .filter(([d, sc]) => d >= start && d <= today && sc >= 1 && sc <= 5);
+  const avgApp = appEntries.length > 0
+    ? `${(appEntries.reduce((s, [, sc]) => s + Number(sc), 0) / appEntries.length).toFixed(1)} / 5`
+    : '-';
+
+  const habitMap = state.habitLogs || {};
+  let waterGoalDays = 0;
+  let proteinGoalDays = 0;
+  let habitLoggedDays = 0;
+  const wTarget = latestBody ? Math.round(Number(latestBody.weight) * 30) : 2000;
+  const pTarget = latestBody ? Math.round(Number(latestBody.weight) * 1.2) : 80;
+  for (let i = 0; i < 7; i++) {
+    const dStr = addDays(start, i);
+    const h = habitMap[dStr];
+    if (h && ((Number(h.waterMl) || 0) > 0 || (Number(h.proteinG) || 0) > 0)) {
+      habitLoggedDays++;
+      if ((Number(h.waterMl) || 0) >= wTarget) waterGoalDays++;
+      if ((Number(h.proteinG) || 0) >= pTarget) proteinGoalDays++;
+    }
+  }
+
+  const currentConc = Number((calcConcOnDate(getSortedInjections(), today, true) || 0).toFixed(2));
+  return { today, start, injCount, totalDose, latestWeightStr, weightDiffStr, avgApp, appCount: appEntries.length, habitLoggedDays, waterGoalDays, proteinGoalDays, currentConc };
+}
+
+function renderWeeklyCardCanvas() {
+  const d = buildWeeklyCardData();
+  const W = 1080;
+  const H = 1350;
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+
+  // Background gradient
+  const grad = ctx.createLinearGradient(0, 0, W, H);
+  grad.addColorStop(0, '#0f172a');
+  grad.addColorStop(0.55, '#1e1b4b');
+  grad.addColorStop(1, '#0b1120');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle decorative glow circles
+  ctx.fillStyle = 'rgba(99, 102, 241, 0.20)';
+  ctx.beginPath(); ctx.arc(920, 160, 260, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(16, 185, 129, 0.14)';
+  ctx.beginPath(); ctx.arc(140, 1180, 240, 0, Math.PI * 2); ctx.fill();
+
+  const roundRect = (x, y, w, h, r) => {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  };
+
+  // Header badge
+  ctx.fillStyle = 'rgba(129, 140, 248, 0.22)';
+  roundRect(72, 84, 240, 52, 26); ctx.fill();
+  ctx.fillStyle = '#c7d2fe';
+  ctx.font = 'bold 26px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+  ctx.fillText('WEEKLY REPORT', 100, 119);
+
+  // Title
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = '900 58px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+  ctx.fillText('최근 7일 마즌자로 요약', 72, 214);
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '600 30px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+  ctx.fillText(`${d.start.replace(/-/g, '.')}  ~  ${d.today.replace(/-/g, '.')}`, 72, 268);
+
+  // Main KPI cards (2x2)
+  const cards = [
+    { label: '주간 체중 변화', val: d.weightDiffStr, sub: `현재 체중 ${d.latestWeightStr}`, accent: '#34d399' },
+    { label: '주간 투약 현황', val: `${d.injCount}회 (${d.totalDose}mg)`, sub: `오늘 추정 농도 ${d.currentConc}mg`, accent: '#818cf8' },
+    { label: '평균 식욕 억제', val: d.avgApp, sub: `기록 ${d.appCount}일 기준`, accent: '#fbbf24' },
+    { label: '루틴 기록 일수', val: `${d.habitLoggedDays} / 7일`, sub: `수분 달성 ${d.waterGoalDays}일 · 단백질 ${d.proteinGoalDays}일`, accent: '#38bdf8' },
+  ];
+
+  const cw = 452, ch = 260, gap = 32;
+  cards.forEach((c, idx) => {
+    const col = idx % 2;
+    const row = Math.floor(idx / 2);
+    const x = 72 + col * (cw + gap);
+    const y = 340 + row * (ch + gap);
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.07)';
+    roundRect(x, y, cw, ch, 30); ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = c.accent;
+    roundRect(x + 32, y + 34, 14, 42, 7); ctx.fill();
+
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = '700 28px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+    ctx.fillText(c.label, x + 62, y + 66);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 50px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+    ctx.fillText(c.val, x + 32, y + 158);
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '600 24px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+    ctx.fillText(c.sub, x + 32, y + 216);
+  });
+
+  // Footer message box
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
+  roundRect(72, 956, W - 144, 190, 28); ctx.fill();
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.2)';
+  ctx.stroke();
+  ctx.fillStyle = '#e2e8f0';
+  ctx.font = '700 32px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+  ctx.fillText('꾸준한 기록이 가장 확실한 변화의 시작입니다.', 112, 1032);
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '500 24px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+  ctx.fillText('본 카드는 개인 자기관리 기록 요약이며 의학적 진단을 대체하지 않습니다.', 112, 1090);
+
+  // Branding
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 40px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+  ctx.fillText('마즌자로', 72, 1258);
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '600 28px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+  ctx.fillText('https://majeunjaro.github.io', W - 460, 1256);
+
+  return { canvas, today: d.today };
+}
+
+function openWeeklyCardModal() {
+  try {
+    const { canvas } = renderWeeklyCardCanvas();
+    const img = document.getElementById('weekly-card-preview');
+    if (img) img.src = canvas.toDataURL('image/png');
+    document.getElementById('weekly-card-modal')?.classList.remove('hidden');
+  } catch (err) {
+    console.error(err);
+    showToast('주간 카드를 생성하지 못했습니다.');
+  }
+}
+
+function closeWeeklyCardModal() {
+  document.getElementById('weekly-card-modal')?.classList.add('hidden');
+}
+
+function downloadWeeklyCardPng() {
+  try {
+    const { canvas, today } = renderWeeklyCardCanvas();
+    const a = document.createElement('a');
+    a.href = canvas.toDataURL('image/png');
+    a.download = `마즌자로_주간요약_${today}.png`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    showToast('주간 요약 PNG 이미지를 저장했습니다.');
+  } catch (err) {
+    console.error(err);
+    showToast('이미지 저장에 실패했습니다.');
+  }
+}
+
+async function shareWeeklyCard() {
+  try {
+    const { canvas, today } = renderWeeklyCardCanvas();
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+    if (!blob) throw new Error('이미지 생성 실패');
+    const filename = `마즌자로_주간요약_${today}.png`;
+    const file = new File([blob], filename, { type: 'image/png' });
+    const text = `최근 7일 마즌자로 주간 요약 (${today})\n마즌자로: https://majeunjaro.github.io`;
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ title: `마즌자로 주간 요약 (${today})`, text, files: [file] });
+      showToast('주간 요약 이미지를 공유했습니다.');
+    } else {
+      downloadWeeklyCardPng();
+      showToast('이 환경은 파일 공유를 지원하지 않아 PNG로 저장했습니다.');
+    }
+  } catch (err) {
+    if (err && err.name === 'AbortError') return;
+    console.error(err);
+    showToast('공유에 실패했습니다. PNG 저장을 이용해 주세요.');
+  }
+}
