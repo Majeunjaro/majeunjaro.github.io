@@ -280,7 +280,7 @@
         <button data-nav="dashboard" data-tab="dashboard" onclick="switchTab('dashboard')" class="desktop-tab px-4 py-1.5 rounded-lg text-[13px] font-semibold whitespace-nowrap transition-all">홈</button>
         <button data-nav="meds" data-tab="injections" onclick="switchTab('meds')" class="desktop-tab px-4 py-1.5 rounded-lg text-[13px] font-semibold whitespace-nowrap transition-all">투약 · 계획</button>
         <button data-nav="body" data-tab="body" onclick="switchTab('body')" class="desktop-tab px-4 py-1.5 rounded-lg text-[13px] font-semibold whitespace-nowrap transition-all">체성분</button>
-        <button data-nav="meals" data-tab="meals" onclick="switchTab('meals')" class="desktop-tab px-4 py-1.5 rounded-lg text-[13px] font-semibold whitespace-nowrap transition-all">식단</button>
+        <button data-nav="meals" data-tab="meals" onclick="switchTab('meals')" class="desktop-tab px-4 py-1.5 rounded-lg text-[13px] font-semibold whitespace-nowrap transition-all">식단 · 운동</button>
       </nav>
 
       <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
@@ -434,15 +434,18 @@
           </div>
 
           <!-- 빠른 이동 버튼 -->
-          <div class="grid grid-cols-4 gap-1.5">
+          <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
             <button type="button" onclick="switchTab('injections')" class="py-2 px-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold shadow-xs transition-colors whitespace-nowrap">
               💉 투약
             </button>
             <button type="button" onclick="switchTab('body')" class="py-2 px-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold shadow-xs transition-colors whitespace-nowrap">
               📊 체성분
             </button>
-            <button type="button" onclick="switchTab('meals')" class="py-2 px-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold shadow-xs transition-colors whitespace-nowrap">
+            <button type="button" onclick="switchTab('meals'); if (typeof switchMealsSubtab === 'function') switchMealsSubtab('meals');" class="py-2 px-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold shadow-xs transition-colors whitespace-nowrap">
               🍽️ 식단
+            </button>
+            <button type="button" onclick="if (typeof openWorkoutsTabDirect === 'function') openWorkoutsTabDirect(); else switchTab('meals');" class="py-2 px-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-bold shadow-xs transition-colors whitespace-nowrap">
+              🏃 운동
             </button>
             <button type="button" onclick="openClinicReportModal()" class="py-2 px-1.5 rounded-xl mj-tint-slate hover:bg-slate-100 text-slate-800 text-[11px] font-extrabold shadow-xs transition-colors whitespace-nowrap">
               🩺 요약표
@@ -519,8 +522,8 @@
       <!-- 3. 식단 (오늘의 식단 요약 + 수분 · 단백질 · 공복 루틴) -->
       <section class="space-y-3">
         <div class="flex items-center justify-between px-0.5">
-          <h2 class="text-sm font-extrabold text-slate-900">🍽️ 식단 · 수분 · 단백질</h2>
-          <button type="button" onclick="switchTab('meals')" class="text-[11px] font-bold text-amber-700 hover:underline">식단 기록 보기 →</button>
+          <h2 class="text-sm font-extrabold text-slate-900">🍽️ 식단 · 운동 · 루틴</h2>
+          <button type="button" onclick="switchTab('meals')" class="text-[11px] font-bold text-amber-700 hover:underline">식단·운동 보기 →</button>
         </div>
 
         <div class="mj-tint-amber rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
@@ -538,6 +541,8 @@
           <div id="dash-meal-ai-opinion-box" class="hidden rounded-xl bg-white/85 border border-indigo-200/80 px-3 py-2.5 text-xs text-indigo-900 leading-relaxed"></div>
           <div id="dash-meal-recent-list"></div>
         </div>
+
+        <div id="dash-workout-card" class="mj-tint-emerald rounded-2xl p-4 sm:p-5 shadow-sm space-y-3"></div>
 
         <div class="mj-tint-sky rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -1697,6 +1702,13 @@
          TAB: 식단 기록 (건강 · 식단 그룹 내 서브탭)
          ====================================================================== -->
     <section id="tab-meals" data-clarity-mask="true" class="tab-panel hidden space-y-5">
+      <!-- 식단 · 운동 내부 서브탭 -->
+      <div class="flex items-center gap-1 bg-slate-100/90 border border-slate-200/70 p-1 rounded-xl w-full sm:w-fit">
+        <button id="meals-subtab-btn-meals" type="button" onclick="switchMealsSubtab('meals')" class="flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-extrabold whitespace-nowrap transition-all bg-white text-slate-900 shadow-xs">🍽️ 식단</button>
+        <button id="meals-subtab-btn-workouts" type="button" onclick="switchMealsSubtab('workouts')" class="flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-all text-slate-500 hover:text-slate-800">🏃 운동</button>
+      </div>
+
+      <div id="meals-subtab-meals" class="space-y-5">
       <!-- AI 식사 사진 칼로리 예측 & 식단 기록 -->
       <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -1881,6 +1893,119 @@
         <div id="meal-history-by-date" class="space-y-2"></div>
       </div>
 
+      </div>
+
+      <!-- 운동 탭 -->
+      <div id="meals-subtab-workouts" class="hidden space-y-5">
+        <!-- 요약 링 + 순 칼로리 + 주간 근력 -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">🏃 오늘의 활동 요약 · 운동 기록</h2>
+              <p class="text-xs text-slate-500 mt-0.5">내 체중·신장·기초대사량(BMR) 정보를 바탕으로 예상 소모 칼로리를 계산합니다.</p>
+            </div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span id="workout-body-basis-badge" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600">체성분 확인 중</span>
+              <button id="btn-workout-ai" type="button" onclick="runWorkoutAiOpinion()" class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-xs font-extrabold transition-colors">✨ AI 운동 의견</button>
+            </div>
+          </div>
+          <div id="workout-rings-card"></div>
+          <div id="workout-ai-opinion-box" class="hidden rounded-xl bg-indigo-50 border border-indigo-200 px-3.5 py-3 text-xs text-indigo-900 leading-relaxed font-semibold"></div>
+        </div>
+
+        <!-- 삼성 헬스 / 애플 건강 캡처 AI 자동 인식 -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3.5">
+          <div>
+            <h3 class="text-sm font-extrabold text-slate-900">📱 삼성 헬스 · 애플 건강 등 운동 캡처 AI 인식</h3>
+            <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+              <strong>삼성 헬스, 애플 건강/피트니스, 갤럭시워치·애플워치</strong> 등에서 캡처한 운동 요약 스크린샷을 올려 주세요.
+              AI가 화면 속 <strong>걸음 수 · 운동 시간(분) · 활동 칼로리(kcal) · 거리(km) · 운동 종목</strong>을 자동으로 읽어 아래 입력칸에 채워줍니다.
+            </p>
+          </div>
+          <div class="rounded-xl bg-sky-50/70 border border-sky-200/70 px-3.5 py-2.5 text-[11px] text-sky-900 space-y-1">
+            <div class="font-extrabold">💡 간략 사용법</div>
+            <div>1. 헬스 앱에서 오늘의 <strong>활동 링 · 걸음 수 · 운동 결과 화면</strong>을 캡처하세요.</div>
+            <div>2. 아래 <strong>[📷 운동 캡처 선택]</strong>으로 이미지를 올리면 자동으로 AI가 수치를 읽습니다.</div>
+            <div>3. 채워진 수치를 확인하고 필요시 수정한 뒤 <strong>[운동 기록 추가]</strong>를 누르면 완료! (대시보드·주간카드에도 자동 반영)</div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-xs font-extrabold transition-colors">
+              <span>📷 운동 캡처 선택</span>
+              <input id="workout-photo-input" type="file" accept="image/*" class="hidden" onchange="handleWorkoutPhotoSelected(this)" />
+            </label>
+            <button id="workout-analyze-btn" type="button" onclick="analyzeWorkoutScreenshotWithAI()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-extrabold transition-colors">✨ 캡처 AI 인식</button>
+          </div>
+          <div id="workout-photo-preview-wrap" class="hidden flex items-start gap-3 rounded-xl bg-slate-50 border border-slate-200 p-2.5">
+            <img id="workout-photo-preview-img" src="" alt="운동 캡처 미리보기" class="w-20 h-20 rounded-lg object-cover border border-slate-200 shrink-0" />
+            <div class="flex-1 min-w-0 space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold text-slate-600">첨부된 헬스 캡처</span>
+                <button type="button" onclick="clearWorkoutPhotoDraft()" class="text-[11px] font-bold text-rose-600 hover:underline">제거</button>
+              </div>
+              <div id="workout-ai-note" class="hidden"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 운동 종목 DB 검색 + 체중/신장/BMR 예상 칼로리 + 직접 등록 폼 -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+          <div>
+            <h3 class="text-sm font-extrabold text-slate-900">🏋️ 운동 종목 선택 · 직접 등록</h3>
+            <p class="text-xs text-slate-500 mt-0.5">내장 운동 DB에서 검색하거나, 없는 종목은 AI로 자동 검색해 <strong>30분 · 1시간 예상 소모 칼로리</strong>를 바로 확인할 수 있습니다.</p>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <input id="workout-db-search" type="text" oninput="onWorkoutSearchInput(this.value)" placeholder="운동 검색 (예: 빠르게 걷기, 웨이트, 필라테스, 계단)" class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <button type="button" onclick="searchWorkoutWithAI()" class="px-3 py-2 rounded-xl bg-violet-50 hover:bg-violet-100 border border-violet-200 text-violet-700 text-xs font-extrabold whitespace-nowrap">✨ AI 검색</button>
+          </div>
+          <div id="workout-db-results" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
+          <div id="workout-db-estimate-box" class="hidden rounded-xl bg-indigo-50 border border-indigo-200 p-3 text-xs"></div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2 border-t border-slate-100">
+            <div>
+              <label class="text-[11px] font-bold text-slate-600 block mb-1">날짜</label>
+              <input id="workout-date-input" type="date" onchange="renderWorkoutsSection()" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold" />
+            </div>
+            <div class="col-span-2 sm:col-span-2">
+              <label class="text-[11px] font-bold text-slate-600 block mb-1">운동명 / 활동 요약</label>
+              <input id="workout-name-input" type="text" placeholder="예: 빠르게 걷기, 상체 근력" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold" />
+            </div>
+            <div>
+              <label class="text-[11px] font-bold text-slate-600 block mb-1">구분</label>
+              <select id="workout-type-select" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold">
+                <option value="cardio">유산소 · 일상</option>
+                <option value="strength">근력 운동</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-[11px] font-bold text-slate-600 block mb-1">시간 (분)</label>
+              <input id="workout-min-input" type="number" min="0" oninput="onWorkoutMinutesChange()" placeholder="30" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold" />
+            </div>
+            <div>
+              <label class="text-[11px] font-bold text-slate-600 block mb-1">소모 칼로리 (kcal)</label>
+              <input id="workout-kcal-input" type="number" min="0" placeholder="220" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold" />
+            </div>
+            <div>
+              <label class="text-[11px] font-bold text-slate-600 block mb-1">걸음 수 (선택)</label>
+              <input id="workout-steps-input" type="number" min="0" placeholder="5000" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold" />
+            </div>
+            <div>
+              <label class="text-[11px] font-bold text-slate-600 block mb-1">거리 km (선택)</label>
+              <input id="workout-dist-input" type="number" min="0" step="0.01" placeholder="3.2" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold" />
+            </div>
+          </div>
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+            <input id="workout-memo-input" type="text" placeholder="메모 (선택, 예: 컨디션 좋음, 땀 많이 남)" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold" />
+            <button type="button" onclick="saveWorkoutEntry()" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold whitespace-nowrap transition-colors">+ 운동 기록 추가</button>
+          </div>
+        </div>
+
+        <!-- 최근 운동 기록 -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+          <h3 class="text-sm font-extrabold text-slate-900">📅 최근 운동 기록</h3>
+          <div id="workout-history-list" class="space-y-2.5"></div>
+        </div>
+      </div>
     </section>
 
     <footer class="pt-4 pb-2 border-t border-slate-200/80 text-center space-y-2">
@@ -2620,13 +2745,14 @@
   <!-- =========================================================================
        분리된 7개 자바스크립트 모듈 로드 (순서 유지 · 캐시 방지 버전 적용)
        ========================================================================= -->
-  <script src="./js/core.js?v=20261219t"></script>
-  <script src="./js/dashboard.js?v=20261219y"></script>
+  <script src="./js/core.js?v=20261219u"></script>
+  <script src="./js/dashboard.js?v=20261219z"></script>
   <script src="./js/injections.js?v=20261219p"></script>
   <script src="./js/stock.js?v=20261215"></script>
   <script src="./js/simulator.js?v=20261215"></script>
   <script src="./js/body.js?v=20261219t"></script>
   <script src="./js/meals.js?v=20261219s"></script>
+  <script src="./js/workouts.js?v=20261219a"></script>
   <script src="./js/demo.js?v=20261219q"></script>
   <script type="module" src="./js/cloud.js?v=20261219s"></script>
   <script>
