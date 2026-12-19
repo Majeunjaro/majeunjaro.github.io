@@ -236,6 +236,8 @@ function renderDemoBanner() {
 }
 
 function startDemoMode(scenarioId) {
+  window.CloudSync?.trackEvent?.('demo_enter');
+  if (scenarioId) window.CloudSync?.trackEvent?.('demo_' + String(scenarioId));
   const payload = buildDemoPayload(scenarioId);
   if (!payload) return;
 
