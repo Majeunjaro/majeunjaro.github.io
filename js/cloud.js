@@ -122,18 +122,28 @@ function detectPageKey() {
 }
 
 async function trackPageVisit() {
-  if (!db || visitTrackedOnce || isAnalyticsExcluded()) return;
+  if (!db || visitTrackedOnce || isAnalyticsExcluded() || window.__MJ_DEMO_MODE__) return;
   visitTrackedOnce = true;
 
   try {
+    const now = new Date();
     const today = getTodayDateKey();
     const pageKey = detectPageKey();
+    const hrKey = `hr_${String(now.getHours()).padStart(2, '0')}`;
+    const dowKey = `dow_${now.getDay()}`;
     const updatePayload = {
       date: today,
       pv: increment(1),
       [pageKey]: increment(1),
+      [hrKey]: increment(1),
+      [dowKey]: increment(1),
       updatedAt: Date.now()
     };
+    try {
+      const utmRaw = new URLSearchParams(location.search).get('utm_source') || '';
+      const utmClean = utmRaw.toLowerCase().replace(/[^a-z0-9_]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '').slice(0, 24);
+      if (utmClean) updatePayload[`utm_${utmClean}`] = increment(1);
+    } catch (_) {}
 
     // 같은 날 같은 브라우저는 UV를 1번만 집계
     let lastVisitDate = '';
@@ -170,8 +180,8 @@ async function trackPageVisit() {
 }
 
 async function trackTabUsage(tabId) {
-  if (!db || !tabId || isAnalyticsExcluded()) return;
-  const allowedTabs = ['dashboard', 'injections', 'stock', 'simulator', 'body'];
+  if (!db || !tabId || isAnalyticsExcluded() || window.__MJ_DEMO_MODE__) return;
+  const allowedTabs = ['dashboard', 'injections', 'stock', 'simulator', 'body', 'meals'];
   if (!allowedTabs.includes(tabId)) return;
 
   try {
@@ -194,6 +204,73 @@ async function trackTabUsage(tabId) {
       { date: today, [`tab_${tabId}`]: increment(1), updatedAt: Date.now() },
       { merge: true }
     );
+  } catch (_) {}
+}
+
+async function trackCustomEvent(eventKey) {
+  if (!db || !eventKey || isAnalyticsExcluded() || window.__MJ_DEMO_MODE__) return;
+  const clean = String(eventKey).toLowerCase().replace(/[^a-z0-9_]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '').slice(0, 32);
+  if (!clean) return;
+  try {
+    const today = getTodayDateKey();
+    await setDoc(
+      doc(db, 'artifacts', appId, 'public', 'data', 'analytics_daily', today),
+      { date: today, [`evt_${clean}`]: increment(1), updatedAt: Date.now() },
+      { merge: true }
+    );
+  } catch (_) {}
+}
+
+let externalAnalyticsLoaded = false;
+async function loadExternalAnalytics() {
+  if (!db || externalAnalyticsLoaded || isAnalyticsExcluded()) return;
+  externalAnalyticsLoaded = true;
+  try {
+    const snap = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'site_config', 'analytics'));
+    if (!snap.exists()) return;
+    const data = snap.data() || {};
+    const ga4Id = String(data.ga4Id || '').trim();
+    const clarityId = String(data.clarityId || '').trim();
+
+    if (/^G-[A-Z0-9]+$/i.test(ga4Id)) {
+      const s = document.createElement('script');
+      s.async = true;
+      s.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(ga4Id)}`;
+      document.head.appendChild(s);
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = function () { window.dataLayer.push(arguments); };
+      window.gtag('js', new Date());
+      window.gtag('config', ga4Id, { anonymize_ip: true });
+    }
+
+    if (/^[a-z0-9]{6,20}$/i.test(clarityId)) {
+      (function (c, l, a, r, i, t, y) {
+        c[a] = c[a] || function () { (c[a].q = c[a].q || []).push(arguments); };
+        t = l.createElement(r); t.async = 1; t.src = 'https://www.clarity.ms/tag/' + i;
+        y = l.getElementsByTagName(r)[0]; y.parentNode.insertBefore(t, y);
+      })(window, document, 'clarity', 'script', clarityId);
+    }
+  } catch (_) {}
+}
+
+async function loadRemoteChangelog() {
+  const listEl = document.getElementById('changelog-list');
+  if (!db || !listEl) return;
+  try {
+    const snap = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'site_config', 'changelog'));
+    if (!snap.exists()) return;
+    const items = Array.isArray(snap.data()?.items) ? snap.data().items : [];
+    if (items.length === 0) return;
+    listEl.innerHTML = items.map((entry, idx) => {
+      const bullets = Array.isArray(entry.bullets)
+        ? entry.bullets
+        : String(entry.notes || '').split('\n').map(x => x.trim()).filter(Boolean);
+      const badgeCls = idx === 0 ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-100 text-slate-700';
+      return `<div class="${idx > 0 ? 'space-y-1 pt-2 border-t border-slate-100' : 'space-y-1'}">
+        <div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-md ${badgeCls} font-bold">${safeEscape(entry.version || '업데이트')}</span><span class="font-bold text-slate-900">${safeEscape(entry.date || '')}</span></div>
+        <ul class="list-disc list-inside text-slate-600 space-y-0.5 leading-relaxed">${bullets.map(b => `<li>${safeEscape(b)}</li>`).join('')}</ul>
+      </div>`;
+    }).join('');
   } catch (_) {}
 }
 
@@ -402,8 +479,10 @@ async function initCloudEngine() {
       try { await getRedirectResult(auth); } catch (_) {}
     }
 
-    // 원격 공지 배너 로드
+    // 원격 공지 배너 · 변경이력 · 외부 분석(GA4/Clarity) 로드
     loadSiteNoticeBanner();
+    loadRemoteChangelog();
+    loadExternalAnalytics();
 
     unsubAuth = onAuthStateChanged(auth, (user) => {
       currentUser = user;
@@ -432,8 +511,11 @@ window.CloudSync = {
   trackTab(tabId) {
     trackTabUsage(tabId);
   },
+  trackEvent(eventKey) {
+    trackCustomEvent(eventKey);
+  },
   schedulePush() {
-    if (isRemoteUpdating || !db || !currentUser || (configSource !== 'env' && currentUser.isAnonymous)) return;
+    if (window.__MJ_DEMO_MODE__ || isRemoteUpdating || !db || !currentUser || (configSource !== 'env' && currentUser.isAnonymous)) return;
     clearTimeout(pushTimer);
     pushTimer = setTimeout(() => pushToCloud(false), 700);
   },
