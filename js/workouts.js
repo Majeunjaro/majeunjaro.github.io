@@ -1,0 +1,696 @@
+// ===== 마즌자로 운동 트래커 (내장 운동 DB + 체중/신장/BMR 기반 칼로리 + 삼성/애플 헬스 AI 캡처 인식 + AI 코칭) =====
+
+const WORKOUT_AI_CACHE_KEY = 'mj_workout_ai_cache_v1';
+let workoutImageDraft = null;
+let isAnalyzingWorkoutImg = false;
+let isRunningWorkoutAi = false;
+let selectedWorkoutDbItem = null;
+let activeMealsSubtab = 'meals';
+
+// 기본 내장 한국어 운동 DB (~46종, 표준 MET 값 기반)
+const BUILTIN_WORKOUT_DB = [
+  // 유산소
+  { name: '가볍게 걷기 (산책)', category: '유산소', met: 3.0, isStrength: false },
+  { name: '빠르게 걷기 (파워워킹)', category: '유산소', met: 4.3, isStrength: false },
+  { name: '러닝머신 걷기 (경사 인클라인)', category: '유산소', met: 6.0, isStrength: false },
+  { name: '조깅 (천천히 달리기)', category: '유산소', met: 7.0, isStrength: false },
+  { name: '러닝 (보통 속도, 8~9km/h)', category: '유산소', met: 9.0, isStrength: false },
+  { name: '러닝 (빠른 속도, 10km/h+)', category: '유산소', met: 10.5, isStrength: false },
+  { name: '인터벌 러닝 (HIIT)', category: '유산소', met: 11.0, isStrength: false },
+  { name: '실내 자전거 (가볍게)', category: '유산소', met: 4.8, isStrength: false },
+  { name: '실내 자전거 (보통~강하게)', category: '유산소', met: 7.5, isStrength: false },
+  { name: '스피닝', category: '유산소', met: 8.5, isStrength: false },
+  { name: '야외 자전거 타기', category: '유산소', met: 6.8, isStrength: false },
+  { name: '계단 오르기 (천국의 계단)', category: '유산소', met: 8.8, isStrength: false },
+  { name: '등산 (가벼운 둘레길)', category: '유산소', met: 5.3, isStrength: false },
+  { name: '등산 (일반 산행)', category: '유산소', met: 6.5, isStrength: false },
+  { name: '수영 (자유형·평영 보통)', category: '유산소', met: 7.0, isStrength: false },
+  { name: '아쿠아로빅 (수중걷기)', category: '유산소', met: 4.0, isStrength: false },
+  { name: '줄넘기 (보통 속도)', category: '유산소', met: 10.0, isStrength: false },
+  { name: '일립티컬 (크로스트레이너)', category: '유산소', met: 5.0, isStrength: false },
+  { name: '로잉머신', category: '유산소', met: 7.0, isStrength: false },
+  { name: '에어로빅·댄스 피트니스', category: '유산소', met: 6.5, isStrength: false },
+  { name: '줌바 댄스', category: '유산소', met: 7.2, isStrength: false },
+  { name: '복싱·킥복싱 (샌드백)', category: '유산소', met: 8.0, isStrength: false },
+
+  // 근력
+  { name: '웨이트 트레이닝 (일반)', category: '근력', met: 5.0, isStrength: true },
+  { name: '웨이트 트레이닝 (고강도)', category: '근력', met: 6.0, isStrength: true },
+  { name: '하체 근력 운동 (스쿼트·런지)', category: '근력', met: 5.8, isStrength: true },
+  { name: '상체 근력 운동 (가슴·등·어깨)', category: '근력', met: 4.8, isStrength: true },
+  { name: '팔·어깨 집중 근력', category: '근력', met: 4.0, isStrength: true },
+  { name: '코어·복근 운동 (플랭크·크런치)', category: '근력', met: 3.8, isStrength: true },
+  { name: '맨몸 운동 (푸시업·풀업)', category: '근력', met: 5.0, isStrength: true },
+  { name: '서킷 트레이닝 (전신 근력)', category: '근력', met: 7.5, isStrength: true },
+  { name: '크로스핏', category: '근력', met: 9.0, isStrength: true },
+  { name: '케틀벨 운동', category: '근력', met: 6.8, isStrength: true },
+  { name: '밴드 근력 운동 (홈트)', category: '근력', met: 3.5, isStrength: true },
+  { name: 'PT (퍼스널 트레이닝)', category: '근력', met: 5.5, isStrength: true },
+
+  // 유연성 · 회복
+  { name: '필라테스 (기구/매트)', category: '유연성', met: 3.5, isStrength: true },
+  { name: '요가 (하타·릴렉스)', category: '유연성', met: 2.5, isStrength: false },
+  { name: '요가 (빈야사·파워)', category: '유연성', met: 4.0, isStrength: false },
+  { name: '스트레칭·폼롤러', category: '유연성', met: 2.3, isStrength: false },
+
+  // 구기 · 스포츠
+  { name: '배드민턴', category: '구기/스포츠', met: 5.5, isStrength: false },
+  { name: '테니스 (단식)', category: '구기/스포츠', met: 7.3, isStrength: false },
+  { name: '탁구', category: '구기/스포츠', met: 4.0, isStrength: false },
+  { name: '골프 (필드 라운딩)', category: '구기/스포츠', met: 4.3, isStrength: false },
+  { name: '클라이밍 (볼더링)', category: '구기/스포츠', met: 6.5, isStrength: true },
+  { name: '축구·풋살', category: '구기/스포츠', met: 8.0, isStrength: false },
+  { name: '농구', category: '구기/스포츠', met: 6.5, isStrength: false },
+
+  // 일상 활동
+  { name: '청소·집안일 (활동적)', category: '일상', met: 3.3, isStrength: false },
+];
+
+function getWorkoutLogsMap() {
+  if (!state.workoutLogs || typeof state.workoutLogs !== 'object') state.workoutLogs = {};
+  return state.workoutLogs;
+}
+
+function getWorkoutsForDate(dateStr) {
+  const map = getWorkoutLogsMap();
+  return Array.isArray(map[dateStr]) ? map[dateStr] : [];
+}
+
+function getLatestBodyMetricsForWorkout() {
+  const sorted = (typeof getSortedBodyLogs === 'function' ? getSortedBodyLogs() : (state.bodyLogs || []).slice().sort((a, b) => a.date.localeCompare(b.date)));
+  const latest = sorted.length > 0 ? sorted[sorted.length - 1] : null;
+  const weight = latest && Number(latest.weight) > 0 ? Number(latest.weight) : 70;
+  const height = Number(state.profile?.height) > 0 ? Number(state.profile.height) : null;
+  const bmrRaw = latest && Number(latest.bmr) > 0 ? Number(latest.bmr) : null;
+  const muscle = latest && Number(latest.muscle) > 0 ? Number(latest.muscle) : null;
+  const hasRealWeight = Boolean(latest && Number(latest.weight) > 0);
+  return { weight, height, bmr: bmrRaw, muscle, hasRealWeight };
+}
+
+// 기록된 체중·신장·기초대사량(BMR) 기반 소모 칼로리 추정 (kcal)
+// BMR이 있으면 (BMR / 24)를 1MET 안정 시 대사량으로 활용해 더 개인화!
+function calcWorkoutCalories(met, minutes) {
+  const m = Math.max(0, Number(met) || 4.0);
+  const mins = Math.max(0, Number(minutes) || 0);
+  if (mins === 0) return 0;
+  const info = getLatestBodyMetricsForWorkout();
+  let kcalPerHour;
+  if (info.bmr && info.bmr >= 800 && info.bmr <= 3500) {
+    kcalPerHour = (info.bmr / 24) * m;
+  } else {
+    kcalPerHour = m * info.weight * 1.05; // 표준 MET 근사 (1 MET ≈ 1.05 kcal/kg/hr)
+  }
+  return Math.max(1, Math.round(kcalPerHour * (mins / 60)));
+}
+
+function getWorkoutAiCache() {
+  try {
+    return JSON.parse(localStorage.getItem(WORKOUT_AI_CACHE_KEY) || '{}') || {};
+  } catch (_) {
+    return {};
+  }
+}
+
+function saveWorkoutAiCache(cache) {
+  try {
+    localStorage.setItem(WORKOUT_AI_CACHE_KEY, JSON.stringify(cache));
+  } catch (_) {}
+}
+
+// ===== 식단 · 운동 내부 서브탭 전환 =====
+function switchMealsSubtab(subtab) {
+  activeMealsSubtab = subtab === 'workouts' ? 'workouts' : 'meals';
+  const mealsPane = document.getElementById('meals-subtab-meals');
+  const workoutsPane = document.getElementById('meals-subtab-workouts');
+  const mealsBtn = document.getElementById('meals-subtab-btn-meals');
+  const workoutsBtn = document.getElementById('meals-subtab-btn-workouts');
+
+  if (mealsPane) mealsPane.classList.toggle('hidden', activeMealsSubtab !== 'meals');
+  if (workoutsPane) workoutsPane.classList.toggle('hidden', activeMealsSubtab !== 'workouts');
+
+  const activeCls = 'flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-extrabold whitespace-nowrap transition-all bg-white text-slate-900 shadow-xs';
+  const idleCls = 'flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-all text-slate-500 hover:text-slate-800';
+  if (mealsBtn) mealsBtn.className = activeMealsSubtab === 'meals' ? activeCls : idleCls;
+  if (workoutsBtn) workoutsBtn.className = activeMealsSubtab === 'workouts' ? activeCls : idleCls;
+
+  if (activeMealsSubtab === 'workouts') renderWorkoutsSection();
+  else if (typeof renderMealsSection === 'function') renderMealsSection();
+}
+
+function openWorkoutsTabDirect() {
+  if (typeof switchTab === 'function') switchTab('meals');
+  switchMealsSubtab('workouts');
+}
+
+// ===== 운동 DB 검색 + AI 자동 추정 =====
+function onWorkoutSearchInput(val) {
+  const q = String(val || '').trim().toLowerCase();
+  const listEl = document.getElementById('workout-db-results');
+  if (!listEl) return;
+
+  const cache = getWorkoutAiCache();
+  const cachedItems = Object.values(cache);
+  const pool = [...BUILTIN_WORKOUT_DB, ...cachedItems];
+  const matches = q
+    ? pool.filter(it => it.name.toLowerCase().includes(q) || (it.category || '').toLowerCase().includes(q))
+    : BUILTIN_WORKOUT_DB.slice(0, 12);
+
+  if (matches.length === 0) {
+    listEl.innerHTML = `
+      <div class="col-span-full flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs">
+        <span class="text-amber-900 font-semibold">내장 DB에 "<strong>${escapeHtml(val)}</strong>" 운동이 없습니다.</span>
+        <button type="button" onclick="searchWorkoutWithAI('${escapeHtml(val).replace(/'/g, "\\'")}')" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold whitespace-nowrap">✨ AI로 칼로리 찾기</button>
+      </div>`;
+    return;
+  }
+
+  listEl.innerHTML = matches.slice(0, 12).map((it, idx) => {
+    const k30 = calcWorkoutCalories(it.met, 30);
+    const k60 = calcWorkoutCalories(it.met, 60);
+    const safeName = escapeHtml(it.name).replace(/'/g, "\\'");
+    const safeCat = escapeHtml(it.category || '기타').replace(/'/g, "\\'");
+    return `
+      <button type="button" onclick="selectWorkoutFromDb('${safeName}', ${Number(it.met)}, '${safeCat}', ${it.isStrength ? 'true' : 'false'})"
+        class="text-left p-2.5 rounded-xl border border-slate-200 bg-white hover:border-indigo-300 hover:bg-indigo-50/50 transition-colors">
+        <div class="flex items-center justify-between gap-1">
+          <span class="text-xs font-extrabold text-slate-900 truncate">${escapeHtml(it.name)}</span>
+          <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md ${it.isStrength ? 'bg-violet-100 text-violet-700' : 'bg-sky-100 text-sky-700'} shrink-0">${escapeHtml(it.category || '기타')}</span>
+        </div>
+        <div class="text-[10px] text-slate-500 mt-1 font-semibold">30분 약 <strong class="text-slate-800">${k30}</strong>kcal · 1시간 약 <strong class="text-slate-800">${k60}</strong>kcal</div>
+      </button>`;
+  }).join('');
+}
+
+function selectWorkoutFromDb(name, met, category, isStrength) {
+  selectedWorkoutDbItem = { name, met: Number(met) || 4.0, category: category || '기타', isStrength: Boolean(isStrength) };
+  const nameEl = document.getElementById('workout-name-input');
+  const catEl = document.getElementById('workout-type-select');
+  const minEl = document.getElementById('workout-min-input');
+  const kcalEl = document.getElementById('workout-kcal-input');
+  const estBox = document.getElementById('workout-db-estimate-box');
+
+  if (nameEl) nameEl.value = name;
+  if (catEl) catEl.value = isStrength ? 'strength' : 'cardio';
+  const mins = Number(minEl?.value) || 30;
+  if (minEl && !minEl.value) minEl.value = 30;
+  if (kcalEl) kcalEl.value = calcWorkoutCalories(selectedWorkoutDbItem.met, mins);
+
+  const info = getLatestBodyMetricsForWorkout();
+  const k30 = calcWorkoutCalories(selectedWorkoutDbItem.met, 30);
+  const k60 = calcWorkoutCalories(selectedWorkoutDbItem.met, 60);
+  const basisParts = [`체중 ${info.weight}kg`];
+  if (info.height) basisParts.push(`신장 ${info.height}cm`);
+  if (info.bmr) basisParts.push(`기초대사량 ${info.bmr}kcal`);
+  else basisParts.push('표준 MET 공식');
+
+  if (estBox) {
+    estBox.classList.remove('hidden');
+    estBox.innerHTML = `
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <span class="font-extrabold text-indigo-900">${escapeHtml(name)}</span>
+          <span class="text-[10px] font-bold text-indigo-700 ml-1">(MET ${selectedWorkoutDbItem.met})</span>
+        </div>
+        <span class="text-[10px] text-slate-500 font-semibold">${basisParts.join(' · ')} 기준</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 mt-1.5">
+        <button type="button" onclick="applyWorkoutQuickMin(30)" class="px-2.5 py-1 rounded-lg bg-white border border-indigo-200 text-[11px] font-bold text-indigo-700 hover:bg-indigo-100">30분 · 약 ${k30} kcal 적용</button>
+        <button type="button" onclick="applyWorkoutQuickMin(60)" class="px-2.5 py-1 rounded-lg bg-white border border-indigo-200 text-[11px] font-bold text-indigo-700 hover:bg-indigo-100">1시간 · 약 ${k60} kcal 적용</button>
+      </div>`;
+  }
+}
+
+function applyWorkoutQuickMin(mins) {
+  const minEl = document.getElementById('workout-min-input');
+  const kcalEl = document.getElementById('workout-kcal-input');
+  if (minEl) minEl.value = mins;
+  if (selectedWorkoutDbItem && kcalEl) {
+    kcalEl.value = calcWorkoutCalories(selectedWorkoutDbItem.met, mins);
+  }
+}
+
+function onWorkoutMinutesChange() {
+  const minEl = document.getElementById('workout-min-input');
+  const kcalEl = document.getElementById('workout-kcal-input');
+  if (selectedWorkoutDbItem && kcalEl && minEl) {
+    const mins = Math.max(0, Number(minEl.value) || 0);
+    if (mins > 0) kcalEl.value = calcWorkoutCalories(selectedWorkoutDbItem.met, mins);
+  }
+}
+
+async function searchWorkoutWithAI(query) {
+  const q = String(query || document.getElementById('workout-db-search')?.value || '').trim();
+  if (!q) return;
+  if (!hasSharedGeminiKey()) {
+    if (typeof openMealApiSettings === 'function') openMealApiSettings();
+    showToast('AI 운동 검색을 쓰려면 먼저 Gemini API 키를 등록해 주세요.', 'error');
+    return;
+  }
+  const cache = getWorkoutAiCache();
+  if (cache[q.toLowerCase()]) {
+    const it = cache[q.toLowerCase()];
+    selectWorkoutFromDb(it.name, it.met, it.category, it.isStrength);
+    return;
+  }
+
+  try {
+    showToast(`AI가 "${q}" 운동 강도를 찾는 중...`);
+    const prompt = [
+      `운동 종목 "${q}"의 표준 MET 값과 분류를 알려주세요.`,
+      '반드시 아래 JSON으로만 응답하세요:',
+      '{"name":"정규 한국어 운동명","category":"유산소|근력|유연성|구기/스포츠|일상 중 하나","met":5.0,"isStrength":false}'
+    ].join('\n');
+    const { text } = await callGeminiAPI({
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: { temperature: 0.1, responseMimeType: 'application/json' }
+    });
+    const parsed = typeof parseJsonFromGeminiText === 'function' ? parseJsonFromGeminiText(text) : JSON.parse(text);
+    if (!parsed || !parsed.name) throw new Error('파싱 실패');
+    const item = {
+      name: String(parsed.name).trim(),
+      category: String(parsed.category || '유산소').trim(),
+      met: Math.max(1.5, Math.min(18, Number(parsed.met) || 4.5)),
+      isStrength: Boolean(parsed.isStrength) || parsed.category === '근력'
+    };
+    cache[q.toLowerCase()] = item;
+    saveWorkoutAiCache(cache);
+    selectWorkoutFromDb(item.name, item.met, item.category, item.isStrength);
+    onWorkoutSearchInput(q);
+    showToast(`AI 검색 완료: ${item.name} (MET ${item.met})`);
+  } catch (err) {
+    console.error(err);
+    showToast('AI 운동 검색에 실패했습니다. 직접 입력해 주세요.', 'error');
+  }
+}
+
+// ===== 삼성 헬스 / 애플 건강 · 피트니스 스크린샷 AI 자동 인식 =====
+async function handleWorkoutPhotoSelected(input) {
+  const file = input?.files?.[0];
+  if (!file) return;
+  try {
+    const reader = new FileReader();
+    const dataUrl = await new Promise((resolve, reject) => {
+      reader.onload = e => resolve(e.target.result);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+    const [meta, base64] = String(dataUrl).split(',');
+    const mimeMatch = meta.match(/data:([^;]+);base64/);
+    workoutImageDraft = { dataUrl, base64, mimeType: mimeMatch ? mimeMatch[1] : 'image/jpeg' };
+
+    const wrap = document.getElementById('workout-photo-preview-wrap');
+    const imgEl = document.getElementById('workout-photo-preview-img');
+    if (imgEl) imgEl.src = dataUrl;
+    if (wrap) wrap.classList.remove('hidden');
+
+    if (hasSharedGeminiKey()) {
+      await analyzeWorkoutScreenshotWithAI();
+    } else {
+      showToast('캡처가 첨부되었습니다. AI 자동 인식을 쓰려면 Gemini API 키를 등록해 주세요.');
+    }
+  } catch (err) {
+    showToast('이미지 처리 중 오류가 발생했습니다.', 'error');
+  }
+}
+
+function clearWorkoutPhotoDraft() {
+  workoutImageDraft = null;
+  const wrap = document.getElementById('workout-photo-preview-wrap');
+  const imgEl = document.getElementById('workout-photo-preview-img');
+  const input = document.getElementById('workout-photo-input');
+  const noteEl = document.getElementById('workout-ai-note');
+  if (imgEl) imgEl.src = '';
+  if (wrap) wrap.classList.add('hidden');
+  if (input) input.value = '';
+  if (noteEl) { noteEl.textContent = ''; noteEl.classList.add('hidden'); }
+}
+
+async function analyzeWorkoutScreenshotWithAI() {
+  if (isAnalyzingWorkoutImg) return;
+  if (!hasSharedGeminiKey()) {
+    if (typeof openMealApiSettings === 'function') openMealApiSettings();
+    showToast('먼저 계정/설정 팝업에서 Gemini API 키를 등록해 주세요.', 'error');
+    return;
+  }
+  if (!workoutImageDraft?.base64) {
+    showToast('먼저 삼성 헬스 · 애플 건강 등 운동 캡처를 선택해 주세요.', 'error');
+    return;
+  }
+
+  const btn = document.getElementById('workout-analyze-btn');
+  const noteEl = document.getElementById('workout-ai-note');
+  isAnalyzingWorkoutImg = true;
+  if (btn) { btn.disabled = true; btn.textContent = '🔍 AI 인식 중...'; }
+  if (noteEl) {
+    noteEl.classList.remove('hidden');
+    noteEl.textContent = '캡처 속 걸음 수, 운동 시간, 소모 칼로리, 거리를 읽고 있습니다...';
+    noteEl.className = 'text-[11px] font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-lg px-3 py-2';
+  }
+
+  const prompt = [
+    '이 이미지는 삼성 헬스, 애플 건강/피트니스, 갤럭시워치, 애플워치 등의 운동 요약 스크린샷입니다.',
+    '화면에 보이는 운동 데이터를 읽어 아래 JSON 형식으로만 응답하세요. 보이지 않는 항목은 0 또는 빈 문자열로 두세요:',
+    '{"name":"운동 요약명 (예: 일일 활동 요약 또는 걷기)","type":"cardio 또는 strength 중 하나","minutes":30,"calories":370,"steps":2210,"distanceKm":4.46,"note":"인식한 핵심 수치 1문장 요약"}'
+  ].join('\n');
+
+  try {
+    const { text, modelName } = await callGeminiAPI({
+      contents: [{
+        parts: [
+          { text: prompt },
+          { inlineData: { mimeType: workoutImageDraft.mimeType, data: workoutImageDraft.base64 } }
+        ]
+      }],
+      generationConfig: { temperature: 0.1, responseMimeType: 'application/json' }
+    });
+    const parsed = typeof parseJsonFromGeminiText === 'function' ? parseJsonFromGeminiText(text) : JSON.parse(text);
+    if (!parsed) throw new Error('응답 해석 실패');
+
+    const nameEl = document.getElementById('workout-name-input');
+    const typeEl = document.getElementById('workout-type-select');
+    const minEl = document.getElementById('workout-min-input');
+    const kcalEl = document.getElementById('workout-kcal-input');
+    const stepsEl = document.getElementById('workout-steps-input');
+    const distEl = document.getElementById('workout-dist-input');
+
+    if (nameEl && parsed.name) nameEl.value = String(parsed.name).trim();
+    if (typeEl) typeEl.value = parsed.type === 'strength' ? 'strength' : 'cardio';
+    if (minEl && Number(parsed.minutes) > 0) minEl.value = Math.round(Number(parsed.minutes));
+    if (kcalEl && Number(parsed.calories) > 0) kcalEl.value = Math.round(Number(parsed.calories));
+    if (stepsEl && Number(parsed.steps) > 0) stepsEl.value = Math.round(Number(parsed.steps));
+    if (distEl && Number(parsed.distanceKm) > 0) distEl.value = Number(Number(parsed.distanceKm).toFixed(2));
+
+    if (noteEl) {
+      noteEl.textContent = `✨ 인식 완료 (${modelName}): ${parsed.note || '수치를 확인 후 [운동 추가]를 눌러 주세요.'}`;
+      noteEl.className = 'text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2';
+    }
+    showToast('헬스 캡처 인식이 완료되었습니다! 확인 후 저장해 주세요.');
+  } catch (err) {
+    if (noteEl) {
+      noteEl.textContent = `⚠️ 인식 실패: ${err?.message || '다시 시도해 주세요.'}`;
+      noteEl.className = 'text-[11px] font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2';
+    }
+    showToast('운동 캡처 AI 인식에 실패했습니다.', 'error');
+  } finally {
+    isAnalyzingWorkoutImg = false;
+    if (btn) { btn.disabled = false; btn.textContent = '✨ 캡처 AI 인식'; }
+  }
+}
+
+// ===== 운동 저장 / 삭제 =====
+function saveWorkoutEntry() {
+  const dateEl = document.getElementById('workout-date-input');
+  const nameEl = document.getElementById('workout-name-input');
+  const typeEl = document.getElementById('workout-type-select');
+  const minEl = document.getElementById('workout-min-input');
+  const kcalEl = document.getElementById('workout-kcal-input');
+  const stepsEl = document.getElementById('workout-steps-input');
+  const distEl = document.getElementById('workout-dist-input');
+  const memoEl = document.getElementById('workout-memo-input');
+
+  const date = dateEl?.value || getTodayStr();
+  const name = String(nameEl?.value || '').trim() || '운동 기록';
+  const type = typeEl?.value === 'strength' ? 'strength' : 'cardio';
+  const minutes = Math.max(0, Math.round(Number(minEl?.value) || 0));
+  const calories = Math.max(0, Math.round(Number(kcalEl?.value) || 0));
+  const steps = Math.max(0, Math.round(Number(stepsEl?.value) || 0));
+  const distanceKm = Math.max(0, Number(Number(distEl?.value || 0).toFixed(2)));
+  const memo = String(memoEl?.value || '').trim();
+
+  if (minutes === 0 && calories === 0 && steps === 0) {
+    showToast('운동 시간, 칼로리, 걸음 수 중 하나 이상 입력해 주세요.', 'error');
+    return;
+  }
+
+  const map = getWorkoutLogsMap();
+  if (!Array.isArray(map[date])) map[date] = [];
+  map[date].push({
+    id: 'w_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    date, name, type, minutes, calories, steps, distanceKm, memo
+  });
+  saveState();
+
+  if (nameEl) nameEl.value = '';
+  if (minEl) minEl.value = '';
+  if (kcalEl) kcalEl.value = '';
+  if (stepsEl) stepsEl.value = '';
+  if (distEl) distEl.value = '';
+  if (memoEl) memoEl.value = '';
+  selectedWorkoutDbItem = null;
+  document.getElementById('workout-db-estimate-box')?.classList.add('hidden');
+  clearWorkoutPhotoDraft();
+
+  renderWorkoutsSection();
+  if (typeof renderDashboard === 'function') renderDashboard();
+  showToast('운동 기록을 저장했습니다!');
+}
+
+function deleteWorkoutEntry(dateStr, id) {
+  const map = getWorkoutLogsMap();
+  if (!Array.isArray(map[dateStr])) return;
+  map[dateStr] = map[dateStr].filter(w => w.id !== id);
+  if (map[dateStr].length === 0) delete map[dateStr];
+  saveState();
+  renderWorkoutsSection();
+  if (typeof renderDashboard === 'function') renderDashboard();
+  showToast('운동 기록을 삭제했습니다.');
+}
+
+// ===== 통계 헬퍼 (대시보드 / 주간카드 / 진료용 요약 공용) =====
+function getWorkoutStatsForDate(dateStr) {
+  const list = getWorkoutsForDate(dateStr);
+  return {
+    count: list.length,
+    minutes: list.reduce((s, w) => s + (Number(w.minutes) || 0), 0),
+    calories: list.reduce((s, w) => s + (Number(w.calories) || 0), 0),
+    steps: list.reduce((s, w) => s + (Number(w.steps) || 0), 0),
+    distanceKm: Number(list.reduce((s, w) => s + (Number(w.distanceKm) || 0), 0).toFixed(2)),
+    strengthCount: list.filter(w => w.type === 'strength').length,
+    list
+  };
+}
+
+function getWorkoutStatsForRange(startDate, endDate) {
+  const map = getWorkoutLogsMap();
+  let days = 0, count = 0, minutes = 0, calories = 0, steps = 0, strengthSessions = 0;
+  Object.entries(map).forEach(([d, arr]) => {
+    if ((!startDate || d >= startDate) && (!endDate || d <= endDate) && Array.isArray(arr) && arr.length > 0) {
+      days++;
+      arr.forEach(w => {
+        count++;
+        minutes += Number(w.minutes) || 0;
+        calories += Number(w.calories) || 0;
+        steps += Number(w.steps) || 0;
+        if (w.type === 'strength') strengthSessions++;
+      });
+    }
+  });
+  const avgSteps = days > 0 ? Math.round(steps / days) : 0;
+  return { days, count, minutes, calories, steps, avgSteps, strengthSessions };
+}
+
+function getTodayMealCaloriesSafe(dateStr) {
+  const logs = state.mealLogs?.[dateStr];
+  if (!Array.isArray(logs)) return 0;
+  return logs.reduce((s, m) => s + (Number(m.calories) || 0), 0);
+}
+
+// ===== 운동 데이터 기반 AI 코칭 =====
+async function runWorkoutAiOpinion() {
+  if (isRunningWorkoutAi) return;
+  if (!hasSharedGeminiKey()) {
+    if (typeof openMealApiSettings === 'function') openMealApiSettings();
+    showToast('AI 운동 코칭을 쓰려면 먼저 Gemini API 키를 등록해 주세요.', 'error');
+    return;
+  }
+  const box = document.getElementById('workout-ai-opinion-box');
+  const btn = document.getElementById('btn-workout-ai');
+  const today = getTodayStr();
+  const start = addDays(today, -6);
+  const wStats = getWorkoutStatsForRange(start, today);
+  const body = getLatestBodyMetricsForWorkout();
+
+  isRunningWorkoutAi = true;
+  if (btn) { btn.disabled = true; btn.textContent = '✨ 분석 중...'; }
+  if (box) {
+    box.classList.remove('hidden');
+    box.textContent = '최근 7일 운동 데이터와 체성분 정보를 바탕으로 맞춤 의견을 생성 중입니다...';
+  }
+
+  const prompt = [
+    '당신은 마운자로(터제파타이드) 투약 사용자의 근손실 방어와 안전한 감량을 돕는 친근한 운동 코치입니다.',
+    `최근 7일 운동 통계: 기록일 ${wStats.days}일, 총 운동 ${wStats.count}건, 총 ${wStats.minutes}분, 총 소모 ${wStats.calories}kcal, 근력 운동 ${wStats.strengthSessions}회, 평균 걸음 ${wStats.avgSteps}보.`,
+    `현재 신체 정보: 체중 ${body.weight}kg${body.height ? `, 신장 ${body.height}cm` : ''}${body.bmr ? `, 기초대사량 ${body.bmr}kcal` : ''}${body.muscle ? `, 골격근량 ${body.muscle}kg` : ''}.`,
+    '위 데이터를 바탕으로 3~4문장으로 간결하게 코칭해 주세요: (1) 잘하고 있는 점, (2) 근손실 방어 관점에서 보완할 점(유산소/근력 균형), (3) 다음 주 현실적인 실천 목표 1가지.'
+  ].join('\n');
+
+  try {
+    const { text } = await callGeminiAPI({
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: { temperature: 0.5 }
+    });
+    if (box) box.textContent = String(text || '').trim();
+  } catch (err) {
+    if (box) box.textContent = 'AI 운동 의견을 불러오지 못했습니다. API 키를 확인해 주세요.';
+    showToast('AI 운동 코칭 실패', 'error');
+  } finally {
+    isRunningWorkoutAi = false;
+    if (btn) { btn.disabled = false; btn.textContent = '✨ AI 운동 의견'; }
+  }
+}
+
+// ===== 운동 탭 렌더링 =====
+function renderWorkoutRingsSvg(kcalPct, minPct, stepPct) {
+  const mk = (r, pct, color) => {
+    const c = 2 * Math.PI * r;
+    const clamped = Math.max(0, Math.min(1, pct));
+    const offset = c * (1 - clamped);
+    return `
+      <circle cx="56" cy="56" r="${r}" fill="none" stroke="${color}" stroke-opacity="0.18" stroke-width="10" />
+      <circle cx="56" cy="56" r="${r}" fill="none" stroke="${color}" stroke-width="10" stroke-linecap="round"
+        stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}"
+        transform="rotate(-90 56 56)" />`;
+  };
+  return `<svg viewBox="0 0 112 112" class="w-24 h-24 sm:w-28 sm:h-28 shrink-0">
+    ${mk(44, kcalPct, '#f43f5e')}
+    ${mk(31, minPct, '#22c55e')}
+    ${mk(18, stepPct, '#0ea5e9')}
+  </svg>`;
+}
+
+function renderWorkoutsSection() {
+  const today = getTodayStr();
+  const dateEl = document.getElementById('workout-date-input');
+  if (dateEl && !dateEl.value) dateEl.value = today;
+
+  const targetDate = dateEl?.value || today;
+  const st = getWorkoutStatsForDate(targetDate);
+  const wk = getWorkoutStatsForRange(addDays(today, -6), today);
+  const intakeKcal = getTodayMealCaloriesSafe(targetDate);
+  const netKcal = intakeKcal - st.calories;
+  const body = getLatestBodyMetricsForWorkout();
+
+  // Body basis label
+  const basisEl = document.getElementById('workout-body-basis-badge');
+  if (basisEl) {
+    basisEl.textContent = body.hasRealWeight
+      ? `내 정보: ${body.weight}kg${body.height ? ` · ${body.height}cm` : ''}${body.bmr ? ` · BMR ${body.bmr}` : ''}`
+      : '체성분 미입력 (70kg 기준)';
+  }
+
+  // Activity Rings Summary
+  const sumEl = document.getElementById('workout-rings-card');
+  if (sumEl) {
+    const kcalGoal = 400, minGoal = 30, stepGoal = 8000;
+    sumEl.innerHTML = `
+      <div class="flex flex-wrap sm:flex-nowrap items-center gap-4">
+        ${renderWorkoutRingsSvg(st.calories / kcalGoal, st.minutes / minGoal, st.steps / stepGoal)}
+        <div class="flex-1 min-w-0 grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+          <div class="rounded-xl bg-rose-50/70 border border-rose-200/70 p-2.5">
+            <div class="text-[10px] font-bold text-rose-700">활동 칼로리</div>
+            <div class="text-sm font-black text-slate-900 mt-0.5">${st.calories} <span class="text-[10px] font-semibold text-slate-500">/ ${kcalGoal}</span></div>
+          </div>
+          <div class="rounded-xl bg-emerald-50/70 border border-emerald-200/70 p-2.5">
+            <div class="text-[10px] font-bold text-emerald-700">운동 시간</div>
+            <div class="text-sm font-black text-slate-900 mt-0.5">${st.minutes}분 <span class="text-[10px] font-semibold text-slate-500">/ ${minGoal}분</span></div>
+          </div>
+          <div class="rounded-xl bg-sky-50/70 border border-sky-200/70 p-2.5">
+            <div class="text-[10px] font-bold text-sky-700">걸음 수</div>
+            <div class="text-sm font-black text-slate-900 mt-0.5">${st.steps.toLocaleString()} <span class="text-[10px] font-semibold text-slate-500">/ ${stepGoal.toLocaleString()}</span></div>
+          </div>
+          <div class="rounded-xl bg-violet-50/70 border border-violet-200/70 p-2.5">
+            <div class="text-[10px] font-bold text-violet-700">이번 주 근력</div>
+            <div class="text-sm font-black text-slate-900 mt-0.5">${wk.strengthSessions} <span class="text-[10px] font-semibold text-slate-500">/ 3회</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="mt-3 pt-2.5 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span class="text-slate-600 font-semibold">오늘 순 칼로리: <strong class="text-slate-900">섭취 ${intakeKcal.toLocaleString()} − 운동 ${st.calories.toLocaleString()} = ${netKcal.toLocaleString()} kcal</strong></span>
+        <span class="text-[11px] font-bold text-indigo-700">최근 7일: ${wk.minutes}분 · ${wk.calories.toLocaleString()}kcal</span>
+      </div>`;
+  }
+
+  // Initial DB chips
+  const searchEl = document.getElementById('workout-db-search');
+  onWorkoutSearchInput(searchEl?.value || '');
+
+  // History list (recent 14 days)
+  const listEl = document.getElementById('workout-history-list');
+  if (listEl) {
+    const map = getWorkoutLogsMap();
+    const dates = Object.keys(map).filter(d => Array.isArray(map[d]) && map[d].length > 0).sort((a, b) => b.localeCompare(a)).slice(0, 14);
+    if (dates.length === 0) {
+      listEl.innerHTML = '<div class="text-center py-6 text-xs text-slate-500">아직 등록된 운동 기록이 없습니다. 위에서 캡처를 올리거나 종목을 골라 첫 운동을 추가해 보세요!</div>';
+      return;
+    }
+    listEl.innerHTML = dates.map(d => {
+      const items = map[d];
+      const dayKcal = items.reduce((s, w) => s + (Number(w.calories) || 0), 0);
+      const dayMin = items.reduce((s, w) => s + (Number(w.minutes) || 0), 0);
+      return `
+        <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-extrabold text-slate-900">${d}</span>
+            <span class="font-bold text-indigo-700">${dayMin}분 · ${dayKcal.toLocaleString()} kcal</span>
+          </div>
+          <div class="space-y-1.5">
+            ${items.map(w => `
+              <div class="flex items-center justify-between gap-2 rounded-lg bg-white border border-slate-200 px-3 py-2 text-xs">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${w.type === 'strength' ? 'bg-violet-100 text-violet-700' : 'bg-sky-100 text-sky-700'}">${w.type === 'strength' ? '근력' : '유산소'}</span>
+                    <span class="font-bold text-slate-900 truncate">${escapeHtml(w.name)}</span>
+                  </div>
+                  <div class="text-[11px] text-slate-500 mt-0.5">${w.minutes ? `${w.minutes}분 · ` : ''}${w.calories ? `${w.calories}kcal · ` : ''}${w.steps ? `${w.steps.toLocaleString()}보 · ` : ''}${w.distanceKm ? `${w.distanceKm}km` : ''}${w.memo ? ` · ${escapeHtml(w.memo)}` : ''}</div>
+                </div>
+                <button type="button" onclick="deleteWorkoutEntry('${d}', '${w.id}')" class="text-[11px] font-bold text-rose-600 hover:underline shrink-0">삭제</button>
+              </div>`).join('')}
+          </div>
+        </div>`;
+    }).join('');
+  }
+}
+
+// ===== 대시보드 자동 연동 카드 =====
+function renderDashboardWorkoutCard() {
+  const card = document.getElementById('dash-workout-card');
+  if (!card) return;
+  const targetDate = (typeof state.inspectDate === 'string' && state.inspectDate) ? state.inspectDate : getTodayStr();
+  const st = getWorkoutStatsForDate(targetDate);
+  const wk = getWorkoutStatsForRange(addDays(getTodayStr(), -6), getTodayStr());
+  const intakeKcal = getTodayMealCaloriesSafe(targetDate);
+  const netKcal = intakeKcal - st.calories;
+
+  card.innerHTML = `
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <h3 class="text-sm font-extrabold text-slate-900">🏃 운동 요약</h3>
+        <span class="px-2 py-0.5 rounded-md bg-white/80 text-slate-700 text-[10px] font-bold border border-sky-200/70">${targetDate === getTodayStr() ? '오늘' : targetDate}</span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button type="button" onclick="openWorkoutsTabDirect()" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold transition-colors">+ 운동 추가</button>
+      </div>
+    </div>
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+      <div class="rounded-xl bg-white/80 border border-slate-200/70 p-2.5">
+        <div class="text-[10px] font-bold text-slate-500">활동 칼로리</div>
+        <div class="text-sm font-black text-rose-600 mt-0.5">${st.calories.toLocaleString()} kcal</div>
+      </div>
+      <div class="rounded-xl bg-white/80 border border-slate-200/70 p-2.5">
+        <div class="text-[10px] font-bold text-slate-500">운동 시간</div>
+        <div class="text-sm font-black text-emerald-600 mt-0.5">${st.minutes}분</div>
+      </div>
+      <div class="rounded-xl bg-white/80 border border-slate-200/70 p-2.5">
+        <div class="text-[10px] font-bold text-slate-500">걸음 수</div>
+        <div class="text-sm font-black text-sky-600 mt-0.5">${st.steps.toLocaleString()}보</div>
+      </div>
+      <div class="rounded-xl bg-white/80 border border-slate-200/70 p-2.5">
+        <div class="text-[10px] font-bold text-slate-500">순 칼로리 (섭취-운동)</div>
+        <div class="text-sm font-black text-indigo-700 mt-0.5">${netKcal.toLocaleString()} kcal</div>
+      </div>
+    </div>
+    <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 font-semibold">
+      <span>이번 주 근력 운동: <strong class="text-violet-700">${wk.strengthSessions} / 3회</strong></span>
+      <span>최근 7일 합계: <strong class="text-slate-900">${wk.minutes}분 · ${wk.calories.toLocaleString()} kcal</strong></span>
+    </div>`;
+}
