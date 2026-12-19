@@ -110,6 +110,7 @@ function parseJsonFromGeminiText(rawText) {
 }
 
 async function analyzeMealPhotoWithAI() {
+  window.CloudSync?.trackEvent?.('meal_ai');
   if (isAnalyzingMeal) return;
   if (!hasSharedGeminiKey()) {
     openMealApiSettings();
@@ -190,6 +191,7 @@ async function analyzeMealPhotoWithAI() {
 }
 
 function addMealEntry() {
+  window.CloudSync?.trackEvent?.('meal_add');
   const d = state.inspectDate || getTodayStr();
   const type = document.getElementById('meal-type-select')?.value || 'lunch';
   const name = (document.getElementById('meal-name-input')?.value || '').trim();
