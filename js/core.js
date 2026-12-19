@@ -514,7 +514,7 @@ function renderThemeModalUI() {
 function openThemeModal() { renderThemeModalUI(); document.getElementById('theme-modal').classList.remove('hidden'); }
 function closeThemeModal() { document.getElementById('theme-modal').classList.add('hidden'); }
 function setThemeMode(mode) { state.theme.mode = mode === 'dark' ? 'dark' : 'light'; applyTheme(true); }
-function setThemeColor(colorKey) { if (!THEME_PRESETS[colorKey]) return; state.theme.color = colorKey; applyTheme(true); }
+function setThemeColor(colorKey) { if (!THEME_PRESETS[colorKey]) return; state.theme.color = colorKey; applyTheme(true); window.CloudSync?.trackEvent?.('theme_' + colorKey); }
 
 function openPolicyModal(kind) {
   const titleEl = document.getElementById('policy-modal-title'), bodyEl = document.getElementById('policy-modal-body');
