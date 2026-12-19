@@ -196,6 +196,7 @@ function setBodyAiRange(days) {
 }
 
 async function runBodyAiOpinion() {
+  window.CloudSync?.trackEvent?.('body_ai');
   const allSortedBody = getSortedBodyLogs();
   const rangeSel = document.getElementById('body-ai-range-select')?.value || bodyAiRangeDays || 'all';
   let sortedBody = allSortedBody;
