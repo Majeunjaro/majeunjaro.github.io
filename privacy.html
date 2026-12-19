@@ -103,8 +103,10 @@
         운영자는 법령에 의한 경우를 제외하고 이용자의 건강·투약·체성분 기록을 제3자에게 판매, 대여 또는 무단 공유하지 않습니다. 다만 이용자가 명시적으로 선택한 기능 수행을 위해 아래의 외부 인프라가 사용됩니다.
       </p>
       <ul class="list-disc list-inside text-sm text-slate-700 space-y-1.5 leading-relaxed">
-        <li><strong>Google Firebase (Authentication / Firestore):</strong> Google 로그인 선택 시 사용자 인증 및 개인 기록 클라우드 저장</li>
+        <li><strong>Google Firebase (Authentication / Firestore):</strong> Google 또는 카카오 로그인 선택 시 사용자 인증 및 개인 기록 클라우드 저장</li>
+        <li><strong>카카오 로그인 (OIDC):</strong> 이용자가 카카오 로그인을 선택한 경우에 한해 최소한의 인증 정보(닉네임, 이메일 등 동의 항목)로 Firebase 계정 인증 수행</li>
         <li><strong>Google Gemini API:</strong> 이용자가 본인 API 키를 직접 등록하고 사진 인식 또는 AI 분석 버튼을 클릭한 경우에 한해 요청 데이터 전송</li>
+        <li><strong>방문 통계 분석 (Google Analytics 4 / Microsoft Clarity 등):</strong> 서비스 품질 개선을 위한 익명·집계형 접속 통계 및 화면 이용 흐름 분석(활성화 시 적용). 건강·투약·체성분·식단 입력 영역 등 민감한 개인 기록은 마스킹(<code>data-clarity-mask</code>) 처리되어 수집되지 않도록 보호합니다.</li>
         <li><strong>Google AdSense:</strong> 웹사이트 내 광고 제공 및 성과 측정</li>
       </ul>
     </section>
@@ -127,7 +129,7 @@
       <div class="sub-box rounded-xl bg-slate-50 border border-slate-200 p-4 text-xs text-slate-700 space-y-1">
         <div><strong>서비스명:</strong> 마즌자로 (https://majeunjaro.github.io/)</div>
         <div><strong>문의 이메일:</strong> <a href="mailto:myongkkoyariong@gmail.com" class="text-indigo-600 font-bold underline">myongkkoyariong@gmail.com</a></div>
-        <div><strong>시행일 및 최종 개정일:</strong> 2026년 12월 14일</div>
+        <div><strong>시행일 및 최종 개정일:</strong> 2026년 12월 19일</div>
       </div>
     </section>
   </main>

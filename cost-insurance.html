@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#4f46e5" />
+  <title>마운자로 처방 비용 구조 · 1mg/1회당 단가 계산 가이드 · 마즌자로</title>
+  <meta name="description" content="비급여 전문의약품인 마운자로(터제파타이드)의 국내 처방 비용 구성 요소(진료비·조제료·약가·부자재)와 4주분·1회당·1mg당 단가를 정확하게 비교하는 방법을 안내합니다." />
+  <meta name="keywords" content="마운자로 가격, 마운자로 비용 계산, 마운자로 비급여, 마운자로 1mg당 가격, 마운자로 처방 비용, 퀵펜 비용, 터제파타이드 가격, 마즌자로" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://majeunjaro.github.io/cost-insurance.html" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <meta property="og:type" content="article" />
+  <meta property="og:locale" content="ko_KR" />
+  <meta property="og:title" content="마운자로 처방 비용 구조 & 단위당 단가 계산 가이드" />
+  <meta property="og:description" content="진료비·조제비·약가·예비 바늘 비용을 분리해 합리적인 월간 예산을 세우는 방법을 확인하세요." />
+  <meta property="og:url" content="https://majeunjaro.github.io/cost-insurance.html" />
+  <!-- Google AdSense -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2816192577648403" crossorigin="anonymous"></script>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; }
+    html.dark body { background-color: #0b1120 !important; color: #f1f5f9 !important; }
+    html.dark header, html.dark .card-box { background-color: #111827 !important; border-color: #1e293b !important; }
+    html.dark .sub-box { background-color: #1e293b !important; border-color: #334155 !important; }
+    html.dark .text-slate-900 { color: #f8fafc !important; }
+    html.dark .text-slate-800 { color: #e2e8f0 !important; }
+    html.dark .text-slate-700 { color: #cbd5e1 !important; }
+    html.dark .text-slate-600 { color: #94a3b8 !important; }
+    html.dark thead { background-color: #1e293b !important; color: #cbd5e1 !important; }
+    html.dark tbody tr { border-color: #1e293b !important; }
+  </style>
+  <script>
+    try {
+      const pref = JSON.parse(localStorage.getItem('mj_theme_pref_v1') || '{}');
+      if (pref.mode === 'dark') document.documentElement.classList.add('dark');
+    } catch (_) {}
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <a href="./" class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-sm">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M18 2l4 4m-5.5-1.5L19 7m-2-2L6.5 15.5a2.12 2.12 0 000 3l1 1a2.12 2.12 0 003 0L21 9M9 13l2 2m-7 5l2.5-2.5"/>
+          </svg>
+        </div>
+        <span class="text-lg font-black tracking-tight text-slate-900">마즌자로</span>
+      </a>
+      <nav class="flex items-center gap-2 sm:gap-3 text-xs font-bold">
+        <a href="./" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white transition-colors">트래커로 돌아가기</a>
+        <a href="./kwikpen.html" class="hidden sm:inline-block px-2.5 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100">퀵펜 가이드</a>
+        <a href="./faq.html" class="hidden sm:inline-block px-2.5 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100">자주 묻는 질문</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-4 sm:px-6 py-8 space-y-6 flex-1 w-full">
+    <div class="space-y-2">
+      <span class="inline-block text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-amber-50 text-amber-700">COST & BUDGET GUIDE</span>
+      <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-slate-900">마운자로 처방 비용 구조 · 1회당/1mg당 단가 계산 가이드</h1>
+      <p class="text-sm text-slate-600 leading-relaxed">
+        비급여 전문의약품은 의료기관·약국·처방 용량에 따라 총액 구성이 다릅니다. 특정 병원이나 약국을 비교·홍보하는 대신, <strong>내 영수증을 바탕으로 실제 월간 비용과 단위당 단가를 정확히 계산하는 기준</strong>을 정리했습니다.
+      </p>
+    </div>
+
+    <div class="rounded-2xl bg-amber-50/90 border border-amber-200 p-4 text-xs text-amber-950 leading-relaxed">
+      <strong>⚠️ 안내:</strong> 실제 약가·비급여 진료비·건강보험 급여 적용 여부는 시기별 정부 고시와 의료기관 정책에 따라 수시로 달라집니다. 또한 용량이나 분할 투여 여부는 비용만을 기준으로 결정하지 말고 반드시 처방 의사와 상의하세요.
+    </div>
+
+    <!-- 1. 총 비용 구성 요소 -->
+    <section class="card-box bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-3">
+      <h2 class="text-lg font-extrabold text-slate-900">1. 실제 지출 영수증을 이루는 4가지 항목</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div class="sub-box rounded-xl bg-slate-50 border border-slate-200/80 p-4 space-y-1">
+          <div class="font-extrabold text-slate-900">① 비급여 진료비 / 처방전 발급비</div>
+          <p class="text-slate-600 leading-relaxed">초진·재진 여부, 인바디·혈액검사 포함 여부에 따라 병의원별로 다릅니다. 검사비가 포함된 패키지인지 단순 처방비인지 분리해 보세요.</p>
+        </div>
+        <div class="sub-box rounded-xl bg-slate-50 border border-slate-200/80 p-4 space-y-1">
+          <div class="font-extrabold text-slate-900">② 약품 본체 가격 (약국)</div>
+          <p class="text-slate-600 leading-relaxed">같은 브랜드라도 1회용 펜(프리필드 4펜/박스)인지 다회용 퀵펜인지, 용량(2.5mg~15mg)이 무엇인지에 따라 가격이 크게 달라집니다.</p>
+        </div>
+        <div class="sub-box rounded-xl bg-slate-50 border border-slate-200/80 p-4 space-y-1">
+          <div class="font-extrabold text-slate-900">③ 조제료 & 보관 부자재</div>
+          <p class="text-slate-600 leading-relaxed">원외 약국 조제료, 여름철 보냉백·아이스팩 비용, 퀵펜용 일회용 주사 바늘·알코올 스왑 비용이 소소하게 누적됩니다.</p>
+        </div>
+        <div class="sub-box rounded-xl bg-slate-50 border border-slate-200/80 p-4 space-y-1">
+          <div class="font-extrabold text-slate-900">④ 재고 손실 / 폐기 비용</div>
+          <p class="text-slate-600 leading-relaxed">보관 실수(얼림)나 퀵펜 개봉 후 30일 기한 경과로 남은 약액을 버리면 실질 단가가 확 올라갑니다. 기록 관리가 가장 확실한 절약입니다.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 단위당 단가 계산 공식 -->
+    <section class="card-box bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
+      <h2 class="text-lg font-extrabold text-slate-900">2. 1회당 · 1mg당 · 월간(30일) 비용 계산법</h2>
+      <p class="text-xs text-slate-700 leading-relaxed">
+        표기된 “1박스 가격”만 보면 주기가 5일인지 7일인지, 용량이 얼마인지에 따라 체감이 왜곡됩니다. 아래 3가지 공식으로 환산하면 내 예산을 훨씬 투명하게 볼 수 있습니다.
+      </p>
+      <div class="overflow-x-auto rounded-xl border border-slate-200">
+        <table class="w-full text-xs text-left">
+          <thead class="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
+            <tr>
+              <th class="px-3.5 py-2.5 whitespace-nowrap">지표</th>
+              <th class="px-3.5 py-2.5 whitespace-nowrap">계산식</th>
+              <th class="px-3.5 py-2.5">해석 팁</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            <tr>
+              <td class="px-3.5 py-3 font-extrabold text-slate-900 whitespace-nowrap">1회당 비용</td>
+              <td class="px-3.5 py-3 text-slate-700">총 지출액 ÷ 총 투약 횟수</td>
+              <td class="px-3.5 py-3 text-slate-600 leading-relaxed">진료비와 바늘·알코올 스왑 비용까지 더하면 실제 1회 주사 시 체감 지출과 일치합니다.</td>
+            </tr>
+            <tr>
+              <td class="px-3.5 py-3 font-extrabold text-slate-900 whitespace-nowrap">1mg당 단가</td>
+              <td class="px-3.5 py-3 text-slate-700">약가 ÷ 제품 총 용량(mg)</td>
+              <td class="px-3.5 py-3 text-slate-600 leading-relaxed">예: 5mg 4회분(총 20mg) 기준. 용량이 올라갈수록 총액은 늘어도 1mg당 단가는 낮아지는 구간이 생깁니다.</td>
+            </tr>
+            <tr>
+              <td class="px-3.5 py-3 font-extrabold text-slate-900 whitespace-nowrap">월간(30일) 환산액</td>
+              <td class="px-3.5 py-3 text-slate-700">1회당 비용 × (30 ÷ 투약 주기일)</td>
+              <td class="px-3.5 py-3 text-slate-600 leading-relaxed">주 1회(7일)는 월 약 4.3회, 5일 주기는 월 6회로 계산해야 고정비 예산이 어긋나지 않습니다.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 3. 보험/실손 관련 일반 상식 -->
+    <section class="card-box bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-3">
+      <h2 class="text-lg font-extrabold text-slate-900">3. 건강보험 · 실손의료보험 확인 시 유의점</h2>
+      <ul class="list-disc list-inside text-xs text-slate-700 space-y-1.5 leading-relaxed">
+        <li>국내에서는 <strong>체중 감량(비만 치료) 목적 처방은 원칙적으로 비급여</strong>로 분류되며, 개인 실손보험에서도 미용·비만 관리 목적은 면책되는 경우가 대부분입니다.</li>
+        <li>제2형 당뇨병 등 질환 치료 목적일 경우의 급여·실손 적용 여부는 가입 시점(세대별 약관), 진단명, 병용 요법 기준에 따라 다르므로 반드시 <strong>본인 보험사 약관과 콜센터</strong>에 직접 확인하세요.</li>
+        <li>연말정산 의료비 세액공제 대상 여부 역시 처방 목적과 영수증 발급 형태(국세청 간소화 반영 여부)를 기준으로 확인하는 것이 정확합니다.</li>
+      </ul>
+      <div class="pt-1">
+        <a href="./" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold transition-colors">마즌자로 투약·계획 탭에서 재고·단가 기록하기 →</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-slate-200 bg-white/80 py-6 px-4 text-center space-y-2">
+    <div class="flex items-center justify-center gap-3 text-[11px] font-semibold text-slate-500 flex-wrap">
+      <a href="./" class="hover:text-indigo-600 underline underline-offset-2">트래커 홈</a>
+      <span class="text-slate-300">·</span>
+      <a href="./guide.html" class="hover:text-indigo-600 underline underline-offset-2">약동학·비교 가이드</a>
+      <span class="text-slate-300">·</span>
+      <a href="./dosing.html" class="hover:text-indigo-600 underline underline-offset-2">용량별 가이드</a>
+      <span class="text-slate-300">·</span>
+      <a href="./side-effects.html" class="hover:text-indigo-600 underline underline-offset-2">부작용 대처법</a>
+      <span class="text-slate-300">·</span>
+      <a href="./kwikpen.html" class="hover:text-indigo-600 underline underline-offset-2">퀵펜 가이드</a>
+      <span class="text-slate-300">·</span>
+      <a href="./diet-tips.html" class="hover:text-indigo-600 underline underline-offset-2">근손실·정체기</a>
+      <span class="text-slate-300">·</span>
+      <a href="./injection-guide.html" class="hover:text-indigo-600 underline underline-offset-2">주사 부위</a>
+      <span class="text-slate-300">·</span>
+      <a href="./storage-travel.html" class="hover:text-indigo-600 underline underline-offset-2">보관·여행</a>
+      <span class="text-slate-300">·</span>
+      <a href="./stopping-maintenance.html" class="hover:text-indigo-600 underline underline-offset-2">중단·유지기</a>
+      <span class="text-slate-300">·</span>
+      <a href="./cost-insurance.html" class="text-indigo-600 font-bold underline underline-offset-2">비용 계산</a>
+      <span class="text-slate-300">·</span>
+      <a href="./glossary.html" class="hover:text-indigo-600 underline underline-offset-2">용어 사전</a>
+      <span class="text-slate-300">·</span>
+      <a href="./faq.html" class="hover:text-indigo-600 underline underline-offset-2">FAQ</a>
+      <span class="text-slate-300">·</span>
+      <a href="./about.html" class="hover:text-indigo-600 underline underline-offset-2">서비스 소개</a>
+      <span class="text-slate-300">·</span>
+      <a href="./privacy.html" class="hover:text-indigo-600 underline underline-offset-2">개인정보처리방침</a>
+    </div>
+    <p class="text-[11px] text-slate-400">© 2026 마즌자로 (majeunjaro.github.io). All rights reserved.</p>
+  </footer>
+</body>
+</html>
