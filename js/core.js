@@ -531,10 +531,14 @@ function applyTheme(redrawCharts = false) {
   root.style.setProperty('--accent-hero-chip-ink', isDarkHeroSolid ? '#ffffff' : (preset.vars['--accent-hero-ink'] || '#2e2657'));
   root.style.setProperty('--accent-hero-active-bg', isDarkHeroSolid ? '#ffffff' : (preset.vars['--accent-600'] || '#7f72c7'));
   root.style.setProperty('--accent-hero-active-ink', isDarkHeroSolid ? (preset.vars['--accent-700'] || '#1e293b') : '#ffffff');
-  root.style.setProperty('--accent-hero-active-sub', isDarkHeroSolid ? (preset.vars['--accent-600'] || '#475569') : 'rgba(255, 255, 255, 0.85)');
+  root.style.setProperty('--accent-hero-active-sub', isDarkHeroSolid ? (preset.vars['--accent-600'] || '#475569') : 'rgba(255, 255, 255, 0.90)');
   root.style.setProperty('--accent-hero-scheme', isDarkHeroSolid ? 'dark' : 'light');
   document.documentElement.classList.toggle('dark', mode === 'dark');
   Object.entries(preset.vars).forEach(([k, v]) => document.documentElement.style.setProperty(k, v));
+  if (isDarkHeroSolid) {
+    root.style.setProperty('--accent-hero-sub', 'rgba(255, 255, 255, 0.94)');
+    root.style.setProperty('--accent-hero-ink', '#ffffff');
+  }
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   if (metaTheme) metaTheme.setAttribute('content', mode === 'dark' ? '#0b1120' : preset.swatch);
   const iconEl = document.getElementById('theme-header-icon');
