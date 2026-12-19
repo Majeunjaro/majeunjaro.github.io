@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#4f46e5" />
+  <title>마운자로 근손실 방지 · 체중별 단백질 · 근력 운동 가이드 · 마즌자로</title>
+  <meta name="description" content="마운자로 감량기에 근육과 기초대사량을 지키기 위한 체중별 권장 단백질·수분 기준표와 현실적인 저항성 운동 루틴을 정리했습니다." />
+  <meta name="keywords" content="마운자로 근손실, 마운자로 단백질, 마운자로 운동, GLP-1 근손실 방지, 감량기 단백질 계산" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://majeunjaro.github.io/muscle-loss-guide.html" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <meta property="og:type" content="article" />
+  <meta property="og:locale" content="ko_KR" />
+  <meta property="og:title" content="마운자로 근손실 방지 · 단백질 · 운동 가이드" />
+  <meta property="og:description" content="체중별 단백질·수분 참고표와 근육을 지키는 4가지 실천 루틴" />
+  <meta property="og:url" content="https://majeunjaro.github.io/muscle-loss-guide.html" />
+  <!-- Google AdSense -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2816192577648403" crossorigin="anonymous"></script>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; }
+    html.dark body { background-color: #0b1120 !important; color: #f1f5f9 !important; }
+    html.dark header, html.dark footer, html.dark .card-box { background-color: #111827 !important; border-color: #1e293b !important; }
+    html.dark .sub-box { background-color: #1e293b !important; border-color: #334155 !important; }
+    html.dark .text-slate-900 { color: #f8fafc !important; }
+    html.dark .text-slate-800 { color: #e2e8f0 !important; }
+    html.dark .text-slate-700 { color: #cbd5e1 !important; }
+    html.dark .text-slate-600 { color: #94a3b8 !important; }
+    html.dark .text-slate-500 { color: #94a3b8 !important; }
+    html.dark .bg-indigo-50 { background-color: rgba(99,102,241,0.16) !important; }
+    html.dark .text-indigo-700 { color: #c7d2fe !important; }
+    html.dark .bg-amber-50 { background-color: rgba(245,158,11,0.14) !important; }
+    html.dark .border-amber-200 { border-color: rgba(251,191,36,0.3) !important; }
+    html.dark .text-amber-900, html.dark .text-amber-800 { color: #fcd34d !important; }
+    html.dark .bg-emerald-50 { background-color: rgba(16,185,129,0.14) !important; }
+    html.dark .border-emerald-200 { border-color: rgba(52,211,153,0.3) !important; }
+    html.dark .text-emerald-800, html.dark .text-emerald-900 { color: #6ee7b7 !important; }
+    html.dark .bg-rose-50 { background-color: rgba(244,63,94,0.14) !important; }
+    html.dark .border-rose-200 { border-color: rgba(251,113,133,0.3) !important; }
+    html.dark .text-rose-800, html.dark .text-rose-900 { color: #fda4af !important; }
+    html.dark thead { background-color: #1e293b !important; color: #cbd5e1 !important; }
+    html.dark tbody tr { border-color: #1e293b !important; }
+  </style>
+  <script>
+    try {
+      const pref = JSON.parse(localStorage.getItem('mj_theme_pref_v1') || '{}');
+      if (pref.mode === 'dark') document.documentElement.classList.add('dark');
+    } catch (_) {}
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <a href="./" class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-xl bg-slate-900 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6" viewBox="0 0 512 512" aria-hidden="true">
+            <g transform="translate(256,256) rotate(34)">
+              <rect x="-32" y="-168" width="64" height="36" rx="16" fill="#FFFFFF"/>
+              <rect x="-46" y="-118" width="92" height="206" rx="28" fill="#FFFFFF"/>
+              <path d="M-34 74 L34 74 L22 126 Q18 140 0 140 Q-18 140 -22 126 Z" fill="#FFFFFF"/>
+              <rect x="-9" y="132" width="18" height="44" rx="9" fill="#FFFFFF"/>
+            </g>
+            <path d="M84 282 C136 282 146 196 196 196 C246 196 266 318 316 318 C366 318 378 232 428 232" fill="none" stroke="#111827" stroke-width="54" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M84 282 C136 282 146 196 196 196 C246 196 266 318 316 318 C366 318 378 232 428 232" fill="none" stroke="#FFFFFF" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <span class="font-black text-lg tracking-tight text-slate-900">마즌자로</span>
+      </a>
+      <a href="./" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-colors whitespace-nowrap">계산기 열기 →</a>
+    </div>
+  </header>
+
+  <main class="max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
+    <section class="space-y-3">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold">영양 · 운동</span>
+        <span class="text-xs text-slate-500">최종 업데이트: 2026년 12월 19일</span>
+      </div>
+      <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 leading-tight">근손실 방지 · 단백질 · 운동 실전 가이드</h1>
+      <p class="text-sm sm:text-base text-slate-600 leading-relaxed">체지방 위주로 건강하게 감량하고 요요 위험을 줄이기 위한 체중별 단백질·수분 기준과 현실적인 운동 습관을 정리했습니다.</p>
+    </section>
+
+    
+    <section class="card-box bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-3 text-sm text-slate-700 leading-relaxed">
+      <h2 class="text-lg font-extrabold text-slate-900">1. 왜 감량기일수록 「제지방 지키기」가 핵심일까?</h2>
+      <p>식욕이 강하게 억제되면 총칼로리가 빠르게 줄어들면서 지방뿐 아니라 골격근(제지방)도 함께 빠지기 쉽습니다. 근육량이 크게 줄면 <strong>기초대사량이 낮아져 정체기가 빨리 오고, 투약을 줄이거나 중단했을 때 요요 위험이 커집니다.</strong> 목표는 단순히 숫자만 줄이는 것이 아니라 체지방 위주로 감량하는 것입니다.</p>
+    </section>
+
+    <section class="card-box bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
+      <h2 class="text-lg font-extrabold text-slate-900">2. 체중별 하루 단백질 참고 기준 (일반 성인)</h2>
+      <p class="text-xs text-slate-600">건강한 성인의 감량기 일반 권장 범위(체중 1kg당 약 1.2g) 기준입니다. <strong>신장 질환이 있는 경우 반드시 의사와 상의해 단백질량을 조절하세요.</strong></p>
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs sm:text-sm text-left border-collapse">
+          <thead class="bg-slate-100 text-slate-700">
+            <tr>
+              <th class="p-3 rounded-tl-xl font-bold">현재 체중</th>
+              <th class="p-3 font-bold">권장 단백질 (1.2g/kg)</th>
+              <th class="p-3 rounded-tr-xl font-bold">권장 수분 (30mL/kg)</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 text-slate-700">
+            <tr><td class="p-3 font-semibold">60 kg</td><td class="p-3">약 72 g</td><td class="p-3">약 1,800 mL</td></tr>
+            <tr><td class="p-3 font-semibold">70 kg</td><td class="p-3">약 84 g</td><td class="p-3">약 2,100 mL</td></tr>
+            <tr><td class="p-3 font-semibold">80 kg</td><td class="p-3">약 96 g</td><td class="p-3">약 2,400 mL</td></tr>
+            <tr><td class="p-3 font-semibold">90 kg</td><td class="p-3">약 108 g</td><td class="p-3">약 2,700 mL</td></tr>
+            <tr><td class="p-3 font-semibold">100 kg</td><td class="p-3">약 120 g</td><td class="p-3">약 3,000 mL</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card-box bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-3 text-sm text-slate-700 leading-relaxed">
+      <h2 class="text-lg font-extrabold text-slate-900">3. 현실적인 근손실 방어 루틴 4가지</h2>
+      <ul class="list-disc pl-5 space-y-1.5">
+        <li><strong>첫 숟가락은 단백질부터:</strong> 포만감이 빨리 오기 때문에 탄수화물보다 계란, 두부, 닭가슴살, 생선, 그릭요거트 등을 먼저 드세요.</li>
+        <li><strong>주 2~3회 저항성(근력) 운동:</strong> 유산소만 하기보다 스쿼트, 푸시업, 덤벨 등 큰 근육 위주로 20~40분 자극을 주는 것이 훨씬 효과적입니다.</li>
+        <li><strong>한 번에 몰아 먹지 않기:</strong> 위 배출이 느려져 있어 과식하면 더부룩함과 메스꺼움이 심해집니다. 20~30g씩 나누어 섭취하세요.</li>
+        <li><strong>체성분 기록과 연동하기:</strong> 마즌자로의 홈 화면 루틴 카드에서 수분·단백질 목표가 체중에 맞게 자동 계산됩니다. 체성분 탭에서 골격근량 추세를 함께 기록해 보세요.</li>
+      </ul>
+    </section>
+    
+    <section class="card-box bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-3">
+      <h2 class="text-base font-extrabold text-slate-900">함께 읽으면 좋은 가이드</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <a href="./diet-tips.html" class="block rounded-xl border border-slate-200 sub-box bg-slate-50/70 hover:border-indigo-300 p-3.5 transition-colors">
+          <span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 mb-1.5">식단</span>
+          <h3 class="text-sm font-extrabold text-slate-900">식단 · 수분 · 단백질 팁</h3>
+          <p class="text-xs text-slate-600 mt-1 leading-relaxed">속이 편한 음식 구성과 피해야 할 음식 패턴을 안내합니다.</p>
+        </a>
+        <a href="./plateau-guide.html" class="block rounded-xl border border-slate-200 sub-box bg-slate-50/70 hover:border-indigo-300 p-3.5 transition-colors">
+          <span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 mb-1.5">정체기</span>
+          <h3 class="text-sm font-extrabold text-slate-900">감량 정체기 원인과 대처법</h3>
+          <p class="text-xs text-slate-600 mt-1 leading-relaxed">근손실과 수분 정체를 구분하는 체크리스트입니다.</p>
+        </a>
+        <a href="./side-effects.html" class="block rounded-xl border border-slate-200 sub-box bg-slate-50/70 hover:border-indigo-300 p-3.5 transition-colors">
+          <span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 mb-1.5">관리</span>
+          <h3 class="text-sm font-extrabold text-slate-900">주요 부작용과 완화 팁</h3>
+          <p class="text-xs text-slate-600 mt-1 leading-relaxed">입맛이 없을 때 영양을 챙기는 요령도 함께 확인하세요.</p>
+        </a>
+        <a href="./stopping-maintenance.html" class="block rounded-xl border border-slate-200 sub-box bg-slate-50/70 hover:border-indigo-300 p-3.5 transition-colors">
+          <span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 mb-1.5">유지기</span>
+          <h3 class="text-sm font-extrabold text-slate-900">중단 · 유지기 가이드</h3>
+          <p class="text-xs text-slate-600 mt-1 leading-relaxed">목표 체중 달성 후 대사량을 유지하는 방법을 설명합니다.</p>
+        </a>
+      </div>
+    </section>
+
+
+    <aside class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900 leading-relaxed">
+      <strong>의학적 면책 안내:</strong> 본 문서는 공개된 허가 정보(식약처 의약품안전나라, FDA 라벨, Eli Lilly 공식 안내 등)를 바탕으로 개인의 이해와 기록 관리를 돕기 위해 정리한 일반 참고 자료입니다. 개인의 증상, 기저질환, 병용 약물에 따른 처방·용량·주기 결정은 반드시 담당 의사와 상의하세요.
+    </aside>
+  </main>
+
+  <footer class="mt-auto border-t border-slate-200 bg-white/80 py-8 px-4 text-center space-y-3">
+    <div class="max-w-4xl mx-auto flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5 text-xs text-slate-600">
+      <a href="./" class="hover:text-indigo-600 font-semibold underline underline-offset-2">홈(계산기)</a>
+      <span class="text-slate-300">·</span>
+      <a href="./guide.html" class="hover:text-indigo-600 underline underline-offset-2">사용 가이드</a>
+      <span class="text-slate-300">·</span>
+      <a href="./dosing.html" class="hover:text-indigo-600 underline underline-offset-2">용량·주기</a>
+      <span class="text-slate-300">·</span>
+      <a href="./side-effects.html" class="hover:text-indigo-600 underline underline-offset-2">부작용 관리</a>
+      <span class="text-slate-300">·</span>
+      <a href="./kwikpen.html" class="hover:text-indigo-600 underline underline-offset-2">퀵펜 클릭</a>
+      <span class="text-slate-300">·</span>
+      <a href="./diet-tips.html" class="hover:text-indigo-600 underline underline-offset-2">식단·단백질</a>
+      <span class="text-slate-300">·</span>
+      <a href="./injection-guide.html" class="hover:text-indigo-600 underline underline-offset-2">주사 부위</a>
+      <span class="text-slate-300">·</span>
+      <a href="./storage-travel.html" class="hover:text-indigo-600 underline underline-offset-2">보관·여행</a>
+      <span class="text-slate-300">·</span>
+      <a href="./stopping-maintenance.html" class="hover:text-indigo-600 underline underline-offset-2">중단·유지기</a>
+      <span class="text-slate-300">·</span>
+      <a href="./cost-insurance.html" class="hover:text-indigo-600 underline underline-offset-2">비용 계산</a>
+      <span class="text-slate-300">·</span>
+      <a href="./mounjaro-vs-wegovy.html" class="hover:text-indigo-600 underline underline-offset-2">마운자로 vs 위고비</a>
+      <span class="text-slate-300">·</span>
+      <a href="./missed-dose.html" class="hover:text-indigo-600 underline underline-offset-2">투약 누락·변경</a>
+      <span class="text-slate-300">·</span>
+      <a href="./plateau-guide.html" class="hover:text-indigo-600 underline underline-offset-2">정체기 대처</a>
+      <span class="text-slate-300">·</span>
+      <a href="./muscle-loss-guide.html" class="text-indigo-600 font-bold underline underline-offset-2">근손실 방지</a>
+      <span class="text-slate-300">·</span>
+      <a href="./glossary.html" class="hover:text-indigo-600 underline underline-offset-2">용어 사전</a>
+      <span class="text-slate-300">·</span>
+      <a href="./faq.html" class="hover:text-indigo-600 underline underline-offset-2">FAQ</a>
+      <span class="text-slate-300">·</span>
+      <a href="./about.html" class="hover:text-indigo-600 underline underline-offset-2">서비스 소개</a>
+      <span class="text-slate-300">·</span>
+      <a href="./contact.html" class="hover:text-indigo-600 underline underline-offset-2">문의하기</a>
+      <span class="text-slate-300">·</span>
+      <a href="./terms.html" class="hover:text-indigo-600 underline underline-offset-2">이용약관·면책</a>
+      <span class="text-slate-300">·</span>
+      <a href="./privacy.html" class="hover:text-indigo-600 underline underline-offset-2">개인정보처리방침</a>
+    </div>
+    <p class="text-[11px] text-slate-400">최종 검토일: 2026년 12월 19일 · 본 페이지의 정보는 일반적인 참고 자료이며 전문의의 진단·처방을 대체하지 않습니다.</p>
+    <p class="text-[11px] text-slate-400">© 2026 마즌자로 (majeunjaro.github.io). All rights reserved.</p>
+  </footer>
+</body>
+</html>

@@ -1041,6 +1041,23 @@ function renderClinicReportCardCanvas() {
   return { canvas, today: d.today };
 }
 
+function downloadClinicReportPng() {
+  try {
+    const { canvas, today } = renderClinicReportCardCanvas();
+    const url = canvas.toDataURL('image/png');
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `마즌자로_진료용요약_${today}.png`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    showToast('진료용 요약 PNG 이미지를 저장했습니다.');
+  } catch (err) {
+    console.error(err);
+    showToast('이미지 저장에 실패했습니다. 다시 시도해주세요.');
+  }
+}
+
 async function shareClinicReport() {
   try {
     const { canvas, today } = renderClinicReportCardCanvas();

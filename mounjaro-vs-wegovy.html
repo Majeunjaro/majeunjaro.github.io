@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#4f46e5" />
+  <title>마운자로 vs 위고비 핵심 비교 (반감기·Tmax·용량·전환 주의) · 마즌자로</title>
+  <meta name="description" content="마운자로(터제파타이드)와 위고비(세마글루티드)의 작용 기전, 반감기, 최고농도 도달 시간, 7일차 잔류율, 용량 체계, 전환 시 주의사항을 한눈에 비교했습니다." />
+  <meta name="keywords" content="마운자로 위고비 비교, 터제파타이드 세마글루티드 차이, 마운자로 반감기, 위고비 반감기, 마운자로 전환" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://majeunjaro.github.io/mounjaro-vs-wegovy.html" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <meta property="og:type" content="article" />
+  <meta property="og:locale" content="ko_KR" />
+  <meta property="og:title" content="마운자로 vs 위고비 심화 비교 가이드" />
+  <meta property="og:description" content="반감기 5일 vs 7일 차이, 7일차 잔류율, 용량 체계와 전환 주의사항 총정리" />
+  <meta property="og:url" content="https://majeunjaro.github.io/mounjaro-vs-wegovy.html" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "마운자로와 위고비의 가장 큰 차이는 무엇인가요?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "위고비(세마글루티드)는 GLP-1 단일 수용체 작용제이고, 마운자로(터제파타이드)는 GIP와 GLP-1 두 수용체에 동시에 작용하는 이중 작용제입니다. 반감기도 마운자로 약 5일, 위고비 약 7일로 다릅니다."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "위고비 1.0mg을 맞다가 마운자로로 바꿀 때 같은 용량으로 맞추면 되나요?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "아닙니다. 성분과 작용 기전, mg 단위가 전혀 다르기 때문에 1:1 단순 환산이 불가능합니다. 전환 시작 용량과 휴약 기간은 반드시 처방 의사와 상의해야 합니다."
+        }
+      }
+    ]
+  }
+  </script>
+  <!-- Google AdSense -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2816192577648403" crossorigin="anonymous"></script>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; }
+    html.dark body { background-color: #0b1120 !important; color: #f1f5f9 !important; }
+    html.dark header, html.dark footer, html.dark .card-box { background-color: #111827 !important; border-color: #1e293b !important; }
+    html.dark .sub-box { background-color: #1e293b !important; border-color: #334155 !important; }
+    html.dark .text-slate-900 { color: #f8fafc !important; }
+    html.dark .text-slate-800 { color: #e2e8f0 !important; }
+    html.dark .text-slate-700 { color: #cbd5e1 !important; }
+    html.dark .text-slate-600 { color: #94a3b8 !important; }
+    html.dark .text-slate-500 { color: #94a3b8 !important; }
+    html.dark .bg-indigo-50 { background-color: rgba(99,102,241,0.16) !important; }
+    html.dark .text-indigo-700 { color: #c7d2fe !important; }
+    html.dark .bg-amber-50 { background-color: rgba(245,158,11,0.14) !important; }
+    html.dark .border-amber-200 { border-color: rgba(251,191,36,0.3) !important; }
+    html.dark .text-amber-900, html.dark .text-amber-800 { color: #fcd34d !important; }
+    html.dark .bg-emerald-50 { background-color: rgba(16,185,129,0.14) !important; }
+    html.dark .border-emerald-200 { border-color: rgba(52,211,153,0.3) !important; }
+    html.dark .text-emerald-800, html.dark .text-emerald-900 { color: #6ee7b7 !important; }
+    html.dark .bg-rose-50 { background-color: rgba(244,63,94,0.14) !important; }
+    html.dark .border-rose-200 { border-color: rgba(251,113,133,0.3) !important; }
+    html.dark .text-rose-800, html.dark .text-rose-900 { color: #fda4af !important; }
+    html.dark thead { background-color: #1e293b !important; color: #cbd5e1 !important; }
+    html.dark tbody tr { border-color: #1e293b !important; }
+  </style>
+  <script>
+    try {
+      const pref = JSON.parse(localStorage.getItem('mj_theme_pref_v1') || '{}');
+      if (pref.mode === 'dark') document.documentElement.classList.add('dark');
+    } catch (_) {}
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <a href="./" class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-xl bg-slate-900 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6" viewBox="0 0 512 512" aria-hidden="true">
+            <g transform="translate(256,256) rotate(34)">
+              <rect x="-32" y="-168" width="64" height="36" rx="16" fill="#FFFFFF"/>
+              <rect x="-46" y="-118" width="92" height="206" rx="28" fill="#FFFFFF"/>
+              <path d="M-34 74 L34 74 L22 126 Q18 140 0 140 Q-18 140 -22 126 Z" fill="#FFFFFF"/>
+              <rect x="-9" y="132" width="18" height="44" rx="9" fill="#FFFFFF"/>
+            </g>
+            <path d="M84 282 C136 282 146 196 196 196 C246 196 266 318 316 318 C366 318 378 232 428 232" fill="none" stroke="#111827" stroke-width="54" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M84 282 C136 282 146 196 196 196 C246 196 266 318 316 318 C366 318 378 232 428 232" fill="none" stroke="#FFFFFF" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <span class="font-black text-lg tracking-tight text-slate-900">마즌자로</span>
+      </a>
+      <a href="./" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-colors whitespace-nowrap">계산기 열기 →</a>
+    </div>
+  </header>
+
+  <main class="max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
+    <section class="space-y-3">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold">약동학 비교</span>
+        <span class="text-xs text-slate-500">최종 업데이트: 2026년 12월 19일</span>
+      </div>
+      <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 leading-tight">마운자로(터제파타이드) vs 위고비(세마글루티드) 비교</h1>
+      <p class="text-sm sm:text-base text-slate-600 leading-relaxed">두 약물의 작용 기전, 반감기, 잔류율, 허가 용량 체계를 객관적인 수치로 비교하고 약물 전환 시 주의해야 할 점을 정리했습니다.</p>
+    </section>
+
+    
+    <section class="card-box bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
+      <h2 class="text-lg font-extrabold text-slate-900">1. 핵심 스펙 한눈에 비교</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs sm:text-sm text-left border-collapse">
+          <thead class="bg-slate-100 text-slate-700">
+            <tr>
+              <th class="p-3 rounded-tl-xl font-bold">항목</th>
+              <th class="p-3 font-bold text-indigo-700">마운자로 (터제파타이드)</th>
+              <th class="p-3 rounded-tr-xl font-bold text-emerald-700">위고비 (세마글루티드)</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 text-slate-700">
+            <tr><td class="p-3 font-semibold">작용 기전</td><td class="p-3">GIP / GLP-1 이중 수용체 작용제</td><td class="p-3">GLP-1 단일 수용체 작용제</td></tr>
+            <tr><td class="p-3 font-semibold">평균 반감기 (t½)</td><td class="p-3">약 5일 (약 120시간)</td><td class="p-3">약 7일 (약 168시간)</td></tr>
+            <tr><td class="p-3 font-semibold">최고농도 도달 (Tmax)</td><td class="p-3">8 ~ 72시간 (중앙값 약 24시간)</td><td class="p-3">1 ~ 3일 (약 24 ~ 72시간)</td></tr>
+            <tr><td class="p-3 font-semibold">정상상태 도달</td><td class="p-3">주 1회 투여 시 약 4주 전후</td><td class="p-3">주 1회 투여 시 약 4 ~ 5주 전후</td></tr>
+            <tr><td class="p-3 font-semibold">7일차 직전 잔류율</td><td class="p-3">직전 투여량의 약 37.9%</td><td class="p-3">직전 투여량의 약 50.0%</td></tr>
+            <tr><td class="p-3 font-semibold">허가 용량 (주 1회)</td><td class="p-3">2.5 → 5 → 7.5 → 10 → 12.5 → 15mg</td><td class="p-3">0.25 → 0.5 → 1.0 → 1.7 → 2.4mg</td></tr>
+            <tr><td class="p-3 font-semibold">주요 펜 형태</td><td class="p-3">프리필드(1회용) / 퀵펜(4회분·60클릭)</td><td class="p-3">플렉스터치 펜 (다회용)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card-box bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-3 text-sm text-slate-700 leading-relaxed">
+      <h2 class="text-lg font-extrabold text-slate-900">2. 반감기 차이가 체감에 미치는 영향</h2>
+      <p>반감기는 체내 약물 농도가 절반으로 줄어드는 데 걸리는 시간입니다. <strong>위고비(약 7일)</strong>는 주 1회 투약 시 다음 주사 직전에도 약 절반 수준이 남아 곡선이 비교적 완만합니다. 반면 <strong>마운자로(약 5일)</strong>는 투약 후 초반 1~3일 사이에 피크가 빠르게 올라가고, 5~7일차에는 잔류량이 상대적으로 빠르게 내려옵니다.</p>
+      <p>이 때문에 마운자로 사용자 중에는 주사 직후 1~2일간 식욕 억제와 위장 부담이 강하고, 5~7일차에는 식욕이 조금씩 돌아온다고 느끼는 경우가 흔합니다. 마즌자로의 농도 곡선은 이러한 1구획 약동학 원리를 바탕으로 현재 체감 패턴을 객관적으로 기록해 볼 수 있도록 설계되었습니다.</p>
+    </section>
+
+    <section class="card-box bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-3 text-sm text-slate-700 leading-relaxed">
+      <h2 class="text-lg font-extrabold text-slate-900">3. 약물 전환 시 반드시 체크할 점</h2>
+      <ul class="list-disc pl-5 space-y-1.5">
+        <li><strong>1:1 용량 환산 금지:</strong> mg 숫자가 비슷하다고 같은 강도가 아닙니다. 반드시 의료진이 개인 내약성과 기존 부작용 이력을 기준으로 시작 용량을 정해야 합니다.</li>
+        <li><strong>중복 투약 주의:</strong> 직전 약물의 잔류량이 체내에 남아 있는 상태에서 다른 GLP-1 계열 약물을 겹쳐 맞으면 메스꺼움·구토 등 위장 부작용이 심해질 수 있습니다.</li>
+        <li><strong>전환 전 기록 정리:</strong> 최근 4~8주간의 투약 용량, 체중 변화, 부작용 발생 시점을 마즌자로의 「진료용 요약」으로 정리해 가면 상담이 훨씬 수월합니다.</li>
+      </ul>
+    </section>
+    
+    <section class="card-box bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-3">
+      <h2 class="text-base font-extrabold text-slate-900">함께 읽으면 좋은 가이드</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <a href="./dosing.html" class="block rounded-xl border border-slate-200 sub-box bg-slate-50/70 hover:border-indigo-300 p-3.5 transition-colors">
+          <span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 mb-1.5">기초</span>
+          <h3 class="text-sm font-extrabold text-slate-900">마운자로 용량 · 증량 가이드</h3>
+          <p class="text-xs text-slate-600 mt-1 leading-relaxed">2.5mg부터 15mg까지 단계별 증량 기준과 반감기 원리를 설명합니다.</p>
+        </a>
+        <a href="./side-effects.html" class="block rounded-xl border border-slate-200 sub-box bg-slate-50/70 hover:border-indigo-300 p-3.5 transition-colors">
+          <span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 mb-1.5">관리</span>
+          <h3 class="text-sm font-extrabold text-slate-900">주요 부작용과 완화 팁</h3>
+          <p class="text-xs text-slate-600 mt-1 leading-relaxed">메스꺼움, 변비, 속쓰림 등 흔한 증상 대처법을 확인하세요.</p>
+        </a>
+        <a href="./missed-dose.html" class="block rounded-xl border border-slate-200 sub-box bg-slate-50/70 hover:border-indigo-300 p-3.5 transition-colors">
+          <span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 mb-1.5">복약</span>
+          <h3 class="text-sm font-extrabold text-slate-900">투약 놓쳤을 때 · 요일 변경</h3>
+          <p class="text-xs text-slate-600 mt-1 leading-relaxed">4일 규칙과 안전한 주사 요일 조정 기준을 정리했습니다.</p>
+        </a>
+        <a href="./stopping-maintenance.html" class="block rounded-xl border border-slate-200 sub-box bg-slate-50/70 hover:border-indigo-300 p-3.5 transition-colors">
+          <span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 mb-1.5">장기 관리</span>
+          <h3 class="text-sm font-extrabold text-slate-900">중단 · 유지기 가이드</h3>
+          <p class="text-xs text-slate-600 mt-1 leading-relaxed">목표 체중 도달 후 감량 유지 전략을 알아봅니다.</p>
+        </a>
+      </div>
+    </section>
+
+
+    <aside class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900 leading-relaxed">
+      <strong>의학적 면책 안내:</strong> 본 문서는 공개된 허가 정보(식약처 의약품안전나라, FDA 라벨, Eli Lilly 공식 안내 등)를 바탕으로 개인의 이해와 기록 관리를 돕기 위해 정리한 일반 참고 자료입니다. 개인의 증상, 기저질환, 병용 약물에 따른 처방·용량·주기 결정은 반드시 담당 의사와 상의하세요.
+    </aside>
+  </main>
+
+  <footer class="mt-auto border-t border-slate-200 bg-white/80 py-8 px-4 text-center space-y-3">
+    <div class="max-w-4xl mx-auto flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5 text-xs text-slate-600">
+      <a href="./" class="hover:text-indigo-600 font-semibold underline underline-offset-2">홈(계산기)</a>
+      <span class="text-slate-300">·</span>
+      <a href="./guide.html" class="hover:text-indigo-600 underline underline-offset-2">사용 가이드</a>
+      <span class="text-slate-300">·</span>
+      <a href="./dosing.html" class="hover:text-indigo-600 underline underline-offset-2">용량·주기</a>
+      <span class="text-slate-300">·</span>
+      <a href="./side-effects.html" class="hover:text-indigo-600 underline underline-offset-2">부작용 관리</a>
+      <span class="text-slate-300">·</span>
+      <a href="./kwikpen.html" class="hover:text-indigo-600 underline underline-offset-2">퀵펜 클릭</a>
+      <span class="text-slate-300">·</span>
+      <a href="./diet-tips.html" class="hover:text-indigo-600 underline underline-offset-2">식단·단백질</a>
+      <span class="text-slate-300">·</span>
+      <a href="./injection-guide.html" class="hover:text-indigo-600 underline underline-offset-2">주사 부위</a>
+      <span class="text-slate-300">·</span>
+      <a href="./storage-travel.html" class="hover:text-indigo-600 underline underline-offset-2">보관·여행</a>
+      <span class="text-slate-300">·</span>
+      <a href="./stopping-maintenance.html" class="hover:text-indigo-600 underline underline-offset-2">중단·유지기</a>
+      <span class="text-slate-300">·</span>
+      <a href="./cost-insurance.html" class="hover:text-indigo-600 underline underline-offset-2">비용 계산</a>
+      <span class="text-slate-300">·</span>
+      <a href="./mounjaro-vs-wegovy.html" class="text-indigo-600 font-bold underline underline-offset-2">마운자로 vs 위고비</a>
+      <span class="text-slate-300">·</span>
+      <a href="./missed-dose.html" class="hover:text-indigo-600 underline underline-offset-2">투약 누락·변경</a>
+      <span class="text-slate-300">·</span>
+      <a href="./plateau-guide.html" class="hover:text-indigo-600 underline underline-offset-2">정체기 대처</a>
+      <span class="text-slate-300">·</span>
+      <a href="./muscle-loss-guide.html" class="hover:text-indigo-600 underline underline-offset-2">근손실 방지</a>
+      <span class="text-slate-300">·</span>
+      <a href="./glossary.html" class="hover:text-indigo-600 underline underline-offset-2">용어 사전</a>
+      <span class="text-slate-300">·</span>
+      <a href="./faq.html" class="hover:text-indigo-600 underline underline-offset-2">FAQ</a>
+      <span class="text-slate-300">·</span>
+      <a href="./about.html" class="hover:text-indigo-600 underline underline-offset-2">서비스 소개</a>
+      <span class="text-slate-300">·</span>
+      <a href="./contact.html" class="hover:text-indigo-600 underline underline-offset-2">문의하기</a>
+      <span class="text-slate-300">·</span>
+      <a href="./terms.html" class="hover:text-indigo-600 underline underline-offset-2">이용약관·면책</a>
+      <span class="text-slate-300">·</span>
+      <a href="./privacy.html" class="hover:text-indigo-600 underline underline-offset-2">개인정보처리방침</a>
+    </div>
+    <p class="text-[11px] text-slate-400">최종 검토일: 2026년 12월 19일 · 본 페이지의 정보는 일반적인 참고 자료이며 전문의의 진단·처방을 대체하지 않습니다.</p>
+    <p class="text-[11px] text-slate-400">© 2026 마즌자로 (majeunjaro.github.io). All rights reserved.</p>
+  </footer>
+</body>
+</html>
