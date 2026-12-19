@@ -454,3 +454,76 @@ function renderMealHistoryByDate() {
     </div>`;
   }).join('');
 }
+
+const dailyMealAiCache = {};
+async function runDailyMealAiOpinion() {
+  window.CloudSync?.trackEvent?.('meal_daily_ai');
+  const box = document.getElementById('dash-meal-ai-opinion-box');
+  const btn = document.getElementById('btn-dash-meal-ai');
+  const d = state.inspectDate || getTodayStr();
+  const meals = Array.isArray(state.mealLogs?.[d]) ? state.mealLogs[d] : [];
+  if (meals.length === 0) {
+    if (box) {
+      box.classList.remove('hidden');
+      box.textContent = '오늘 기록된 식단이 없습니다. 먼저 식단을 1개 이상 추가한 뒤 AI 의견을 받아보세요.';
+    }
+    showToast('먼저 식단을 기록해 주세요.', 'error');
+    return;
+  }
+  if (!hasSharedGeminiKey()) {
+    openMealApiSettings();
+    showToast('계정/설정 팝업에서 공용 Gemini API 키를 먼저 등록해 주세요.', 'error');
+    return;
+  }
+  if (typeof callGeminiAPI !== 'function') {
+    showToast('공용 AI 모듈을 불러오지 못했습니다.', 'error');
+    return;
+  }
+
+  const totals = meals.reduce((acc, m) => ({
+    calories: acc.calories + (Number(m.calories) || 0),
+    protein: acc.protein + (Number(m.protein) || 0),
+    carbs: acc.carbs + (Number(m.carbs) || 0),
+    fat: acc.fat + (Number(m.fat) || 0)
+  }), { calories: 0, protein: 0, carbs: 0, fat: 0 });
+
+  const conc = (typeof calcConcentrationAt === 'function')
+    ? Number(calcConcentrationAt(new Date(d + 'T12:00:00').getTime()) || 0).toFixed(2)
+    : null;
+  const menuLines = meals.map(m => {
+    const meta = MEAL_TYPES.find(t => t.id === m.type) || MEAL_TYPES[1];
+    return `- [${meta.label}] ${m.name}: ${m.calories || 0}kcal (단 ${m.protein || 0}g / 탄 ${m.carbs || 0}g / 지 ${m.fat || 0}g)`;
+  }).join('\n');
+
+  const prompt = [
+    '당신은 마운자로(터제파타이드) 투약자를 돕는 친근한 영양 코치입니다.',
+    `날짜: ${d}${conc !== null ? ` (예상 체내 농도 약 ${conc}mg)` : ''}`,
+    `합계: 총 ${totals.calories}kcal · 단백질 ${totals.protein}g · 탄수화물 ${totals.carbs}g · 지방 ${totals.fat}g`,
+    '오늘 먹은 식단:',
+    menuLines,
+    '위 식단을 바탕으로 2~3문장으로 간결하고 실용적인 AI 의견을 한국어로 작성해 주세요. (단백질 보충 필요성, 위장 부담·기름기 조절, 다음 끼니나 수분 팁 포함. 의학적 진단/처방 표현은 피하세요.)'
+  ].join('\n');
+
+  if (btn) { btn.disabled = true; btn.textContent = '분석 중...'; }
+  if (box) {
+    box.classList.remove('hidden');
+    box.innerHTML = '🤖 오늘 먹은 식단 전체를 분석하고 있습니다...';
+  }
+  try {
+    const { text, modelName } = await callGeminiAPI({
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: { temperature: 0.4 }
+    });
+    const clean = String(text || '').trim();
+    dailyMealAiCache[d] = { text: clean, modelName };
+    if (box) {
+      box.innerHTML = `<div class="font-extrabold text-indigo-800 mb-1">✨ 오늘의 식단 AI 의견 (${escapeHtml(modelName)})</div><div class="whitespace-pre-line">${escapeHtml(clean)}</div>`;
+    }
+  } catch (err) {
+    if (box) box.textContent = `⚠️ AI 분석 실패: ${err?.message || 'API 키 또는 네트워크를 확인해 주세요.'}`;
+    showToast('오늘 식단 AI 분석에 실패했습니다.', 'error');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '✨ AI 의견'; }
+  }
+}
+window.runDailyMealAiOpinion = runDailyMealAiOpinion;

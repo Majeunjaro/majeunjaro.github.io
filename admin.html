@@ -863,7 +863,8 @@
         { key: 'demo_enter', label: '👀 체험 모드 진입', color: 'text-indigo-300' },
         { key: 'body_ai', label: '🤖 체성분 AI 의견', color: 'text-emerald-300' },
         { key: 'meal_ai', label: '📸 식단 AI 칼로리', color: 'text-amber-300' },
-        { key: 'meal_add', label: '🍽️ 식단 기록 추가', color: 'text-sky-300' }
+        { key: 'meal_add', label: '🍽️ 식단 기록 추가', color: 'text-sky-300' },
+        { key: 'share_click', label: '🔗 공유 버튼 클릭', color: 'text-rose-300' }
       ];
       document.getElementById('events-grid').innerHTML = coreEvents.map(e => `
         <div class="rounded-xl bg-slate-950 border border-slate-800 p-3.5">
@@ -874,7 +875,7 @@
 
       // 10) Popular themes & demo presets
       const themeNames = {
-        lavender: '라벤더', rose: '로즈', mint: '민트', sky: '블루',
+        lavender: '라벤더', rose: '로즈', mint: '민트', sky: '블루(파스텔)', red: '레드(단색)', blue: '블루(단색)', yellow: '옐로(단색)', green: '그린(단색)',
         sage: '그린', peach: '피치', butter: '버터', slate: '모노'
       };
       const themeEntries = Object.entries(eventCounts).filter(([k]) => k.startsWith('theme_')).map(([k, v]) => [k.replace('theme_', ''), v]).sort((a, b) => b[1] - a[1]);
