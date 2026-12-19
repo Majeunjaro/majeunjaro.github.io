@@ -286,17 +286,25 @@ function updateAuthUI() {
   const loggedOutBox = document.getElementById('auth-logged-out-actions');
   const loggedInBox = document.getElementById('auth-logged-in-actions');
   const kakaoUser = getStoredKakaoUser();
-  const isGoogleUser = Boolean(currentUser && !currentUser.isAnonymous);
-  const isLoggedIn = isGoogleUser || Boolean(kakaoUser);
+  const isFirebaseUser = Boolean(currentUser && !currentUser.isAnonymous);
+  const isKakaoOidcUser = isFirebaseUser && (currentUser.providerData || []).some(p => p?.providerId === 'oidc.kakao');
+  const isGoogleUser = isFirebaseUser && !isKakaoOidcUser;
+  const isLoggedIn = isFirebaseUser || Boolean(kakaoUser);
 
+  const kakaoBubbleSvg = `<svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="#191919"><path d="M12 3C6.48 3 2 6.52 2 10.86c0 2.78 1.84 5.22 4.62 6.62-.15.54-.98 3.47-1.01 3.69 0 0-.02.17.09.24.11.06.24.01.24.01.32-.04 3.7-2.44 4.28-2.85.58.08 1.17.13 1.78.13 5.52 0 10-3.52 10-7.84C22 6.52 17.52 3 12 3z"/></svg>`;
   if (btn) {
-    const labelName = isGoogleUser ? (currentUser.displayName || '내 계정') : (kakaoUser?.nickname || '카카오');
+    const labelName = isFirebaseUser ? (currentUser.displayName || (isKakaoOidcUser ? '카카오' : '내 계정')) : (kakaoUser?.nickname || '카카오');
+    const avatarBadge = isGoogleUser
+      ? `<span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-[10px] font-extrabold flex items-center justify-center">${safeEscape(labelName.slice(0, 1))}</span>`
+      : `<span class="w-5 h-5 rounded-full bg-[#FEE500] text-[#191919] flex items-center justify-center">${kakaoBubbleSvg}</span>`;
     btn.innerHTML = isLoggedIn
-      ? `<span class="w-5 h-5 rounded-full ${isGoogleUser ? 'bg-indigo-600 text-white' : 'bg-[#FEE500] text-[#191919]'} text-[10px] font-extrabold flex items-center justify-center">${safeEscape(labelName.slice(0, 1))}</span><span class="hidden sm:inline max-w-[76px] truncate">${safeEscape(labelName)}</span><span class="w-2 h-2 rounded-full bg-emerald-500"></span>`
-      : `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z"/><path fill="#FBBC05" d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 000 10.76l3.98-3.09z"/><path fill="#EA4335" d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></svg><span>로그인</span>`;
+      ? `${avatarBadge}<span class="hidden sm:inline max-w-[76px] truncate">${safeEscape(labelName)}</span><span class="w-2 h-2 rounded-full bg-emerald-500"></span>`
+      : `<span class="inline-flex items-center -space-x-1 shrink-0"><svg class="w-3.5 h-3.5 relative z-10 rounded-full bg-white ring-1 ring-white" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z"/><path fill="#FBBC05" d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 000 10.76l3.98-3.09z"/><path fill="#EA4335" d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></svg><span class="w-3.5 h-3.5 rounded-full bg-[#FEE500] inline-flex items-center justify-center ring-1 ring-white">${kakaoBubbleSvg}</span></span><span>로그인</span>`;
   }
   if (card) {
-    if (isGoogleUser) {
+    if (isKakaoOidcUser) {
+      card.innerHTML = `<div class="font-extrabold text-slate-900 flex items-center gap-1.5"><span class="w-5 h-5 rounded-full bg-[#FEE500] inline-flex items-center justify-center">${kakaoBubbleSvg}</span>${safeEscape(currentUser.displayName || '카카오 사용자')}</div><div class="text-[11px] text-slate-500">${safeEscape(currentUser.email || '')}</div><div class="text-[10px] text-emerald-700 font-bold mt-0.5">● ${safeEscape(syncStatusText)}</div>`;
+    } else if (isGoogleUser) {
       card.innerHTML = `<div class="font-extrabold text-slate-900">${safeEscape(currentUser.displayName || 'Google 사용자')}</div><div class="text-[11px] text-slate-500">${safeEscape(currentUser.email || '')}</div><div class="text-[10px] text-emerald-700 font-bold mt-0.5">● ${safeEscape(syncStatusText)}</div>`;
     } else if (kakaoUser) {
       card.innerHTML = `<div class="font-extrabold text-slate-900 flex items-center gap-1.5"><span class="px-1.5 py-0.5 rounded bg-[#FEE500] text-[#191919] text-[10px] font-black">K</span>${safeEscape(kakaoUser.nickname || '카카오 사용자')}</div><div class="text-[11px] text-slate-500">${safeEscape(kakaoUser.email || '카카오 계정 연결됨')}</div><div class="text-[10px] text-amber-700 font-bold mt-0.5">● 카카오 연결됨 (기기 로컬 저장 모드)</div>`;
@@ -456,13 +464,20 @@ window.CloudSync = {
         return;
       } catch (err) {
         const code = err?.code || '';
-        // OIDC 미설정 에러인 경우 아래 Kakao JS SDK 안내/흐름으로 자연스럽게 폴백
-        if (code !== 'auth/operation-not-allowed' && code !== 'auth/invalid-provider-id' && code !== 'auth/configuration-not-found' && code !== 'auth/unauthorized-domain') {
-          if (code === 'auth/popup-blocked') {
-            await signInWithRedirect(auth, new OAuthProvider('oidc.kakao'));
-            return;
-          }
-          if (code === 'auth/popup-closed-by-user') return;
+        if (code === 'auth/popup-blocked') {
+          await signInWithRedirect(auth, new OAuthProvider('oidc.kakao'));
+          return;
+        }
+        if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return;
+
+        // OIDC 자체가 미설정인 경우에만 JS 키 방식 폴백 시도
+        const oidcNotConfigured = code === 'auth/operation-not-allowed' || code === 'auth/invalid-provider-id' || code === 'auth/configuration-not-found';
+        if (!oidcNotConfigured || !getActiveKakaoJsKey()) {
+          const msg = code === 'auth/unauthorized-domain'
+            ? 'Firebase 승인된 도메인에 현재 주소를 추가해 주세요. (auth/unauthorized-domain)'
+            : `카카오 로그인 실패 (${code || err?.message || '알 수 없는 오류'})`;
+          if (typeof window.showToast === 'function') window.showToast(msg, 'error');
+          return;
         }
       }
     }
