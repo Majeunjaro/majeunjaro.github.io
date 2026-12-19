@@ -208,15 +208,31 @@ function buildDemoPayload(scenarioId) {
 function renderDemoBanner() {
   const banner = document.getElementById('demo-mode-banner');
   const label = document.getElementById('demo-mode-label');
-  if (!banner) return;
+  const topBtn = document.getElementById('top-demo-toggle-btn');
   const activeId = getActiveDemoScenario();
+
+  if (topBtn) {
+    if (activeId) {
+      topBtn.textContent = '⏹ 체험 종료';
+      topBtn.onclick = exitDemoMode;
+      topBtn.className = 'px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold whitespace-nowrap transition-colors';
+    } else {
+      topBtn.textContent = '👀 체험하기';
+      topBtn.onclick = openDemoModal;
+      topBtn.className = 'px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/80 text-indigo-700 text-[11px] font-bold whitespace-nowrap transition-colors';
+    }
+  }
+
+  if (!banner) return;
   if (!activeId) {
     banner.classList.add('hidden');
+    banner.style.display = 'none';
     return;
   }
   const meta = DEMO_SCENARIOS.find(s => s.id === activeId);
   if (label) label.textContent = meta ? `체험 모드 · ${meta.title} (${meta.badge})` : '체험 모드 중';
   banner.classList.remove('hidden');
+  banner.style.display = 'block';
 }
 
 function startDemoMode(scenarioId) {
