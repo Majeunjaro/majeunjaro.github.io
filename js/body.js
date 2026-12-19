@@ -1071,7 +1071,8 @@ function setBodyFocus(f) { state.bodyFocus = f; renderBody(); }
 function toggleConcOverlay(v) { state.showConcOverlay = v; renderBody(); }
 function toggleTrendLine(v) { state.showTrendLine = v; renderBody(); }
 function toggleGoalLine(v) { state.showGoalLine = v; renderBody(); }
-function loadMoreBodyLogs() { state.visibleBodyCount += 30; renderBody(); }
+function loadMoreBodyLogs() { state.visibleBodyCount += 15; renderBody(); }
+function collapseBodyLogs() { state.visibleBodyCount = 5; renderBody(); }
 function zoomChart(dir) {
   if (dir > 0) state.zoomLevel = Math.min(10, Number((state.zoomLevel * 1.5).toFixed(2)));
   else { const n = state.zoomLevel / 1.5; state.zoomLevel = n <= 1.05 ? 1 : Number(n.toFixed(2)); if (state.zoomLevel === 1) state.zoomPan = 1; }
@@ -1345,7 +1346,11 @@ function renderBody(disableAnim = false) {
         <button onclick="deleteBodyLog('${log.id}')" class="px-2 py-1 text-xs font-bold text-slate-400 hover:text-rose-600 self-end sm:self-center">삭제</button>
       </div>`;
   }).join('');
-  moreBtn.classList.toggle('hidden', merged.length <= state.visibleBodyCount);
+  const remaining = Math.max(0, merged.length - state.visibleBodyCount);
+  moreBtn.classList.toggle('hidden', remaining === 0);
+  if (remaining > 0) moreBtn.textContent = `이전 기록 더 보기 (${remaining}건 남음)`;
+  const collapseBtn = document.getElementById('body-collapse-btn');
+  if (collapseBtn) collapseBtn.classList.toggle('hidden', state.visibleBodyCount <= 5 || merged.length <= 5);
 }
 
 // =========================================================================
@@ -1791,4 +1796,22 @@ function toggleProfileCard() {
   const willOpen = bodyEl.classList.contains('hidden');
   bodyEl.classList.toggle('hidden', !willOpen);
   if (btn) btn.textContent = willOpen ? '접기 ▴' : '수정 ▾';
+}
+
+function switchBodySubtab(sub) {
+  const isReport = sub === 'report';
+  const recPanel = document.getElementById('body-subtab-records');
+  const repPanel = document.getElementById('body-subtab-report');
+  const recBtn = document.getElementById('body-subtab-btn-records');
+  const repBtn = document.getElementById('body-subtab-btn-report');
+  if (recPanel) recPanel.classList.toggle('hidden', isReport);
+  if (repPanel) repPanel.classList.toggle('hidden', !isReport);
+  const activeCls = 'flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-extrabold whitespace-nowrap transition-all bg-white text-slate-900 shadow-xs';
+  const idleCls = 'flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-all text-slate-500 hover:text-slate-800';
+  if (recBtn) recBtn.className = isReport ? idleCls : activeCls;
+  if (repBtn) repBtn.className = isReport ? activeCls : idleCls;
+  if (isReport) {
+    renderBody(true);
+    setTimeout(() => { try { charts.body?.resize?.(); } catch (_) {} }, 30);
+  }
 }
