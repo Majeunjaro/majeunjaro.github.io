@@ -1,12 +1,8 @@
 // =========================================================================
 // 마즌자로 · 식사 사진 AI 칼로리 예측 & 식단 기록 모듈 (js/meals.js)
-// 사용자 본인(BYOK) Google Gemini API 키를 localStorage에만 안전하게 저장하여
-// 식사 사진의 음식명 · 칼로리 · 탄단지 영양 성분을 예측하고 일별 식단에 추가합니다.
+// js/body.js의 공용 Gemini API 키/호출 엔진(getStoredGeminiApiKey, callGeminiAPI)을
+// 그대로 재사용하여 식사 사진의 음식명 · 칼로리 · 탄단지를 예측하고 일별 식단에 추가합니다.
 // =========================================================================
-
-const GEMINI_API_KEY_STORAGE = 'mj_gemini_api_key_v1';
-const GEMINI_MODEL_STORAGE = 'mj_gemini_model_v1';
-const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
 
 const MEAL_TYPES = [
   { id: 'breakfast', label: '아침', emoji: '🌅' },
@@ -18,54 +14,22 @@ const MEAL_TYPES = [
 let mealImageDraft = null; // { mimeType, base64, dataUrl }
 let isAnalyzingMeal = false;
 
-function getSavedGeminiApiKey() {
-  try { return (localStorage.getItem(GEMINI_API_KEY_STORAGE) || '').trim(); } catch { return ''; }
+function hasSharedGeminiKey() {
+  return typeof getStoredGeminiApiKey === 'function' && Boolean(getStoredGeminiApiKey());
 }
 
-function getSavedGeminiModel() {
-  try { return (localStorage.getItem(GEMINI_MODEL_STORAGE) || DEFAULT_GEMINI_MODEL).trim() || DEFAULT_GEMINI_MODEL; } catch { return DEFAULT_GEMINI_MODEL; }
-}
-
-function toggleMealApiSettings() {
-  const panel = document.getElementById('meal-api-settings');
-  if (!panel) return;
-  const willOpen = panel.classList.contains('hidden');
-  panel.classList.toggle('hidden');
-  if (willOpen) {
-    const keyInput = document.getElementById('meal-gemini-key-input');
-    const modelSel = document.getElementById('meal-gemini-model-select');
-    if (keyInput) keyInput.value = getSavedGeminiApiKey();
-    if (modelSel) modelSel.value = getSavedGeminiModel();
+function openMealApiSettings() {
+  if (typeof openAuthModalWithApiKey === 'function') {
+    openAuthModalWithApiKey();
+  } else if (typeof openAuthModal === 'function') {
+    openAuthModal();
   }
-}
-
-function saveMealApiKey() {
-  const keyInput = document.getElementById('meal-gemini-key-input');
-  const modelSel = document.getElementById('meal-gemini-model-select');
-  const key = (keyInput?.value || '').trim();
-  const model = (modelSel?.value || DEFAULT_GEMINI_MODEL).trim();
-  try {
-    if (key) localStorage.setItem(GEMINI_API_KEY_STORAGE, key);
-    else localStorage.removeItem(GEMINI_API_KEY_STORAGE);
-    localStorage.setItem(GEMINI_MODEL_STORAGE, model);
-  } catch (_) {}
-  updateMealApiBadge();
-  document.getElementById('meal-api-settings')?.classList.add('hidden');
-  showToast(key ? '🔑 Gemini API 키가 이 기기에 안전하게 저장되었습니다.' : 'API 키가 삭제되었습니다.');
-}
-
-function clearMealApiKey() {
-  try { localStorage.removeItem(GEMINI_API_KEY_STORAGE); } catch (_) {}
-  const keyInput = document.getElementById('meal-gemini-key-input');
-  if (keyInput) keyInput.value = '';
-  updateMealApiBadge();
-  showToast('저장된 Gemini API 키를 삭제했습니다.');
 }
 
 function updateMealApiBadge() {
   const badge = document.getElementById('meal-api-status-badge');
   if (!badge) return;
-  const hasKey = Boolean(getSavedGeminiApiKey());
+  const hasKey = hasSharedGeminiKey();
   badge.textContent = hasKey ? '🔑 AI 연결됨' : '⚙️ API 키 설정';
   badge.className = hasKey
     ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition-colors'
@@ -115,10 +79,10 @@ async function handleMealPhotoSelected(input) {
     if (imgEl) imgEl.src = mealImageDraft.dataUrl;
     if (wrap) wrap.classList.remove('hidden');
 
-    if (getSavedGeminiApiKey()) {
+    if (hasSharedGeminiKey()) {
       await analyzeMealPhotoWithAI();
     } else {
-      showToast('사진이 첨부되었습니다. AI 자동 분석을 쓰려면 우측 상단 [API 키 설정]을 눌러 주세요.');
+      showToast('사진이 첨부되었습니다. AI 자동 분석을 쓰려면 [API 키 설정]에서 공용 Gemini 키를 등록해 주세요.');
     }
   } catch (err) {
     showToast(err?.message || '사진 처리 중 오류가 발생했습니다.', 'error');
@@ -147,10 +111,9 @@ function parseJsonFromGeminiText(rawText) {
 
 async function analyzeMealPhotoWithAI() {
   if (isAnalyzingMeal) return;
-  const apiKey = getSavedGeminiApiKey();
-  if (!apiKey) {
-    document.getElementById('meal-api-settings')?.classList.remove('hidden');
-    showToast('먼저 Google Gemini API 키를 입력해 주세요.', 'error');
+  if (!hasSharedGeminiKey()) {
+    openMealApiSettings();
+    showToast('먼저 계정/설정 팝업에서 공용 Gemini API 키를 등록해 주세요.', 'error');
     return;
   }
   if (!mealImageDraft?.base64) {
@@ -167,7 +130,6 @@ async function analyzeMealPhotoWithAI() {
     noteEl.className = 'text-[11px] font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-lg px-3 py-2';
   }
 
-  const model = getSavedGeminiModel();
   const promptText = [
     '이 식사 사진에 보이는 음식의 1인분 기준 추정 영양 성분을 한국어로 분석해 주세요.',
     '반드시 아래 JSON 형식으로만 응답하고 다른 설명은 넣지 마세요:',
@@ -175,35 +137,22 @@ async function analyzeMealPhotoWithAI() {
   ].join('\n');
 
   try {
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const res = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{
-          parts: [
-            { text: promptText },
-            { inline_data: { mime_type: mealImageDraft.mimeType, data: mealImageDraft.base64 } }
-          ]
-        }],
-        generationConfig: {
-          temperature: 0.2,
-          responseMimeType: 'application/json'
-        }
-      })
+    if (typeof callGeminiAPI !== 'function') {
+      throw new Error('공용 Gemini AI 모듈을 불러오지 못했습니다.');
+    }
+    const { text: rawText, modelName } = await callGeminiAPI({
+      contents: [{
+        parts: [
+          { text: promptText },
+          { inlineData: { mimeType: mealImageDraft.mimeType, data: mealImageDraft.base64 } }
+        ]
+      }],
+      generationConfig: {
+        temperature: 0.2,
+        responseMimeType: 'application/json'
+      }
     });
 
-    if (!res.ok) {
-      let errMsg = `API 요청 실패 (${res.status})`;
-      try {
-        const errData = await res.json();
-        if (errData?.error?.message) errMsg = errData.error.message;
-      } catch (_) {}
-      throw new Error(errMsg);
-    }
-
-    const data = await res.json();
-    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
     const parsed = parseJsonFromGeminiText(rawText);
     if (!parsed) throw new Error('AI 응답을 JSON으로 해석하지 못했습니다. 다시 시도해 주세요.');
 
@@ -221,11 +170,14 @@ async function analyzeMealPhotoWithAI() {
 
     if (noteEl) {
       const tip = String(parsed.note || '추정 수치를 확인하고 필요하면 직접 수정한 뒤 [식단에 추가]를 눌러 주세요.').trim();
-      noteEl.textContent = `✨ AI 예측 완료: ${tip}`;
+      noteEl.textContent = `✨ AI 예측 완료 (${modelName}): ${tip}`;
       noteEl.className = 'text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2';
     }
     showToast('AI 칼로리 예측이 완료되었습니다! 수치를 확인 후 추가해 주세요.');
   } catch (err) {
+    if (err?.code === 'NO_KEY') {
+      openMealApiSettings();
+    }
     if (noteEl) {
       noteEl.textContent = `⚠️ 분석 실패: ${err?.message || 'API 키 또는 네트워크를 확인해 주세요.'}`;
       noteEl.className = 'text-[11px] font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2';
@@ -275,7 +227,6 @@ function addMealEntry() {
 
   saveAll();
 
-  // 입력 폼 초기화
   ['meal-name-input', 'meal-kcal-input', 'meal-protein-input', 'meal-carbs-input', 'meal-fat-input'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.value = '';

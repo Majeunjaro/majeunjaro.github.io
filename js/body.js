@@ -40,11 +40,29 @@ function saveCustomApiModel(modelName, silent = false) {
   if (!silent) showToast(`AI 모델이 ${valid}로 설정되었습니다.`);
 }
 
+function openAuthModalWithApiKey() {
+  if (typeof openAuthModal === 'function') openAuthModal();
+  const box = document.getElementById('api-key-box');
+  if (box) {
+    box.classList.remove('hidden');
+    const icon = document.getElementById('api-key-toggle-icon');
+    if (icon) icon.textContent = '▲';
+    const input = document.getElementById('custom-api-key-input');
+    if (input) input.value = getStoredGeminiApiKey();
+    const sel = document.getElementById('custom-api-model-select');
+    if (sel) sel.value = getStoredGeminiModel();
+    setTimeout(() => box.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 80);
+  }
+}
+
 function toggleApiKeyBox() {
   const box = document.getElementById('api-key-box');
+  const icon = document.getElementById('api-key-toggle-icon');
   if (!box) return;
+  const willOpen = box.classList.contains('hidden');
   box.classList.toggle('hidden');
-  if (!box.classList.contains('hidden')) {
+  if (icon) icon.textContent = willOpen ? '▲' : '▼';
+  if (willOpen) {
     const input = document.getElementById('custom-api-key-input');
     if (input) input.value = getStoredGeminiApiKey();
     const sel = document.getElementById('custom-api-model-select');
@@ -64,7 +82,11 @@ function saveCustomApiKey() {
     localStorage.removeItem(CUSTOM_API_KEY_STORAGE);
     showToast('저장된 AI 키를 삭제했습니다.');
   }
-  document.getElementById('api-key-box')?.classList.add('hidden');
+  if (typeof updateMealApiBadge === 'function') updateMealApiBadge();
+  const box = document.getElementById('api-key-box');
+  const icon = document.getElementById('api-key-toggle-icon');
+  if (box) box.classList.add('hidden');
+  if (icon) icon.textContent = '▼';
 }
 
 async function callGeminiAPI(payload) {
@@ -204,8 +226,8 @@ async function runBodyAiOpinion() {
     showToast('AI 체성분 의견 분석이 완료되었습니다!');
   } catch (err) {
     if (err.code === 'NO_KEY') {
-      showToast('먼저 아래 [AI 인식용 키 설정]에서 Gemini API 키를 저장해 주세요.', 'error');
-      document.getElementById('api-key-box')?.classList.remove('hidden');
+      showToast('먼저 우측 상단 계정 팝업에서 Gemini API 키를 저장해 주세요.', 'error');
+      openAuthModalWithApiKey();
     } else {
       showToast(`AI 분석 실패: ${err.message}`, 'error');
     }
@@ -276,7 +298,8 @@ async function runSimAiOpinion() {
     showToast('AI 농도 시뮬레이션 분석이 완료되었습니다!');
   } catch (err) {
     if (err.code === 'NO_KEY') {
-      showToast('체성분 탭의 [AI 인식용 키 설정]에서 Gemini API 키를 먼저 저장해 주세요.', 'error');
+      showToast('우측 상단 계정 팝업에서 Gemini API 키를 먼저 저장해 주세요.', 'error');
+      openAuthModalWithApiKey();
     } else {
       showToast(`AI 분석 실패: ${err.message}`, 'error');
     }
