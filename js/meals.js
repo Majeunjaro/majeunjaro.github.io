@@ -527,3 +527,394 @@ async function runDailyMealAiOpinion() {
   }
 }
 window.runDailyMealAiOpinion = runDailyMealAiOpinion;
+
+// =========================================================================
+// 삼성 헬스 스타일 음식 검색 (내장 DB ~100종 + AI 자동 검색 + 기기 캐시)
+// =========================================================================
+const FOOD_AI_CACHE_KEY = 'mj_food_ai_cache_v1';
+
+// [음식명, 기준중량(g), kcal, 단백질(g), 탄수화물(g), 지방(g), 키워드]
+const BUILTIN_FOOD_DB = [
+  // 밥 · 면 · 곡류
+  ['공기밥 (백미)', 210, 310, 5.5, 68.5, 0.7, '쌀밥 흰밥 밥'],
+  ['현미밥', 210, 300, 6.2, 65.0, 1.5, '잡곡밥'],
+  ['흑미밥 / 잡곡밥', 210, 305, 6.5, 66.0, 1.3, '혼합곡'],
+  ['닭가슴살 볶음밥', 250, 360, 22.0, 52.0, 6.5, '다이어트'],
+  ['김치볶음밥', 300, 510, 14.0, 72.0, 18.0, '김볶'],
+  ['비빔밥 (돌솥 제외)', 350, 530, 18.0, 82.0, 14.0, '야채비빔밥'],
+  ['참치김밥', 250, 460, 18.0, 62.0, 15.0, '김밥'],
+  ['야채김밥', 220, 350, 9.0, 60.0, 8.0, '김밥'],
+  ['소고기김밥', 250, 440, 16.0, 60.0, 14.0, '김밥'],
+  ['삼각김밥 (참치마요)', 110, 210, 5.5, 31.0, 7.0, '편의점'],
+  ['오트밀 (건조 기준)', 40, 150, 5.2, 27.0, 2.8, '귀리 오트'],
+  ['군고구마 / 찐고구마', 150, 195, 2.5, 45.0, 0.4, '고구마'],
+  ['찐감자', 150, 115, 3.0, 25.0, 0.2, '감자'],
+  ['옥수수 (삶은 것)', 150, 160, 4.5, 33.0, 1.5, '찰옥수수'],
+  ['식빵 (통밀)', 35, 90, 4.0, 16.0, 1.2, '빵'],
+  ['식빵 (일반)', 35, 100, 3.2, 18.5, 1.5, '빵'],
+  ['베이글 (플레인)', 100, 260, 9.5, 51.0, 1.5, '빵'],
+  ['크루아상', 60, 240, 5.0, 26.0, 13.0, '빵'],
+  ['신라면 / 봉지라면', 120, 500, 10.0, 79.0, 16.0, '라면'],
+  ['컵라면 (소컵)', 65, 290, 6.0, 43.0, 11.0, '라면'],
+  ['물냉면', 500, 520, 16.0, 98.0, 6.0, '냉면'],
+  ['비빔냉면', 450, 560, 15.0, 106.0, 7.5, '냉면'],
+  ['잔치국수', 450, 430, 14.0, 82.0, 4.5, '국수'],
+  ['칼국수', 500, 470, 14.0, 89.0, 5.5, '국수'],
+  ['짜장면', 500, 780, 22.0, 128.0, 20.0, '자장면 중식'],
+  ['짬뽕', 550, 680, 26.0, 95.0, 20.0, '중식'],
+  ['토마토 파스타', 350, 490, 18.0, 78.0, 12.0, '스파게티'],
+  ['크림 파스타', 350, 720, 22.0, 76.0, 36.0, '까르보나라'],
+  ['쌀국수 (소고기)', 500, 410, 22.0, 68.0, 5.5, '포'],
+  ['우동', 450, 390, 11.0, 78.0, 3.0, '일식'],
+  ['초밥 (모듬 10피스)', 280, 490, 24.0, 76.0, 9.0, '스시'],
+  ['떡볶이 (1인분)', 250, 420, 8.0, 86.0, 5.0, '분식'],
+  ['순대 (1인분)', 200, 360, 14.0, 46.0, 13.0, '분식'],
+
+  // 단백질 · 육류 · 해산물
+  ['닭가슴살 (훈제/삶은)', 100, 110, 23.0, 1.0, 1.5, '닭'],
+  ['닭가슴살 소시지', 100, 135, 20.0, 4.0, 4.0, '닭가슴살'],
+  ['닭가슴살 스테이크', 100, 145, 21.0, 6.0, 4.0, '닭가슴살'],
+  ['닭다리살 (구운 것)', 100, 210, 24.0, 0.0, 12.0, '닭'],
+  ['삶은 계란 (1개)', 50, 75, 6.5, 0.5, 5.0, '달걀 계란'],
+  ['계란 프라이 (1개)', 55, 105, 6.5, 0.5, 8.5, '달걀 계란'],
+  ['감동란 / 반숙란 (1개)', 50, 70, 6.3, 0.6, 4.8, '편의점 계란'],
+  ['구운 소고기 (등심)', 150, 360, 32.0, 0.0, 25.0, '스테이크 소고기'],
+  ['소고기 우둔/홍두깨 (구운)', 150, 210, 38.0, 0.0, 6.0, '다이어트 소고기'],
+  ['삼겹살 (구운 것)', 150, 495, 27.0, 0.0, 42.0, '돼지고기'],
+  ['돼지고기 목살 (구운 것)', 150, 355, 33.0, 0.0, 24.0, '돼지고기'],
+  ['돼지고기 앞다리/안심', 150, 230, 35.0, 0.0, 9.0, '다이어트 돼지고기'],
+  ['제육볶음', 200, 440, 25.0, 28.0, 25.0, '돼지'],
+  ['소불고기', 200, 360, 27.0, 24.0, 17.0, '불고기'],
+  ['오리고기 (훈제)', 150, 390, 26.0, 3.0, 30.0, '오리훈제'],
+  ['연어 (구이/회)', 100, 200, 21.0, 0.0, 12.5, '생선'],
+  ['고등어구이', 120, 250, 23.0, 0.0, 17.5, '생선'],
+  ['참치캔 (살코기)', 100, 105, 22.0, 0.5, 1.5, '동원 사조'],
+  ['참치캔 (라이트/기름 뺌)', 100, 125, 21.0, 0.5, 4.0, '참치'],
+  ['새우 (삶은/구운)', 100, 95, 20.0, 0.5, 1.0, '해산물'],
+  ['오징어 (삶은 것)', 100, 90, 17.0, 2.0, 1.3, '해산물'],
+  ['두부 (부침/생두부)', 150, 125, 12.5, 4.5, 6.5, '두부'],
+  ['순두부 (생)', 200, 95, 9.0, 4.0, 4.5, '두부'],
+  ['후라이드 치킨 (1조각)', 100, 290, 19.0, 12.0, 18.0, '치킨'],
+  ['양념 치킨 (1조각)', 110, 310, 17.0, 24.0, 16.0, '치킨'],
+  ['구운 치킨 / 굽네', 100, 185, 22.0, 4.0, 8.5, '치킨'],
+  ['돈가스 (등심)', 200, 560, 26.0, 42.0, 32.0, '돈까스 일식'],
+
+  // 국 · 찌개 · 탕 · 한식
+  ['김치찌개 (돼지고기)', 350, 270, 17.0, 14.0, 16.0, '찌개'],
+  ['된장찌개', 300, 150, 11.0, 13.0, 6.0, '찌개'],
+  ['순두부찌개', 350, 230, 15.0, 12.0, 13.0, '찌개'],
+  ['부대찌개', 400, 460, 22.0, 34.0, 26.0, '찌개'],
+  ['미역국 (소고기)', 300, 110, 9.0, 6.0, 5.5, '국'],
+  ['설렁탕 / 곰탕', 450, 390, 28.0, 12.0, 24.0, '탕 국밥'],
+  ['돼지국밥 / 순대국밥 (국만)', 450, 420, 26.0, 15.0, 28.0, '국밥'],
+  ['삼계탕 (1마리)', 700, 790, 62.0, 42.0, 40.0, '보양식'],
+  ['육개장', 400, 240, 18.0, 14.0, 12.0, '탕'],
+  ['갈비탕', 450, 370, 27.0, 14.0, 22.0, '탕'],
+  ['콩나물국밥', 450, 330, 16.0, 52.0, 6.5, '국밥'],
+  ['계란찜', 180, 155, 13.0, 4.0, 9.5, '반찬'],
+
+  // 샐러드 · 샌드위치 · 간편식
+  ['닭가슴살 샐러드 (드레싱 제외)', 250, 210, 26.0, 15.0, 4.5, '다이어트'],
+  ['리코타 치즈 샐러드', 250, 280, 11.0, 18.0, 18.0, '샐러드'],
+  ['포케 (연어/현미밥)', 350, 470, 25.0, 52.0, 17.0, '다이어트'],
+  ['닭가슴살 샌드위치', 200, 320, 21.0, 36.0, 9.0, '샌드위치'],
+  ['에그마요 샌드위치', 190, 380, 12.0, 35.0, 21.0, '서브웨이'],
+  ['서브웨이 로스트치킨 (15cm)', 230, 300, 25.0, 40.0, 4.5, '샌드위치'],
+  ['피자 (페퍼로니 1조각)', 110, 290, 12.0, 34.0, 12.0, '피자'],
+  ['햄버거 (불고기/기본)', 180, 420, 16.0, 42.0, 20.0, '버거'],
+  ['치킨버거', 200, 470, 21.0, 45.0, 23.0, '버거'],
+  ['아몬드 (한 줌)', 28, 165, 6.0, 6.0, 14.0, '견과류'],
+  ['호두 (한 줌)', 28, 185, 4.3, 3.9, 18.5, '견과류'],
+
+  // 유제품 · 단백질 보충 · 과일 · 음료
+  ['그릭요거트 (플레인 무가당)', 100, 95, 9.0, 4.0, 4.5, '요거트'],
+  ['일반 요거트 (플레인 무가당)', 100, 62, 3.5, 4.7, 3.3, '요거트'],
+  ['흰우유 (일반)', 200, 130, 6.5, 10.0, 7.0, '우유'],
+  ['저지방 우유', 200, 90, 6.5, 10.0, 2.5, '우유'],
+  ['두유 (무가당)', 190, 75, 7.0, 4.0, 3.5, '두유'],
+  ['프로틴 쉐이크 (1스쿱/팩)', 250, 140, 25.0, 5.0, 2.0, '단백질보충제 쉐이크'],
+  ['프로틴바', 50, 200, 18.0, 16.0, 7.5, '단백질바'],
+  ['스트링치즈 (1개)', 28, 80, 6.5, 0.5, 6.0, '치즈'],
+  ['체다 슬라이스 치즈 (1장)', 18, 60, 3.5, 0.5, 4.8, '치즈'],
+  ['사과 (중 1개)', 180, 95, 0.5, 25.0, 0.3, '과일'],
+  ['바나나 (중 1개)', 110, 100, 1.2, 26.0, 0.3, '과일'],
+  ['방울토마토 (10알)', 150, 27, 1.3, 5.8, 0.3, '채소 과일'],
+  ['블루베리', 100, 57, 0.7, 14.5, 0.3, '과일'],
+  ['아보카도 (반 개)', 75, 120, 1.5, 6.4, 11.0, '과일'],
+  ['아메리카노 (ICE/HOT)', 355, 10, 0.5, 1.5, 0.0, '커피 카페'],
+  ['카페라떼 (우유)', 355, 180, 9.0, 14.0, 9.5, '커피 카페'],
+  ['바닐라라떼', 355, 250, 8.5, 34.0, 9.0, '커피 카페'],
+  ['제로콜라 / 제로사이다', 355, 0, 0.0, 0.0, 0.0, '음료'],
+  ['일반 콜라 (1캔)', 355, 150, 0.0, 39.0, 0.0, '음료'],
+  ['다크초콜릿 (2조각)', 20, 110, 1.5, 9.5, 7.5, '간식 초콜릿'],
+  ['배추김치', 50, 16, 1.0, 3.0, 0.2, '반찬 김치']
+].map(([name, grams, kcal, protein, carbs, fat, keywords]) => ({
+  name, grams, kcal, protein, carbs, fat, keywords: keywords || '', source: 'db'
+}));
+
+let foodSearchSelected = null;
+let foodSearchMode = 'serving'; // 'serving' | 'grams'
+
+function getFoodAiCache() {
+  try {
+    const raw = localStorage.getItem(FOOD_AI_CACHE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function saveFoodAiCacheItem(item) {
+  try {
+    const cache = getFoodAiCache().filter(x => x.name !== item.name);
+    cache.unshift({ ...item, source: 'ai' });
+    localStorage.setItem(FOOD_AI_CACHE_KEY, JSON.stringify(cache.slice(0, 80)));
+  } catch (_) {}
+}
+
+function getAllSearchableFoods() {
+  return [...getFoodAiCache(), ...BUILTIN_FOOD_DB];
+}
+
+function matchFoodQuery(item, q) {
+  const norm = s => String(s || '').toLowerCase().replace(/\s+/g, '');
+  const nq = norm(q);
+  if (!nq) return false;
+  return norm(item.name).includes(nq) || norm(item.keywords).includes(nq);
+}
+
+function escapeFoodHtml(str) {
+  return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function handleFoodSearchInput() {
+  const input = document.getElementById('food-search-input');
+  const resultsEl = document.getElementById('food-search-results');
+  const statusEl = document.getElementById('food-search-status');
+  const q = input?.value?.trim() || '';
+
+  if (statusEl) { statusEl.classList.add('hidden'); statusEl.innerHTML = ''; }
+  if (!resultsEl) return;
+
+  if (!q) {
+    resultsEl.classList.add('hidden');
+    resultsEl.innerHTML = '';
+    return;
+  }
+
+  const hits = getAllSearchableFoods().filter(item => matchFoodQuery(item, q)).slice(0, 10);
+  if (hits.length === 0) {
+    resultsEl.classList.remove('hidden');
+    resultsEl.innerHTML = `
+      <div class="px-3 py-2.5 text-xs text-slate-500 flex items-center justify-between gap-2">
+        <span>내장 DB에 없는 음식이에요.</span>
+        <button type="button" onclick="searchFoodNutrition(true)" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold shrink-0">✨ AI로 바로 찾기</button>
+      </div>`;
+    return;
+  }
+  renderFoodSearchResults(hits);
+}
+
+function renderFoodSearchResults(items) {
+  const resultsEl = document.getElementById('food-search-results');
+  if (!resultsEl) return;
+  resultsEl.classList.remove('hidden');
+  resultsEl.innerHTML = items.map((item, idx) => `
+    <button type="button" onclick='selectFoodSearchItem(${JSON.stringify(item).replace(/'/g, "&#39;")})' class="w-full text-left px-3 py-2 hover:bg-indigo-50/70 transition-colors flex items-center justify-between gap-2 border-b last:border-b-0 border-slate-100">
+      <div class="min-w-0">
+        <div class="flex items-center gap-1.5">
+          <span class="text-xs font-extrabold text-slate-900 truncate">${escapeFoodHtml(item.name)}</span>
+          ${item.source === 'ai' ? '<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-violet-100 text-violet-700 shrink-0">AI</span>' : ''}
+        </div>
+        <div class="text-[10px] text-slate-500 mt-0.5 tabular-nums">
+          기준 ${item.grams}g · 단 ${item.protein}g · 탄 ${item.carbs}g · 지 ${item.fat}g
+        </div>
+      </div>
+      <span class="text-xs font-black text-indigo-700 tabular-nums shrink-0">${Math.round(item.kcal)} kcal</span>
+    </button>
+  `).join('');
+}
+
+async function searchFoodNutrition(forceAi = false) {
+  const input = document.getElementById('food-search-input');
+  const resultsEl = document.getElementById('food-search-results');
+  const statusEl = document.getElementById('food-search-status');
+  const btn = document.getElementById('food-search-btn');
+  const q = input?.value?.trim() || '';
+  if (!q) {
+    showToast('검색할 음식 이름을 입력해 주세요.', 'error');
+    return;
+  }
+
+  if (!forceAi) {
+    const hits = getAllSearchableFoods().filter(item => matchFoodQuery(item, q)).slice(0, 10);
+    if (hits.length > 0) {
+      if (statusEl) { statusEl.classList.add('hidden'); statusEl.innerHTML = ''; }
+      renderFoodSearchResults(hits);
+      return;
+    }
+  }
+
+  // 내장 DB에 없거나 AI 강제 검색 시 -> Gemini AI 자동 검색
+  if (!hasSharedGeminiKey()) {
+    if (resultsEl) resultsEl.classList.add('hidden');
+    if (statusEl) {
+      statusEl.className = 'rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-[11px] text-amber-900 flex items-center justify-between gap-2';
+      statusEl.innerHTML = `<span>'${escapeFoodHtml(q)}'은(는) 내장 DB에 없어요. API 키를 등록하면 AI가 바로 찾아줍니다.</span>
+        <button type="button" onclick="openMealApiSettings()" class="px-2 py-1 rounded-lg bg-amber-500 text-white font-bold shrink-0">키 설정</button>`;
+    }
+    return;
+  }
+
+  if (typeof callGeminiAPI !== 'function') {
+    showToast('공용 AI 모듈을 불러오지 못했습니다.', 'error');
+    return;
+  }
+
+  if (btn) { btn.disabled = true; btn.textContent = '찾는 중...'; }
+  if (resultsEl) resultsEl.classList.add('hidden');
+  if (statusEl) {
+    statusEl.className = 'rounded-xl bg-indigo-50 border border-indigo-200 px-3 py-2 text-[11px] text-indigo-800 font-bold';
+    statusEl.textContent = `🤖 AI가 '${q}'의 평균 영양성분을 검색하고 있어요...`;
+  }
+
+  try {
+    const prompt = [
+      `음식 "${q}"의 일반적인 1인분(또는 1개/1잔) 평균 영양성분을 한국 기준 참고값으로 알려주세요.`,
+      '반드시 아래 JSON 객체 형식만 반환하고 다른 설명이나 마크다운을 붙이지 마세요.',
+      '{"name":"음식명","grams":200,"kcal":350,"protein":20,"carbs":35,"fat":12}'
+    ].join('\n');
+    const { text } = await callGeminiAPI({
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: { temperature: 0.2, maxOutputTokens: 256 }
+    });
+    const parsed = parseJsonFromGeminiText(text);
+    const item = {
+      name: String(parsed?.name || q).trim(),
+      grams: Math.max(1, Math.round(Number(parsed?.grams) || 100)),
+      kcal: Math.max(0, Math.round(Number(parsed?.kcal) || 0)),
+      protein: Math.max(0, Number((Number(parsed?.protein) || 0).toFixed(1))),
+      carbs: Math.max(0, Number((Number(parsed?.carbs) || 0).toFixed(1))),
+      fat: Math.max(0, Number((Number(parsed?.fat) || 0).toFixed(1))),
+      keywords: q,
+      source: 'ai'
+    };
+    saveFoodAiCacheItem(item);
+    if (statusEl) { statusEl.classList.add('hidden'); statusEl.innerHTML = ''; }
+    selectFoodSearchItem(item);
+    showToast(`'${item.name}' 영양성분을 찾아왔어요! (참고용 평균치)`);
+  } catch (err) {
+    if (statusEl) {
+      statusEl.className = 'rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-[11px] text-rose-700 font-bold';
+      statusEl.textContent = `AI 검색 실패: ${err.message || '잠시 후 다시 시도해 주세요.'}`;
+    }
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '검색'; }
+  }
+}
+
+function selectFoodSearchItem(item) {
+  foodSearchSelected = item;
+  foodSearchMode = 'serving';
+  const resultsEl = document.getElementById('food-search-results');
+  const box = document.getElementById('food-selected-box');
+  if (resultsEl) resultsEl.classList.add('hidden');
+  if (!box) return;
+  box.classList.remove('hidden');
+  const srvInput = document.getElementById('food-serving-input');
+  const gInput = document.getElementById('food-grams-input');
+  if (srvInput) srvInput.value = '1';
+  if (gInput) gInput.value = String(item.grams || 100);
+  setFoodPortionMode('serving');
+}
+
+function closeFoodSelectedBox() {
+  foodSearchSelected = null;
+  const box = document.getElementById('food-selected-box');
+  if (box) box.classList.add('hidden');
+}
+
+function setFoodPortionMode(mode) {
+  foodSearchMode = mode === 'grams' ? 'grams' : 'serving';
+  const sBtn = document.getElementById('food-mode-serving-btn');
+  const gBtn = document.getElementById('food-mode-grams-btn');
+  const sWrap = document.getElementById('food-serving-controls');
+  const gWrap = document.getElementById('food-grams-controls');
+  if (sBtn) sBtn.className = `px-2.5 py-1 rounded-lg text-[11px] font-bold ${foodSearchMode === 'serving' ? 'bg-indigo-600 text-white' : 'bg-white text-slate-600 border border-slate-200'}`;
+  if (gBtn) gBtn.className = `px-2.5 py-1 rounded-lg text-[11px] font-bold ${foodSearchMode === 'grams' ? 'bg-indigo-600 text-white' : 'bg-white text-slate-600 border border-slate-200'}`;
+  if (sWrap) sWrap.classList.toggle('hidden', foodSearchMode !== 'serving');
+  if (gWrap) gWrap.classList.toggle('hidden', foodSearchMode !== 'grams');
+  updateFoodSelectedPreview();
+}
+
+function setFoodQuickServing(mult) {
+  const srvInput = document.getElementById('food-serving-input');
+  if (srvInput) srvInput.value = String(mult);
+  foodSearchMode = 'serving';
+  updateFoodSelectedPreview();
+}
+
+function setFoodQuickGrams(g) {
+  const gInput = document.getElementById('food-grams-input');
+  if (gInput) gInput.value = String(g);
+  foodSearchMode = 'grams';
+  updateFoodSelectedPreview();
+}
+
+function getScaledFoodNutrition() {
+  if (!foodSearchSelected) return null;
+  const base = foodSearchSelected;
+  const baseG = Math.max(1, Number(base.grams) || 100);
+  let ratio = 1;
+  let portionLabel = '1인분';
+  if (foodSearchMode === 'grams') {
+    const g = Math.max(1, Number(document.getElementById('food-grams-input')?.value) || baseG);
+    ratio = g / baseG;
+    portionLabel = `${Math.round(g)}g`;
+  } else {
+    const srv = Math.max(0.1, Number(document.getElementById('food-serving-input')?.value) || 1);
+    ratio = srv;
+    portionLabel = `${srv}인분 (${Math.round(baseG * srv)}g)`;
+  }
+  return {
+    name: `${base.name} (${portionLabel})`,
+    kcal: Math.round(base.kcal * ratio),
+    protein: Math.round(base.protein * ratio * 10) / 10,
+    carbs: Math.round(base.carbs * ratio * 10) / 10,
+    fat: Math.round(base.fat * ratio * 10) / 10,
+    portionLabel
+  };
+}
+
+function updateFoodSelectedPreview() {
+  const scaled = getScaledFoodNutrition();
+  if (!scaled || !foodSearchSelected) return;
+  const titleEl = document.getElementById('food-selected-title');
+  const metaEl = document.getElementById('food-selected-meta');
+  const kcalEl = document.getElementById('food-selected-kcal');
+  if (titleEl) {
+    titleEl.innerHTML = `${escapeFoodHtml(foodSearchSelected.name)} ${foodSearchSelected.source === 'ai' ? '<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-violet-100 text-violet-700 ml-1">AI 추정</span>' : ''}`;
+  }
+  if (metaEl) metaEl.textContent = `${scaled.portionLabel} · 단백질 ${scaled.protein}g · 탄수화물 ${scaled.carbs}g · 지방 ${scaled.fat}g`;
+  if (kcalEl) kcalEl.textContent = `${scaled.kcal} kcal`;
+}
+
+function applySelectedFoodToForm() {
+  const scaled = getScaledFoodNutrition();
+  if (!scaled) return;
+  const nameEl = document.getElementById('meal-name-input');
+  const kcalEl = document.getElementById('meal-kcal-input');
+  const pEl = document.getElementById('meal-protein-input');
+  const cEl = document.getElementById('meal-carbs-input');
+  const fEl = document.getElementById('meal-fat-input');
+  if (nameEl) nameEl.value = scaled.name;
+  if (kcalEl) kcalEl.value = String(scaled.kcal);
+  if (pEl) pEl.value = String(scaled.protein);
+  if (cEl) cEl.value = String(scaled.carbs);
+  if (fEl) fEl.value = String(scaled.fat);
+  closeFoodSelectedBox();
+  const sInput = document.getElementById('food-search-input');
+  if (sInput) sInput.value = '';
+  showToast('식단 입력 칸에 영양성분을 채웠습니다!');
+}
