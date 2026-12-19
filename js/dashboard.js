@@ -341,6 +341,7 @@ function renderDashboardKwikpenCard() {
 // 대시보드 메인 렌더링
 // =========================================================================
 function renderDashboard() {
+  if (typeof renderDashboardWorkoutCard === 'function') renderDashboardWorkoutCard();
   const today = getTodayStr();
   const sortedInj = getSortedInjections();
   const projInj = getProjectedInjections(sortedInj);
@@ -1375,7 +1376,11 @@ function renderWeeklyCardCanvas() {
 
   ctx.fillStyle = palette.sub;
   ctx.font = '600 26px "Inter", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
-  ctx.fillText('꾸준한 기록이 가장 확실한 변화의 시작입니다.', 80, 1202);
+  const wkStat = (typeof getWorkoutStatsForRange === 'function') ? getWorkoutStatsForRange(d.start, d.today) : null;
+  const wkLine = (wkStat && wkStat.count > 0)
+    ? `주간 운동 ${wkStat.minutes}분 · 소모 ${wkStat.calories.toLocaleString()}kcal · 근력 ${wkStat.strengthSessions}회`
+    : '꾸준한 기록이 가장 확실한 변화의 시작입니다.';
+  ctx.fillText(wkLine, 80, 1202);
 
   ctx.fillStyle = palette.muted;
   ctx.font = '600 24px "Inter", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
