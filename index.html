@@ -1324,7 +1324,14 @@
     <!-- ======================================================================
          TAB 5: 체중 · 체성분
          ====================================================================== -->
-    <section id="tab-body" data-clarity-mask="true" class="tab-panel hidden space-y-5">
+    <section id="tab-body" data-clarity-mask="true" class="tab-panel hidden space-y-4">
+      <!-- 체성분 내부 서브탭 (기록 · 앨범 / 리포트 · 그래프) -->
+      <div class="flex items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200/70 w-full sm:w-fit">
+        <button id="body-subtab-btn-records" type="button" onclick="switchBodySubtab('records')" class="flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-extrabold whitespace-nowrap transition-all bg-white text-slate-900 shadow-xs">기록 · 앨범</button>
+        <button id="body-subtab-btn-report" type="button" onclick="switchBodySubtab('report')" class="flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-all text-slate-500 hover:text-slate-800">리포트 · 그래프</button>
+      </div>
+
+      <div id="body-subtab-records" class="space-y-4">
       <div class="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-4 shadow-sm space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2 flex-wrap">
@@ -1488,12 +1495,20 @@
             <span class="text-xs text-slate-500">사진 클릭 시 크게 보기</span>
           </div>
           <div id="body-list" class="space-y-2.5"></div>
-          <button id="body-more-btn" type="button" onclick="loadMoreBodyLogs()" class="hidden w-full mt-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
-            이전 기록 더 보기
-          </button>
+          <div class="flex items-center gap-2 mt-3">
+            <button id="body-more-btn" type="button" onclick="loadMoreBodyLogs()" class="hidden flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
+              이전 기록 더 보기
+            </button>
+            <button id="body-collapse-btn" type="button" onclick="collapseBodyLogs()" class="hidden px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold whitespace-nowrap">
+              최근 5건만 보기
+            </button>
+          </div>
         </div>
       </div>
 
+      </div>
+
+      <div id="body-subtab-report" class="hidden space-y-4">
       <!-- 누적 감량 리포트 + AI 체성분 의견 분석 -->
       <div id="body-report-card" class="hidden bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -1629,6 +1644,7 @@
       </div>
 
 
+      </div>
     </section>
 
     <!-- 반응형 광고 배너 슬롯 #2 -->
@@ -2502,12 +2518,12 @@
   <!-- =========================================================================
        분리된 7개 자바스크립트 모듈 로드 (순서 유지 · 캐시 방지 버전 적용)
        ========================================================================= -->
-  <script src="./js/core.js?v=20261219o"></script>
+  <script src="./js/core.js?v=20261219t"></script>
   <script src="./js/dashboard.js?v=20261219p"></script>
   <script src="./js/injections.js?v=20261219p"></script>
   <script src="./js/stock.js?v=20261215"></script>
   <script src="./js/simulator.js?v=20261215"></script>
-  <script src="./js/body.js?v=20261219p"></script>
+  <script src="./js/body.js?v=20261219t"></script>
   <script src="./js/meals.js?v=20261219r"></script>
   <script src="./js/demo.js?v=20261219q"></script>
   <script type="module" src="./js/cloud.js?v=20261219s"></script>
