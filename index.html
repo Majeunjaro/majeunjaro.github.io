@@ -447,6 +447,9 @@
             <button type="button" onclick="openClinicReportModal()" class="py-2 px-1.5 rounded-xl mj-tint-slate hover:bg-slate-100 text-slate-800 text-[11px] font-extrabold shadow-xs transition-colors whitespace-nowrap">
               🩺 요약표
             </button>
+            <button type="button" onclick="openWeeklyCardModal()" class="py-2 px-1.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-[11px] font-extrabold shadow-xs transition-colors whitespace-nowrap">
+              📊 주간카드
+            </button>
           </div>
         </div>
 
@@ -647,7 +650,7 @@
             <h2 class="text-base font-bold text-slate-900 mt-1">⚖️ 마운자로(터제파타이드) vs 위고비(세마글루티드) 핵심 비교표</h2>
             <p class="text-xs text-slate-500 mt-0.5">위고비에서 마운자로로 전환하거나 두 약물의 반감기·Tmax·용량 체계 차이를 참고할 때 한눈에 비교해 보세요.</p>
           </div>
-          <a href="./guide.html#compare-wegovy" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors">
+          <a href="./mounjaro-vs-wegovy.html" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors">
             자세히 보기 →
           </a>
         </div>
@@ -2416,6 +2419,26 @@
     </div>
   </div>
 
+  <!-- 주간 요약 공유 카드 모달 (PNG 저장 / 공유) -->
+  <div id="weekly-card-modal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4" onclick="closeWeeklyCardModal()">
+    <div class="bg-white rounded-2xl max-w-md w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-slate-200 bg-slate-50">
+        <div>
+          <h4 class="font-extrabold text-slate-900 text-sm">📊 최근 7일 주간 요약 카드</h4>
+          <p class="text-[11px] text-slate-500">이미지로 저장하거나 단톡방·SNS에 공유할 수 있어요.</p>
+        </div>
+        <button type="button" onclick="closeWeeklyCardModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-200/70 font-bold">✕</button>
+      </div>
+      <div class="p-4 overflow-y-auto flex-1 flex items-center justify-center bg-slate-100">
+        <img id="weekly-card-preview" src="" alt="주간 요약 카드 미리보기" class="w-full max-w-[340px] rounded-2xl shadow-lg border border-slate-200" />
+      </div>
+      <div class="px-4 py-3 bg-white border-t border-slate-200 flex items-center gap-2">
+        <button type="button" onclick="downloadWeeklyCardPng()" class="flex-1 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold transition-colors">💾 PNG 저장</button>
+        <button type="button" onclick="shareWeeklyCard()" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition-colors">📤 이미지 공유</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 병원 진료용 요약 리포트 모달 (의사 선생님 보여주기 모드) -->
   <div id="clinic-report-modal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4" onclick="closeClinicReportModal()">
     <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl" onclick="event.stopPropagation()">
@@ -2572,7 +2595,7 @@
        분리된 7개 자바스크립트 모듈 로드 (순서 유지 · 캐시 방지 버전 적용)
        ========================================================================= -->
   <script src="./js/core.js?v=20261219t"></script>
-  <script src="./js/dashboard.js?v=20261219w"></script>
+  <script src="./js/dashboard.js?v=20261219x"></script>
   <script src="./js/injections.js?v=20261219p"></script>
   <script src="./js/stock.js?v=20261215"></script>
   <script src="./js/simulator.js?v=20261215"></script>
