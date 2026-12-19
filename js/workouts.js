@@ -213,20 +213,37 @@ function selectWorkoutFromDb(name, met, category, isStrength) {
         </div>
         <span class="text-[10px] text-slate-500 font-semibold">${basisParts.join(' · ')} 기준</span>
       </div>
-      <div class="flex flex-wrap items-center gap-2 mt-1.5">
-        <button type="button" onclick="applyWorkoutQuickMin(30)" class="px-2.5 py-1 rounded-lg bg-white border border-indigo-200 text-[11px] font-bold text-indigo-700 hover:bg-indigo-100">30분 · 약 ${k30} kcal 적용</button>
-        <button type="button" onclick="applyWorkoutQuickMin(60)" class="px-2.5 py-1 rounded-lg bg-white border border-indigo-200 text-[11px] font-bold text-indigo-700 hover:bg-indigo-100">1시간 · 약 ${k60} kcal 적용</button>
+      <div class="flex flex-wrap items-center gap-1.5 mt-2">
+        <button type="button" onclick="addWorkoutMinutes(-10)" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-bold text-slate-600 hover:bg-slate-100">-10분</button>
+        <button type="button" onclick="addWorkoutMinutes(10)" class="px-2.5 py-1 rounded-lg bg-white border border-indigo-200 text-[11px] font-bold text-indigo-700 hover:bg-indigo-100">+10분</button>
+        <button type="button" onclick="addWorkoutMinutes(30)" class="px-2.5 py-1 rounded-lg bg-white border border-indigo-200 text-[11px] font-bold text-indigo-700 hover:bg-indigo-100">+30분</button>
+        <button type="button" onclick="addWorkoutMinutes(60)" class="px-2.5 py-1 rounded-lg bg-white border border-indigo-200 text-[11px] font-bold text-indigo-700 hover:bg-indigo-100">+1시간</button>
+        <button type="button" onclick="resetWorkoutMinutes()" class="px-2.5 py-1 rounded-lg bg-white border border-rose-200 text-[11px] font-bold text-rose-600 hover:bg-rose-50">초기화</button>
+        <span class="text-[10px] font-semibold text-slate-500 ml-1">(참고: 30분 약 ${k30} · 1시간 약 ${k60} kcal)</span>
       </div>`;
   }
 }
 
-function applyWorkoutQuickMin(mins) {
+function addWorkoutMinutes(delta) {
   const minEl = document.getElementById('workout-min-input');
   const kcalEl = document.getElementById('workout-kcal-input');
-  if (minEl) minEl.value = mins;
+  const cur = Math.max(0, Number(minEl?.value) || 0);
+  const next = Math.max(0, cur + Number(delta || 0));
+  if (minEl) minEl.value = next;
   if (selectedWorkoutDbItem && kcalEl) {
-    kcalEl.value = calcWorkoutCalories(selectedWorkoutDbItem.met, mins);
+    kcalEl.value = next > 0 ? calcWorkoutCalories(selectedWorkoutDbItem.met, next) : 0;
   }
+}
+
+function resetWorkoutMinutes() {
+  const minEl = document.getElementById('workout-min-input');
+  const kcalEl = document.getElementById('workout-kcal-input');
+  if (minEl) minEl.value = 0;
+  if (kcalEl) kcalEl.value = 0;
+}
+
+function applyWorkoutQuickMin(mins) {
+  addWorkoutMinutes(mins);
 }
 
 function onWorkoutMinutesChange() {
