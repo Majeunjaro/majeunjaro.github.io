@@ -143,10 +143,23 @@ function openWorkoutsTabDirect() {
 }
 
 // ===== 운동 DB 검색 + AI 자동 추정 =====
+
+let workoutDbExpanded = false;
+
+function toggleWorkoutDbList(forceOpen) {
+  const listEl = document.getElementById('workout-db-results');
+  const btn = document.getElementById('workout-db-toggle-btn');
+  if (!listEl) return;
+  workoutDbExpanded = typeof forceOpen === 'boolean' ? forceOpen : !workoutDbExpanded;
+  listEl.classList.toggle('hidden', !workoutDbExpanded);
+  if (btn) btn.textContent = workoutDbExpanded ? '목록 접기 ▴' : '목록 펼치기 ▾';
+}
+
 function onWorkoutSearchInput(val) {
   const q = String(val || '').trim().toLowerCase();
   const listEl = document.getElementById('workout-db-results');
   if (!listEl) return;
+  if (q && !workoutDbExpanded) toggleWorkoutDbList(true);
 
   const cache = getWorkoutAiCache();
   const cachedItems = Object.values(cache);
@@ -188,6 +201,7 @@ function selectWorkoutFromDb(name, met, category, isStrength) {
   const minEl = document.getElementById('workout-min-input');
   const kcalEl = document.getElementById('workout-kcal-input');
   const estBox = document.getElementById('workout-db-estimate-box');
+  toggleWorkoutDbList(false);
 
   if (nameEl) nameEl.value = name;
   if (catEl) catEl.value = isStrength ? 'strength' : 'cardio';
@@ -401,6 +415,8 @@ async function analyzeWorkoutScreenshotWithAI() {
       noteEl.textContent = `✨ 인식 완료 (${modelName}): ${parsed.note || '수치를 확인 후 [운동 추가]를 눌러 주세요.'}`;
       noteEl.className = 'text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2';
     }
+    toggleWorkoutDbList(false);
+    document.getElementById('workout-form-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     showToast('헬스 캡처 인식이 완료되었습니다! 확인 후 저장해 주세요.');
   } catch (err) {
     if (noteEl) {
