@@ -829,43 +829,250 @@ function renderClinicReportContent() {
     </div>`;
 }
 
+function drawClinicRoundedRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function wrapClinicText(ctx, text, maxWidth) {
+  const words = String(text || '').split(/\s+/);
+  const lines = [];
+  let cur = '';
+  for (const w of words) {
+    const next = cur ? `${cur} ${w}` : w;
+    if (ctx.measureText(next).width > maxWidth && cur) {
+      lines.push(cur);
+      cur = w;
+    } else {
+      cur = next;
+    }
+  }
+  if (cur) lines.push(cur);
+  return lines.length ? lines : ['-'];
+}
+
+function renderClinicReportCardCanvas() {
+  const d = buildClinicReportData(clinicReportRangeDays);
+  const fmtDelta = (ch, unit) => {
+    if (ch.latest == null) return '기록 없음';
+    if (ch.delta == null) return `${ch.latest}${unit}`;
+    return `${ch.first} → ${ch.latest}${unit} (${ch.delta > 0 ? '+' : ''}${ch.delta}${unit})`;
+  };
+  const recentInj = d.filteredInj.slice(-10).reverse();
+  const seSummary = d.seSummaryList.length > 0
+    ? d.seSummaryList.map(s => `${s.plainLabel} ${s.count}회${s.avgConc != null ? `(평균 ${s.avgConc}mg)` : ''}`).join(', ')
+    : '특이 부작용 기록 없음';
+
+  const W = 1080;
+  const pad = 64;
+  const contentW = W - pad * 2;
+  const fontFam = "'Inter', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
+
+  // Pre-measure dynamic height
+  const tmpCanvas = document.createElement('canvas');
+  const tmpCtx = tmpCanvas.getContext('2d');
+  tmpCtx.font = `600 22px ${fontFam}`;
+  const seLines = wrapClinicText(tmpCtx, seSummary, contentW - 48);
+  const injRows = Math.max(1, recentInj.length);
+  const H = 760 + seLines.length * 32 + injRows * 46;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+
+  // Clean clinical background
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillRect(0, 0, W, H);
+
+  // Main white card
+  drawClinicRoundedRect(ctx, 28, 28, W - 56, H - 56, 28);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+  ctx.strokeStyle = '#e2e8f0';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  let y = 76;
+
+  // Badge + date
+  drawClinicRoundedRect(ctx, pad, y, 132, 36, 10);
+  ctx.fillStyle = '#4f46e5';
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.font = `800 18px ${fontFam}`;
+  ctx.textBaseline = 'middle';
+  ctx.fillText('진료실 요약', pad + 20, y + 19);
+
+  ctx.fillStyle = '#64748b';
+  ctx.font = `600 20px ${fontFam}`;
+  ctx.textAlign = 'right';
+  ctx.fillText(`${d.rangeLabel} · ${d.today}`, W - pad, y + 19);
+  ctx.textAlign = 'left';
+
+  y += 66;
+  ctx.fillStyle = '#0f172a';
+  ctx.font = `900 38px ${fontFam}`;
+  ctx.fillText('마운자로 투약 · 경과 요약 리포트', pad, y);
+
+  y += 38;
+  const genderTxt = state.profile.gender === 'female' ? '여성' : '남성';
+  const heightTxt = state.profile.height ? `${state.profile.height}cm` : '미입력';
+  const bmiTxt = d.currentBmi ? ` · BMI ${d.currentBmi}` : '';
+  ctx.fillStyle = '#475569';
+  ctx.font = `600 22px ${fontFam}`;
+  ctx.fillText(`신체: ${genderTxt} / ${heightTxt}${bmiTxt}   |   주기: ${state.regimen.dose}mg / ${state.regimen.interval}일   |   오늘 추정 농도: ${d.todayConc.toFixed(2)}mg`, pad, y);
+
+  // Divider
+  y += 30;
+  ctx.strokeStyle = '#e2e8f0';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(W - pad, y); ctx.stroke();
+
+  // 4 Body KPIs (2x2)
+  y += 28;
+  const kpiW = (contentW - 20) / 2;
+  const kpiH = 104;
+  const kpis = [
+    { label: '체중 변화', val: fmtDelta(d.weightCh, 'kg'), bg: '#f4f6ff', bd: '#d9e0ff', ink: '#312e81' },
+    { label: '체지방량 변화', val: fmtDelta(d.fatCh, 'kg'), bg: '#fff5f6', bd: '#ffdbe2', ink: '#9f1239' },
+    { label: '골격근량 변화', val: fmtDelta(d.muscleCh, 'kg'), bg: '#f1fbf6', bd: '#c9ecdc', ink: '#065f46' },
+    { label: '기초대사량(BMR)', val: fmtDelta(d.bmrCh, 'kcal'), bg: '#fffaf0', bd: '#fce4b6', ink: '#92400e' }
+  ];
+  kpis.forEach((k, i) => {
+    const col = i % 2;
+    const row = Math.floor(i / 2);
+    const kx = pad + col * (kpiW + 20);
+    const ky = y + row * (kpiH + 16);
+    drawClinicRoundedRect(ctx, kx, ky, kpiW, kpiH, 16);
+    ctx.fillStyle = k.bg; ctx.fill();
+    ctx.strokeStyle = k.bd; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = k.ink;
+    ctx.font = `700 18px ${fontFam}`;
+    ctx.fillText(k.label, kx + 22, ky + 34);
+    ctx.fillStyle = '#0f172a';
+    ctx.font = `900 26px ${fontFam}`;
+    ctx.fillText(k.val, kx + 22, ky + 72);
+  });
+
+  y += kpiH * 2 + 44;
+
+  // Appetite + Side effects summary box
+  const seBoxH = 92 + seLines.length * 32;
+  drawClinicRoundedRect(ctx, pad, y, contentW, seBoxH, 16);
+  ctx.fillStyle = '#f8fafc'; ctx.fill();
+  ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1.5; ctx.stroke();
+
+  const appTxt = d.avgAppetite != null ? `평균 ${d.avgAppetite} / 5점 (${d.appetiteEntries.length}일 기록)` : '기록 없음';
+  ctx.fillStyle = '#334155';
+  ctx.font = `800 20px ${fontFam}`;
+  ctx.fillText(`식욕 억제 체감: ${appTxt}`, pad + 24, y + 36);
+
+  ctx.fillStyle = '#334155';
+  ctx.font = `800 20px ${fontFam}`;
+  ctx.fillText('주요 부작용 기록:', pad + 24, y + 72);
+  ctx.fillStyle = '#475569';
+  ctx.font = `600 20px ${fontFam}`;
+  seLines.forEach((line, idx) => {
+    ctx.fillText(line, pad + 24, y + 104 + idx * 32);
+  });
+
+  y += seBoxH + 34;
+
+  // Recent injections list
+  ctx.fillStyle = '#0f172a';
+  ctx.font = `800 24px ${fontFam}`;
+  ctx.fillText(`최근 투약 내역 (${d.filteredInj.length}회 중 최신 ${recentInj.length}건)`, pad, y);
+  y += 22;
+
+  if (recentInj.length === 0) {
+    drawClinicRoundedRect(ctx, pad, y, contentW, 48, 12);
+    ctx.fillStyle = '#f8fafc'; ctx.fill();
+    ctx.fillStyle = '#64748b';
+    ctx.font = `600 20px ${fontFam}`;
+    ctx.fillText('해당 기간 내 투약 기록이 없습니다.', pad + 20, y + 25);
+    y += 60;
+  } else {
+    recentInj.forEach((inj, idx) => {
+      const ry = y + idx * 46;
+      if (idx % 2 === 0) {
+        drawClinicRoundedRect(ctx, pad, ry, contentW, 40, 10);
+        ctx.fillStyle = '#f8fafc'; ctx.fill();
+      }
+      ctx.fillStyle = '#0f172a';
+      ctx.font = `700 20px ${fontFam}`;
+      ctx.fillText(inj.date, pad + 18, ry + 21);
+
+      ctx.fillStyle = '#4338ca';
+      ctx.font = `800 20px ${fontFam}`;
+      const kpTxt = inj.penType === 'kwikpen' ? ` (퀵펜 ${inj.kwikpenDose}mg/${inj.clicks}클릭)` : '';
+      ctx.fillText(`${inj.dose}mg${kpTxt}`, pad + 185, ry + 21);
+
+      if (inj.memo) {
+        ctx.fillStyle = '#64748b';
+        ctx.font = `500 18px ${fontFam}`;
+        ctx.textAlign = 'right';
+        ctx.fillText(String(inj.memo).slice(0, 26), W - pad - 18, ry + 21);
+        ctx.textAlign = 'left';
+      }
+    });
+    y += recentInj.length * 46 + 18;
+  }
+
+  // Footer
+  ctx.strokeStyle = '#e2e8f0';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(pad, H - 96); ctx.lineTo(W - pad, H - 96); ctx.stroke();
+
+  ctx.fillStyle = '#0f172a';
+  ctx.font = `800 20px ${fontFam}`;
+  ctx.fillText('마즌자로 · 마운자로 체내농도 & 체성분 트래커', pad, H - 62);
+  ctx.fillStyle = '#64748b';
+  ctx.font = `600 19px ${fontFam}`;
+  ctx.textAlign = 'right';
+  ctx.fillText('https://majeunjaro.github.io', W - pad, H - 62);
+  ctx.textAlign = 'left';
+
+  return { canvas, today: d.today };
+}
+
 async function shareClinicReport() {
   try {
-    const d = buildClinicReportData(clinicReportRangeDays);
-    const fmt = (ch, unit) => ch.latest == null ? '기록 없음' : (ch.delta != null ? `${ch.first}→${ch.latest}${unit} (${ch.delta > 0 ? '+' : ''}${ch.delta}${unit})` : `${ch.latest}${unit}`);
-    const seTxt = d.seSummaryList.length > 0
-      ? d.seSummaryList.map(s => `${s.plainLabel} ${s.count}회${s.avgConc != null ? `(평균 ${s.avgConc}mg)` : ''}`).join(', ')
-      : '특이 부작용 기록 없음';
-    const injTxt = d.filteredInj.length > 0
-      ? d.filteredInj.map(i => `  - ${i.date}: ${i.dose}mg${i.penType === 'kwikpen' ? ` (퀵펜 ${i.kwikpenDose}mg/${i.clicks}클릭)` : ''}${i.memo ? ` [${i.memo}]` : ''}`).join('\n')
-      : '  - 기록 없음';
-    const shareText = [
-      `[마운자로 진료용 경과 요약 리포트 - ${d.today}]`,
-      `• 조회 구간: ${d.rangeLabel}`,
-      `• 신체 정보: ${state.profile.gender === 'female' ? '여성' : '남성'} / 키 ${state.profile.height || '미입력'}cm${d.currentBmi ? ` / BMI ${d.currentBmi}` : ''}`,
-      `• 현재 주기: ${state.regimen.dose}mg / ${state.regimen.interval}일 (오늘 추정 체내 농도 ${d.todayConc.toFixed(2)}mg)`,
-      `• 체중 변화: ${fmt(d.weightCh, 'kg')} | 체지방: ${fmt(d.fatCh, 'kg')} | 골격근: ${fmt(d.muscleCh, 'kg')} | BMR: ${fmt(d.bmrCh, 'kcal')}`,
-      `• 식욕 억제: ${d.avgAppetite != null ? `평균 ${d.avgAppetite}/5점 (${d.appetiteEntries.length}일 기록)` : '기록 없음'}`,
-      `• 부작용 요약: ${seTxt}`,
-      `• 투약 내역:`,
-      injTxt
-    ].join('\n');
+    const { canvas, today } = renderClinicReportCardCanvas();
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+    if (!blob) throw new Error('이미지 생성 실패');
+    const filename = `마즌자로_진료용요약_${today}.png`;
+    const file = new File([blob], filename, { type: 'image/png' });
+    const shareMsg = `마운자로 투약 · 경과 요약 리포트 (${today})\n마즌자로: https://majeunjaro.github.io`;
 
-    if (navigator.share) {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
       await navigator.share({
-        title: `마운자로 진료용 경과 요약 (${d.today})`,
-        text: shareText
+        title: `마운자로 진료용 요약 (${today})`,
+        text: shareMsg,
+        files: [file]
       });
       return;
     }
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(shareText);
-      showToast('이 기기는 공유 창을 지원하지 않아 텍스트를 복사했습니다.');
-    } else {
-      copyClinicReportText();
-    }
+
+    // PC 등 파일 공유 미지원 브라우저: PNG 자동 다운로드
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast('이 기기는 이미지 공유 창을 지원하지 않아 PNG로 저장했습니다!');
   } catch (err) {
-    if (err?.name !== 'AbortError') showToast('공유하지 못했습니다. 복사하기를 이용해 주세요.', 'error');
+    if (err?.name !== 'AbortError') {
+      showToast('이미지 공유에 실패했습니다. 잠시 후 다시 시도해 주세요.', 'error');
+    }
   }
 }
 
