@@ -25,14 +25,14 @@
   <!-- 로그인 게이트 (권한 확인 전 / 비관리자 차단 화면) -->
   <div id="auth-gate" class="min-h-screen flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl space-y-5 text-center">
-      <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-2xl shadow-lg">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-indigo-600 flex items-center justify-center text-2xl shadow-lg">
         🔒
       </div>
       <div class="space-y-1.5">
         <span class="inline-block px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 text-[11px] font-extrabold">ADMIN ONLY</span>
         <h1 class="text-xl font-black text-white">마즌자로 관리자 대시보드</h1>
         <p id="gate-desc" class="text-xs text-slate-400 leading-relaxed">
-          승인된 관리자 Google 계정으로 로그인해야 방문자 통계, 문의함, 공지 배너를 관리할 수 있습니다.
+          승인된 관리자 계정(이메일 2개 제한)으로 로그인해야 통계, 문의함, 공지, 업데이트 내역, 외부 분석 도구를 관리할 수 있습니다.
         </p>
       </div>
 
@@ -40,7 +40,7 @@
         인증 상태를 확인하는 중입니다...
       </div>
 
-      <div id="gate-login-box" class="hidden space-y-3">
+      <div id="gate-login-box" class="hidden space-y-2.5">
         <button type="button" onclick="adminGoogleLogin()" class="w-full py-3.5 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-900 text-sm font-extrabold shadow-md flex items-center justify-center gap-2.5 transition-colors">
           <svg class="w-4 h-4" viewBox="0 0 24 24">
             <path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
@@ -50,7 +50,13 @@
           </svg>
           관리자 Google 계정으로 로그인
         </button>
-        <a href="./" class="inline-block text-xs font-semibold text-slate-400 hover:text-slate-200 underline">← 마즌자로 메인으로 돌아가기</a>
+        <button type="button" onclick="adminKakaoLogin()" class="w-full py-3 px-4 rounded-xl bg-[#FEE500] hover:bg-[#FDD800] text-[#191919] text-sm font-extrabold shadow-md flex items-center justify-center gap-2 transition-colors">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="#191919">
+            <path d="M12 3C6.48 3 2 6.52 2 10.86c0 2.78 1.84 5.22 4.62 6.62-.15.54-.98 3.47-1.01 3.69 0 0-.02.17.09.24.11.06.24.01.24.01.32-.04 3.7-2.44 4.28-2.85.58.08 1.17.13 1.78.13 5.52 0 10-3.52 10-7.84C22 6.52 17.52 3 12 3z"/>
+          </svg>
+          관리자 카카오 계정으로 로그인
+        </button>
+        <a href="./" class="inline-block pt-1 text-xs font-semibold text-slate-400 hover:text-slate-200 underline">← 마즌자로 메인으로 돌아가기</a>
       </div>
 
       <div id="gate-denied-box" class="hidden space-y-3">
@@ -66,13 +72,13 @@
     </div>
   </div>
 
-  <!-- 관리자 메인 대시보드 (권한 통과 시 표시) -->
+  <!-- 관리자 메인 대시보드 -->
   <div id="admin-app" class="hidden pb-16">
     <!-- 상단 바 -->
     <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur-md border-b border-slate-800">
       <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
         <div class="flex items-center gap-2.5 min-w-0">
-          <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-sm shadow-sm shrink-0">📊</div>
+          <div class="w-8 h-8 rounded-xl bg-indigo-600 flex items-center justify-center text-sm shadow-sm shrink-0">📊</div>
           <div class="min-w-0">
             <h1 class="text-sm sm:text-base font-black text-white truncate">마즌자로 관리자</h1>
             <p id="admin-user-email" class="text-[10px] text-slate-400 truncate"></p>
@@ -80,12 +86,14 @@
         </div>
 
         <div class="flex items-center gap-2 shrink-0">
-          <!-- 내 기기 방문자 집계 제외 토글 -->
           <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-[11px] font-bold text-slate-200 cursor-pointer select-none">
             <input id="exclude-device-toggle" type="checkbox" onchange="toggleExcludeMyDevice(this.checked)" class="w-3.5 h-3.5 accent-emerald-500 rounded" />
             <span class="hidden sm:inline">내 기기 집계 제외</span>
-            <span class="sm:hidden">내 기기 제외</span>
+            <span class="sm:hidden">제외</span>
           </label>
+          <button type="button" onclick="exportAnalyticsCsv()" class="hidden md:inline-flex px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 text-xs font-bold transition-colors">
+            ⬇ 통계 CSV
+          </button>
           <button type="button" onclick="loadAllAdminData()" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-colors">
             ↻ 새로고침
           </button>
@@ -100,39 +108,56 @@
     </header>
 
     <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-      <!-- 권한/오류 안내 배너 (Firestore 규칙 안내용) -->
       <div id="admin-error-box" class="hidden rounded-2xl bg-rose-500/15 border border-rose-500/30 p-4 text-xs text-rose-200 space-y-1.5"></div>
 
-      <!-- 1. 핵심 KPI 5종 (중복 제외 순방문자 UV & 조회수 PV) -->
-      <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-        <div class="rounded-2xl bg-gradient-to-br from-indigo-600/30 to-violet-600/20 border border-indigo-500/40 p-4">
-          <div class="text-[11px] font-bold text-indigo-300">오늘 순방문자 (UV)</div>
-          <div id="kpi-today-uv" class="text-3xl font-black text-white mt-1">-</div>
+      <!-- 전역 기간 필터 -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="inline-flex bg-slate-900 border border-slate-800 p-1 rounded-xl text-xs font-bold">
+          <button type="button" data-range="7" onclick="setGlobalRange(7)" class="global-range-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-white">7일</button>
+          <button type="button" data-range="30" onclick="setGlobalRange(30)" class="global-range-btn px-3 py-1.5 rounded-lg bg-indigo-600 text-white">30일</button>
+          <button type="button" data-range="90" onclick="setGlobalRange(90)" class="global-range-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-white">90일</button>
+          <button type="button" data-range="all" onclick="setGlobalRange('all')" class="global-range-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-white">전체</button>
+        </div>
+        <button type="button" onclick="exportAnalyticsCsv()" class="md:hidden px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-emerald-300 text-xs font-bold">
+          ⬇ 통계 CSV 다운로드
+        </button>
+      </div>
+
+      <!-- 1. 핵심 KPI 6종 -->
+      <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div class="rounded-2xl bg-indigo-950/60 border border-indigo-500/40 p-4">
+          <div class="text-[11px] font-bold text-indigo-300">오늘 UV</div>
+          <div id="kpi-today-uv" class="text-2xl sm:text-3xl font-black text-white mt-1">-</div>
           <div id="kpi-today-pv" class="text-[11px] text-indigo-200/80 mt-1">조회수 -회</div>
         </div>
         <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4">
-          <div class="text-[11px] font-bold text-slate-400">어제 순방문자 (UV)</div>
-          <div id="kpi-yest-uv" class="text-3xl font-black text-white mt-1">-</div>
+          <div class="text-[11px] font-bold text-slate-400">어제 UV</div>
+          <div id="kpi-yest-uv" class="text-2xl sm:text-3xl font-black text-white mt-1">-</div>
           <div id="kpi-yest-pv" class="text-[11px] text-slate-400 mt-1">조회수 -회</div>
         </div>
         <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4">
-          <div class="text-[11px] font-bold text-slate-400">최근 7일 합계 UV</div>
-          <div id="kpi-7d-uv" class="text-3xl font-black text-emerald-400 mt-1">-</div>
-          <div id="kpi-7d-avg" class="text-[11px] text-slate-400 mt-1">일평균 -명</div>
+          <div id="kpi-period-uv-label" class="text-[11px] font-bold text-slate-400">선택기간 UV</div>
+          <div id="kpi-period-uv" class="text-2xl sm:text-3xl font-black text-emerald-400 mt-1">-</div>
+          <div id="kpi-period-uv-delta" class="text-[11px] text-slate-400 mt-1">전기 대비 -</div>
         </div>
         <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4">
-          <div class="text-[11px] font-bold text-slate-400">최근 30일 합계 UV</div>
-          <div id="kpi-30d-uv" class="text-3xl font-black text-sky-400 mt-1">-</div>
-          <div id="kpi-30d-pv" class="text-[11px] text-slate-400 mt-1">조회수 -회</div>
+          <div id="kpi-period-pv-label" class="text-[11px] font-bold text-slate-400">선택기간 PV</div>
+          <div id="kpi-period-pv" class="text-2xl sm:text-3xl font-black text-sky-400 mt-1">-</div>
+          <div id="kpi-period-pv-delta" class="text-[11px] text-slate-400 mt-1">전기 대비 -</div>
         </div>
-        <div class="col-span-2 sm:col-span-1 rounded-2xl bg-slate-900 border border-slate-800 p-4">
-          <div class="text-[11px] font-bold text-slate-400">누적 총 방문 (UV)</div>
-          <div id="kpi-total-uv" class="text-3xl font-black text-amber-400 mt-1">-</div>
+        <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4">
+          <div class="text-[11px] font-bold text-slate-400">평균 PV / UV</div>
+          <div id="kpi-pv-per-uv" class="text-2xl sm:text-3xl font-black text-violet-300 mt-1">-</div>
+          <div id="kpi-period-avg" class="text-[11px] text-slate-400 mt-1">일평균 -명</div>
+        </div>
+        <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4">
+          <div class="text-[11px] font-bold text-slate-400">누적 총 UV</div>
+          <div id="kpi-total-uv" class="text-2xl sm:text-3xl font-black text-amber-400 mt-1">-</div>
           <div id="kpi-new-ratio" class="text-[11px] text-slate-400 mt-1">신규 -% · 재방문 -%</div>
         </div>
       </section>
 
-      <!-- 2. 일별 순방문자 추이 그래프 (14일 / 30일 전환) -->
+      <!-- 2. 일별 순방문자 추이 그래프 -->
       <section class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -140,8 +165,10 @@
             <p class="text-xs text-slate-400 mt-0.5">하루에 같은 기기로 여러 번 들어와도 1명으로만 집계됩니다. (신규 vs 재방문 구분)</p>
           </div>
           <div class="inline-flex bg-slate-800 p-1 rounded-xl text-xs font-bold">
-            <button type="button" data-days="14" onclick="setChartDays(14)" class="chart-days-btn px-3 py-1 rounded-lg bg-indigo-600 text-white">최근 14일</button>
-            <button type="button" data-days="30" onclick="setChartDays(30)" class="chart-days-btn px-3 py-1 rounded-lg text-slate-400 hover:text-white">최근 30일</button>
+            <button type="button" data-days="7" onclick="setChartDays(7)" class="chart-days-btn px-2.5 py-1 rounded-lg text-slate-400 hover:text-white">7일</button>
+            <button type="button" data-days="14" onclick="setChartDays(14)" class="chart-days-btn px-2.5 py-1 rounded-lg bg-indigo-600 text-white">14일</button>
+            <button type="button" data-days="30" onclick="setChartDays(30)" class="chart-days-btn px-2.5 py-1 rounded-lg text-slate-400 hover:text-white">30일</button>
+            <button type="button" data-days="90" onclick="setChartDays(90)" class="chart-days-btn px-2.5 py-1 rounded-lg text-slate-400 hover:text-white">90일</button>
           </div>
         </div>
         <div class="relative h-72 w-full">
@@ -149,14 +176,40 @@
         </div>
       </section>
 
-      <!-- 3. 유입 경로 · 기기/PWA 비율 · 인기 페이지 · 인기 탭 -->
+      <!-- 3. 시간대별 & 요일별 분포 -->
+      <section class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="lg:col-span-2 rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-3">
+          <div>
+            <h2 class="text-base font-extrabold text-white">🕒 시간대별 방문 분포 (00시 ~ 23시)</h2>
+            <p class="text-xs text-slate-400 mt-0.5">공지·업데이트 배포 타이밍을 잡기 좋습니다. (신규 수집 시작 이후 누적)</p>
+          </div>
+          <div class="relative h-56 w-full">
+            <canvas id="hourly-chart"></canvas>
+          </div>
+        </div>
+        <div class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-3">
+          <div>
+            <h2 class="text-base font-extrabold text-white">📅 요일별 방문 분포</h2>
+            <p class="text-xs text-slate-400 mt-0.5">어느 요일에 가장 많이 접속하는지 확인합니다.</p>
+          </div>
+          <div class="relative h-56 w-full">
+            <canvas id="dow-chart"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. 유입 경로 · UTM · 기기/PWA 비율 · 인기 페이지(전체) · 인기 탭(식단 포함) -->
       <section class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <!-- 유입 경로 & 기기/PWA 비율 -->
         <div class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-5">
           <div>
-            <h2 class="text-base font-extrabold text-white">🌐 유입 경로 분석 (최근 30일 UV)</h2>
+            <h2 class="text-base font-extrabold text-white">🌐 유입 경로 분석 (<span class="range-label">최근 30일</span> UV)</h2>
             <p class="text-xs text-slate-400 mt-0.5">구글·네이버 검색, 카카오톡, 직접 접속 비율을 확인합니다.</p>
             <div id="sources-list" class="mt-3 space-y-2.5"></div>
+          </div>
+
+          <div class="pt-4 border-t border-slate-800">
+            <h3 class="text-sm font-extrabold text-white mb-2">🏷️ 캠페인 / UTM 유입 (<code>?utm_source=...</code>)</h3>
+            <div id="utm-list" class="space-y-1.5 text-xs text-slate-400"></div>
           </div>
 
           <div class="pt-4 border-t border-slate-800">
@@ -165,22 +218,95 @@
           </div>
         </div>
 
-        <!-- 인기 페이지 & 인기 탭 사용량 -->
         <div class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-5">
           <div>
-            <h2 class="text-base font-extrabold text-white">📄 인기 페이지 조회 순위 (최근 30일 PV)</h2>
-            <p class="text-xs text-slate-400 mt-0.5">어떤 가이드 페이지가 검색 유입을 잘 끌고 있는지 확인합니다.</p>
+            <h2 class="text-base font-extrabold text-white">📄 전체 페이지 조회 순위 (<span class="range-label">최근 30일</span> PV)</h2>
+            <p class="text-xs text-slate-400 mt-0.5">주사 부위 가이드·FAQ를 포함한 모든 페이지의 조회수입니다.</p>
             <div id="pages-list" class="mt-3 space-y-2"></div>
           </div>
 
           <div class="pt-4 border-t border-slate-800">
-            <h3 class="text-sm font-extrabold text-white mb-2.5">🧭 인기 탭 기능 사용량 (최근 30일)</h3>
+            <h3 class="text-sm font-extrabold text-white mb-2.5">🧭 탭 기능 사용량 (<span class="range-label">최근 30일</span>)</h3>
             <div id="tabs-list" class="space-y-2"></div>
           </div>
         </div>
       </section>
 
-      <!-- 4. 긴급 공지 배너 원격 제어 -->
+      <!-- 5. 핵심 기능 이벤트 & 인기 테마 / 체험 프리셋 -->
+      <section class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-3">
+          <div>
+            <h2 class="text-base font-extrabold text-white">⚡ 핵심 기능 사용 횟수 (<span class="range-label">최근 30일</span>)</h2>
+            <p class="text-xs text-slate-400 mt-0.5">체험 모드, 체성분 AI, 식단 AI, 식단 기록 추가 클릭 수입니다.</p>
+          </div>
+          <div id="events-grid" class="grid grid-cols-2 gap-2.5"></div>
+        </div>
+
+        <div class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
+          <div>
+            <h2 class="text-base font-extrabold text-white">🎨 인기 컬러 테마 & 체험 프리셋</h2>
+            <p class="text-xs text-slate-400 mt-0.5">방문자가 어떤 파스텔 테마와 체험 시나리오를 가장 많이 고르는지 집계합니다.</p>
+          </div>
+          <div class="space-y-2">
+            <div class="text-[11px] font-bold text-slate-400">컬러 테마 선택</div>
+            <div id="themes-list" class="space-y-1.5"></div>
+          </div>
+          <div class="space-y-2 pt-3 border-t border-slate-800">
+            <div class="text-[11px] font-bold text-slate-400">체험 모드 프리셋</div>
+            <div id="demo-presets-list" class="space-y-1.5"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. 외부 분석 도구 (GA4 / Microsoft Clarity) 원격 연결 -->
+      <section class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
+        <div>
+          <h2 class="text-base font-extrabold text-white">🛰️ 외부 상세 분석 도구 연결 (GA4 · Microsoft Clarity)</h2>
+          <p class="text-xs text-slate-400 mt-0.5">코드 수정 없이 ID만 입력하면 메인 앱에서 자동으로 로드됩니다. 건강 입력 영역은 Clarity 마스킹(<code>data-clarity-mask</code>) 처리되어 안전합니다.</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+          <div class="space-y-1.5">
+            <label for="ga4-id-input" class="block font-bold text-slate-300">Google Analytics 4 측정 ID (선택)</label>
+            <input id="ga4-id-input" type="text" placeholder="예: G-XXXXXXXXXX" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="space-y-1.5">
+            <label for="clarity-id-input" class="block font-bold text-slate-300">Microsoft Clarity 프로젝트 ID (선택, 히트맵·녹화 무료)</label>
+            <input id="clarity-id-input" type="text" placeholder="예: abcd1234ef" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span id="analytics-cfg-meta" class="text-[11px] text-slate-400">저장된 외부 분석 도구 없음</span>
+          <button id="btn-save-analytics-cfg" type="button" onclick="saveExternalAnalyticsConfig()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition-colors">
+            💾 외부 분석 ID 저장
+          </button>
+        </div>
+      </section>
+
+      <!-- 7. 원격 업데이트 내역(Changelog) 관리 -->
+      <section class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
+        <div>
+          <h2 class="text-base font-extrabold text-white">📋 업데이트 내역 (Changelog) 원격 관리</h2>
+          <p class="text-xs text-slate-400 mt-0.5">저장하면 메인 화면 하단 <strong>업데이트 내역</strong> 창에 즉시 반영됩니다. (비어 있으면 기본 내역이 표시됩니다.)</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
+          <input id="cl-version" type="text" placeholder="버전 (예: v2.6)" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <input id="cl-date" type="text" placeholder="날짜 (예: 2026.12.20)" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <input id="cl-notes" type="text" placeholder="변경 내용 (쉼표가 아닌 줄바꿈은 아래 추가 버튼으로)" class="md:col-span-2 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="space-y-2 text-xs">
+          <textarea id="cl-bullets" rows="2" placeholder="세부 항목을 한 줄에 하나씩 입력하세요.&#10;예:&#10;어드민 시간대별 방문 통계 추가&#10;카카오 로그인 헤더 로고 개선" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-[11px] text-slate-400">위에서부터 최신 버전 순으로 표시됩니다.</span>
+            <button type="button" onclick="addChangelogEntry()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold transition-colors">
+              + 버전 추가 및 저장
+            </button>
+          </div>
+        </div>
+        <div id="admin-changelog-list" class="space-y-2 text-xs"></div>
+      </section>
+
+      <!-- 8. 긴급 공지 배너 원격 제어 -->
       <section class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -228,17 +354,22 @@
         </div>
       </section>
 
-      <!-- 5. 문의 · 개선의견 함 (Inbox) -->
+      <!-- 9. 문의 · 개선의견 함 (Inbox) -->
       <section class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-base font-extrabold text-white">📬 문의 · 개선의견 함 (<span id="fb-total-count">0</span>건)</h2>
             <p class="text-xs text-slate-400 mt-0.5">사용자가 사이트에서 보낸 오류 제보·개선 제안을 바로 확인하고 처리할 수 있습니다.</p>
           </div>
-          <div class="inline-flex bg-slate-800 p-1 rounded-xl text-xs font-bold">
-            <button type="button" data-fb-filter="all" onclick="setFeedbackFilter('all')" class="fb-filter-btn px-3 py-1 rounded-lg bg-indigo-600 text-white">전체</button>
-            <button type="button" data-fb-filter="open" onclick="setFeedbackFilter('open')" class="fb-filter-btn px-3 py-1 rounded-lg text-slate-400 hover:text-white">미확인</button>
-            <button type="button" data-fb-filter="done" onclick="setFeedbackFilter('done')" class="fb-filter-btn px-3 py-1 rounded-lg text-slate-400 hover:text-white">처리완료</button>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="exportFeedbackCsv()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 text-xs font-bold">
+              ⬇ 피드백 CSV
+            </button>
+            <div class="inline-flex bg-slate-800 p-1 rounded-xl text-xs font-bold">
+              <button type="button" data-fb-filter="all" onclick="setFeedbackFilter('all')" class="fb-filter-btn px-3 py-1 rounded-lg bg-indigo-600 text-white">전체</button>
+              <button type="button" data-fb-filter="open" onclick="setFeedbackFilter('open')" class="fb-filter-btn px-3 py-1 rounded-lg text-slate-400 hover:text-white">미확인</button>
+              <button type="button" data-fb-filter="done" onclick="setFeedbackFilter('done')" class="fb-filter-btn px-3 py-1 rounded-lg text-slate-400 hover:text-white">처리완료</button>
+            </div>
           </div>
         </div>
         <div id="feedback-inbox-list" class="space-y-2.5"></div>
@@ -254,7 +385,7 @@
   <script type="module">
     import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import {
-      getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect,
+      getAuth, GoogleAuthProvider, OAuthProvider, signInWithPopup, signInWithRedirect,
       getRedirectResult, signOut, onAuthStateChanged
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import {
@@ -284,9 +415,13 @@
     let currentAdmin = null;
     let dailyDocs = [];
     let feedbackDocs = [];
+    let changelogItems = [];
+    let globalRange = 30; // 7 | 30 | 90 | 'all'
     let chartDays = 14;
     let fbFilter = 'all';
     let visitorsChart = null;
+    let hourlyChart = null;
+    let dowChart = null;
     let toastTimer = null;
 
     function escapeHtml(s) {
@@ -313,6 +448,15 @@
       if (!str) return '';
       const p = str.split('-');
       return `${Number(p[1])}/${Number(p[2])}`;
+    }
+
+    function formatDelta(cur, prev) {
+      if (!prev && !cur) return { text: '변동 없음', cls: 'text-slate-500' };
+      if (!prev) return { text: '▲ 신규 집계', cls: 'text-emerald-400' };
+      const pct = Math.round(((cur - prev) / prev) * 100);
+      if (pct > 0) return { text: `▲ +${pct}%`, cls: 'text-emerald-400' };
+      if (pct < 0) return { text: `▼ ${pct}%`, cls: 'text-rose-400' };
+      return { text: '— 0%', cls: 'text-slate-400' };
     }
 
     function showAdminError(msg) {
@@ -355,16 +499,49 @@
       }
     };
 
+    window.adminKakaoLogin = async function () {
+      try {
+        const provider = new OAuthProvider('oidc.kakao');
+        provider.addScope('profile_nickname');
+        provider.addScope('account_email');
+        await signInWithPopup(auth, provider);
+      } catch (err) {
+        if (err?.code === 'auth/popup-blocked') {
+          await signInWithRedirect(auth, new OAuthProvider('oidc.kakao'));
+        } else if (err?.code !== 'auth/popup-closed-by-user') {
+          showToast(`카카오 로그인 실패 (${err?.code || err?.message || '오류'})`, true);
+        }
+      }
+    };
+
     window.adminLogout = async function () {
       await signOut(auth);
       showToast('로그아웃되었습니다.');
+    };
+
+    window.setGlobalRange = function (r) {
+      globalRange = r === 'all' ? 'all' : Number(r);
+      document.querySelectorAll('.global-range-btn').forEach(btn => {
+        const active = btn.dataset.range === String(globalRange);
+        btn.className = `global-range-btn px-3 py-1.5 rounded-lg ${active ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'}`;
+      });
+      const label = globalRange === 'all' ? '전체 기간' : `최근 ${globalRange}일`;
+      document.querySelectorAll('.range-label').forEach(el => { el.textContent = label; });
+      if (globalRange !== 'all' && [7, 30, 90].includes(globalRange)) {
+        chartDays = globalRange;
+        document.querySelectorAll('.chart-days-btn').forEach(btn => {
+          const active = Number(btn.dataset.days) === chartDays;
+          btn.className = `chart-days-btn px-2.5 py-1 rounded-lg ${active ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'}`;
+        });
+      }
+      renderAnalyticsUI();
     };
 
     window.setChartDays = function (days) {
       chartDays = days;
       document.querySelectorAll('.chart-days-btn').forEach(btn => {
         const active = Number(btn.dataset.days) === days;
-        btn.className = `chart-days-btn px-3 py-1 rounded-lg ${active ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'}`;
+        btn.className = `chart-days-btn px-2.5 py-1 rounded-lg ${active ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'}`;
       });
       renderAnalyticsUI();
     };
@@ -382,20 +559,25 @@
       if (!currentAdmin) return;
       showAdminError('');
       try {
-        const [dailySnap, fbSnap, noticeSnap] = await Promise.all([
+        const [dailySnap, fbSnap, noticeSnap, clSnap, analyticsCfgSnap] = await Promise.all([
           getDocs(collection(db, 'artifacts', APP_ID, 'public', 'data', 'analytics_daily')),
           getDocs(collection(db, 'artifacts', APP_ID, 'feedback')),
-          getDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'site_config', 'notice'))
+          getDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'site_config', 'notice')),
+          getDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'site_config', 'changelog')),
+          getDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'site_config', 'analytics'))
         ]);
 
         dailyDocs = dailySnap.docs.map(d => ({ id: d.id, ...d.data() }));
         feedbackDocs = fbSnap.docs
           .map(d => ({ id: d.id, ...d.data() }))
           .sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+        changelogItems = clSnap.exists() && Array.isArray(clSnap.data()?.items) ? clSnap.data().items : [];
 
         renderAnalyticsUI();
         renderFeedbackInbox();
         renderNoticeForm(noticeSnap.exists() ? noticeSnap.data() : null);
+        renderChangelogAdmin();
+        renderAnalyticsConfigForm(analyticsCfgSnap.exists() ? analyticsCfgSnap.data() : null);
       } catch (err) {
         console.error('Admin load error:', err);
         showAdminError(`
@@ -405,29 +587,42 @@
       }
     };
 
+    function getFilteredDocs(range) {
+      if (range === 'all') return dailyDocs;
+      const set = new Set();
+      for (let i = 0; i < range; i++) set.add(getDateStrOffset(-i));
+      return dailyDocs.filter(r => set.has(r.date || r.id));
+    }
+
     function renderAnalyticsUI() {
       const mapByDate = new Map(dailyDocs.map(d => [d.date || d.id, d]));
-      const todayStr = getDateStrOffset(0);
-      const yestStr = getDateStrOffset(-1);
+      const todayDoc = mapByDate.get(getDateStrOffset(0)) || {};
+      const yestDoc = mapByDate.get(getDateStrOffset(-1)) || {};
 
-      const todayDoc = mapByDate.get(todayStr) || {};
-      const yestDoc = mapByDate.get(yestStr) || {};
+      const activeDocs = getFilteredDocs(globalRange);
+      let prevUv = 0, prevPv = 0;
+      if (globalRange !== 'all') {
+        for (let i = globalRange; i < globalRange * 2; i++) {
+          const rec = mapByDate.get(getDateStrOffset(-i));
+          if (!rec) continue;
+          prevUv += Number(rec.uv || 0);
+          prevPv += Number(rec.pv || 0);
+        }
+      }
 
-      let uv7 = 0, uv30 = 0, pv30 = 0;
+      let periodUv = 0, periodPv = 0;
       let srcCounts = { google: 0, naver: 0, kakao: 0, direct: 0, other: 0 };
       let devCounts = { mobile: 0, pc: 0, pwa: 0 };
       let pageCounts = {};
-      let tabCounts = { dashboard: 0, injections: 0, stock: 0, simulator: 0, body: 0 };
+      let tabCounts = { dashboard: 0, injections: 0, stock: 0, simulator: 0, body: 0, meals: 0 };
+      let eventCounts = {};
+      let utmCounts = {};
+      const hourCounts = Array(24).fill(0);
+      const dowCounts = Array(7).fill(0);
 
-      for (let i = 0; i < 30; i++) {
-        const ds = getDateStrOffset(-i);
-        const rec = mapByDate.get(ds);
-        if (!rec) continue;
-        const uv = Number(rec.uv || 0);
-        const pv = Number(rec.pv || 0);
-        if (i < 7) uv7 += uv;
-        uv30 += uv;
-        pv30 += pv;
+      activeDocs.forEach(rec => {
+        periodUv += Number(rec.uv || 0);
+        periodPv += Number(rec.pv || 0);
 
         srcCounts.google += Number(rec.src_google || 0);
         srcCounts.naver += Number(rec.src_naver || 0);
@@ -440,15 +635,24 @@
         devCounts.pwa += Number(rec.dev_pwa || 0);
 
         Object.keys(rec).forEach(k => {
-          if (k.startsWith('page_')) {
-            pageCounts[k] = (pageCounts[k] || 0) + Number(rec[k] || 0);
-          }
-          if (k.startsWith('tab_')) {
+          const v = Number(rec[k] || 0);
+          if (k.startsWith('page_')) pageCounts[k] = (pageCounts[k] || 0) + v;
+          else if (k.startsWith('tab_')) {
             const tk = k.replace('tab_', '');
-            if (tk in tabCounts) tabCounts[tk] += Number(rec[k] || 0);
+            if (tk in tabCounts) tabCounts[tk] += v;
+          } else if (k.startsWith('evt_')) {
+            eventCounts[k.replace('evt_', '')] = (eventCounts[k.replace('evt_', '')] || 0) + v;
+          } else if (k.startsWith('utm_')) {
+            utmCounts[k.replace('utm_', '')] = (utmCounts[k.replace('utm_', '')] || 0) + v;
+          } else if (k.startsWith('hr_')) {
+            const h = Number(k.replace('hr_', ''));
+            if (h >= 0 && h < 24) hourCounts[h] += v;
+          } else if (k.startsWith('dow_')) {
+            const d = Number(k.replace('dow_', ''));
+            if (d >= 0 && d < 7) dowCounts[d] += v;
           }
         });
-      }
+      });
 
       let totalUv = 0, totalNew = 0, totalRet = 0;
       dailyDocs.forEach(r => {
@@ -458,18 +662,41 @@
       });
       const newPct = (totalNew + totalRet) > 0 ? Math.round((totalNew / (totalNew + totalRet)) * 100) : 0;
       const retPct = (totalNew + totalRet) > 0 ? (100 - newPct) : 0;
+      const avgDays = globalRange === 'all' ? Math.max(1, dailyDocs.length) : globalRange;
 
       document.getElementById('kpi-today-uv').textContent = `${Number(todayDoc.uv || 0).toLocaleString()}명`;
       document.getElementById('kpi-today-pv').textContent = `조회수 ${Number(todayDoc.pv || 0).toLocaleString()}회`;
       document.getElementById('kpi-yest-uv').textContent = `${Number(yestDoc.uv || 0).toLocaleString()}명`;
       document.getElementById('kpi-yest-pv').textContent = `조회수 ${Number(yestDoc.pv || 0).toLocaleString()}회`;
-      document.getElementById('kpi-7d-uv').textContent = `${uv7.toLocaleString()}명`;
-      document.getElementById('kpi-7d-avg').textContent = `일평균 ${(uv7 / 7).toFixed(1)}명`;
-      document.getElementById('kpi-30d-uv').textContent = `${uv30.toLocaleString()}명`;
-      document.getElementById('kpi-30d-pv').textContent = `조회수 ${pv30.toLocaleString()}회`;
+
+      const pLabel = globalRange === 'all' ? '전체 UV' : `최근 ${globalRange}일 UV`;
+      const pPvLabel = globalRange === 'all' ? '전체 PV' : `최근 ${globalRange}일 PV`;
+      document.getElementById('kpi-period-uv-label').textContent = pLabel;
+      document.getElementById('kpi-period-pv-label').textContent = pPvLabel;
+      document.getElementById('kpi-period-uv').textContent = `${periodUv.toLocaleString()}명`;
+      document.getElementById('kpi-period-pv').textContent = `${periodPv.toLocaleString()}회`;
+      document.getElementById('kpi-pv-per-uv').textContent = periodUv > 0 ? (periodPv / periodUv).toFixed(1) : '0.0';
+      document.getElementById('kpi-period-avg').textContent = `일평균 ${(periodUv / avgDays).toFixed(1)}명`;
       document.getElementById('kpi-total-uv').textContent = `${totalUv.toLocaleString()}명`;
       document.getElementById('kpi-new-ratio').textContent = `신규 ${newPct}% · 재방문 ${retPct}%`;
 
+      const uvDeltaEl = document.getElementById('kpi-period-uv-delta');
+      const pvDeltaEl = document.getElementById('kpi-period-pv-delta');
+      if (globalRange === 'all') {
+        uvDeltaEl.textContent = `기록 일수 ${dailyDocs.length}일`;
+        uvDeltaEl.className = 'text-[11px] text-slate-400 mt-1';
+        pvDeltaEl.textContent = '누적 조회 합계';
+        pvDeltaEl.className = 'text-[11px] text-slate-400 mt-1';
+      } else {
+        const ud = formatDelta(periodUv, prevUv);
+        const pd = formatDelta(periodPv, prevPv);
+        uvDeltaEl.textContent = `전기 대비 ${ud.text}`;
+        uvDeltaEl.className = `text-[11px] font-bold mt-1 ${ud.cls}`;
+        pvDeltaEl.textContent = `전기 대비 ${pd.text}`;
+        pvDeltaEl.className = `text-[11px] font-bold mt-1 ${pd.cls}`;
+      }
+
+      // 1) Daily trend chart
       const labels = [], newArr = [], retArr = [], pvArr = [];
       for (let i = chartDays - 1; i >= 0; i--) {
         const ds = getDateStrOffset(-i);
@@ -489,69 +716,106 @@
         data: {
           labels,
           datasets: [
-            { label: '신규 순방문자', data: newArr, backgroundColor: '#6366f1', borderRadius: 4, stack: 'uv', order: 2 },
-            { label: '재방문자', data: retArr, backgroundColor: '#10b981', borderRadius: 4, stack: 'uv', order: 2 },
-            { label: '총 조회수(PV)', data: pvArr, type: 'line', borderColor: '#f59e0b', backgroundColor: '#f59e0b', borderWidth: 2, tension: 0.3, pointRadius: 2.5, order: 1 }
+            { label: '신규 UV', data: newArr, backgroundColor: '#6366f1', stack: 'uv', borderRadius: 4 },
+            { label: '재방문 UV', data: retArr, backgroundColor: '#10b981', stack: 'uv', borderRadius: 4 },
+            { label: '조회수(PV)', data: pvArr, type: 'line', borderColor: '#38bdf8', backgroundColor: 'transparent', borderWidth: 2.5, tension: 0.35, pointRadius: 2.5, yAxisID: 'y1' }
           ]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
           interaction: { mode: 'index', intersect: false },
-          plugins: {
-            legend: { labels: { color: '#cbd5e1', font: { size: 11 } } }
-          },
+          plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 11, weight: 'bold' } } } },
           scales: {
-            x: { stacked: true, ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { display: false } },
-            y: { stacked: false, beginAtZero: true, ticks: { color: '#94a3b8', precision: 0, font: { size: 10 } }, grid: { color: 'rgba(148,163,184,0.1)' } }
+            x: { stacked: true, ticks: { color: '#94a3b8', font: { size: 10 }, maxRotation: 45 }, grid: { display: false } },
+            y: { stacked: true, beginAtZero: true, ticks: { color: '#94a3b8', precision: 0 }, grid: { color: '#1e293b' }, title: { display: true, text: '방문자(명)', color: '#94a3b8', font: { size: 10 } } },
+            y1: { position: 'right', beginAtZero: true, ticks: { color: '#38bdf8', precision: 0 }, grid: { display: false }, title: { display: true, text: '조회수(회)', color: '#38bdf8', font: { size: 10 } } }
           }
         }
       });
 
+      // 2) Hourly chart
+      if (hourlyChart) hourlyChart.destroy();
+      hourlyChart = new Chart(document.getElementById('hourly-chart'), {
+        type: 'bar',
+        data: {
+          labels: Array.from({ length: 24 }, (_, h) => `${h}시`),
+          datasets: [{ label: '방문 수', data: hourCounts, backgroundColor: '#818cf8', borderRadius: 4 }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: '#94a3b8', font: { size: 9 } }, grid: { display: false } },
+            y: { beginAtZero: true, ticks: { color: '#94a3b8', precision: 0 }, grid: { color: '#1e293b' } }
+          }
+        }
+      });
+
+      // 3) Day-of-week chart
+      if (dowChart) dowChart.destroy();
+      dowChart = new Chart(document.getElementById('dow-chart'), {
+        type: 'bar',
+        data: {
+          labels: ['일', '월', '화', '수', '목', '금', '토'],
+          datasets: [{ label: '방문 수', data: dowCounts, backgroundColor: ['#f43f5e', '#38bdf8', '#38bdf8', '#38bdf8', '#38bdf8', '#38bdf8', '#f59e0b'], borderRadius: 6 }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: '#cbd5e1', font: { size: 11, weight: 'bold' } }, grid: { display: false } },
+            y: { beginAtZero: true, ticks: { color: '#94a3b8', precision: 0 }, grid: { color: '#1e293b' } }
+          }
+        }
+      });
+
+      // 4) Traffic sources
       const srcMeta = [
-        { key: 'google', label: '🔍 구글 검색', color: 'bg-sky-500' },
-        { key: 'naver', label: '🟢 네이버 검색/블로그', color: 'bg-emerald-500' },
-        { key: 'kakao', label: '💬 카카오톡 공유', color: 'bg-amber-400' },
-        { key: 'direct', label: '🔗 직접 접속 / 북마크', color: 'bg-indigo-500' },
-        { key: 'other', label: '🌐 기타 외부 유입', color: 'bg-slate-500' }
+        { key: 'direct', label: '직접 접속 · 북마크 · 앱', color: 'bg-indigo-500' },
+        { key: 'google', label: 'Google 검색', color: 'bg-sky-500' },
+        { key: 'naver', label: '네이버 검색 · 블로그', color: 'bg-emerald-500' },
+        { key: 'kakao', label: '카카오톡 공유', color: 'bg-amber-400' },
+        { key: 'other', label: '기타 웹사이트', color: 'bg-slate-500' }
       ];
-      const srcTotal = Object.values(srcCounts).reduce((a, b) => a + b, 0) || 1;
-      document.getElementById('sources-list').innerHTML = srcMeta.map(m => {
-        const cnt = srcCounts[m.key] || 0;
-        const pct = Math.round((cnt / srcTotal) * 100);
-        return `
-          <div class="space-y-1 text-xs">
-            <div class="flex justify-between font-bold">
-              <span class="text-slate-200">${m.label}</span>
-              <span class="text-slate-300">${cnt.toLocaleString()}명 <span class="text-slate-500">(${pct}%)</span></span>
-            </div>
-            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
-              <div class="h-full ${m.color} rounded-full" style="width:${pct}%"></div>
-            </div>
-          </div>`;
+      const totalSrc = Math.max(1, Object.values(srcCounts).reduce((a, b) => a + b, 0));
+      document.getElementById('sources-list').innerHTML = srcMeta.map(s => {
+        const cnt = srcCounts[s.key];
+        const pct = Math.round((cnt / totalSrc) * 100);
+        return `<div class="space-y-1 text-xs">
+          <div class="flex justify-between font-bold"><span class="text-slate-200">${s.label}</span><span class="text-slate-400">${cnt.toLocaleString()}명 (${pct}%)</span></div>
+          <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden"><div class="h-full ${s.color} rounded-full" style="width:${pct}%"></div></div>
+        </div>`;
       }).join('');
 
-      const devTotal = (devCounts.mobile + devCounts.pc) || 1;
-      const mobPct = Math.round((devCounts.mobile / devTotal) * 100);
-      const pcPct = (devCounts.mobile + devCounts.pc) > 0 ? (100 - mobPct) : 0;
-      const pwaPct = Math.round((devCounts.pwa / devTotal) * 100);
+      // 5) UTM sources
+      const sortedUtm = Object.entries(utmCounts).sort((a, b) => b[1] - a[1]);
+      document.getElementById('utm-list').innerHTML = sortedUtm.length > 0
+        ? sortedUtm.map(([k, v]) => `<div class="flex justify-between py-1 px-2.5 rounded-lg bg-slate-950 border border-slate-800"><span class="font-mono text-indigo-300">${escapeHtml(k)}</span><span class="font-bold text-slate-200">${v.toLocaleString()}회</span></div>`).join('')
+        : `<div class="text-[11px] text-slate-500">아직 수집된 UTM 유입이 없습니다. 링크 뒤에 <code>?utm_source=cafe</code>처럼 붙여 공유하면 여기서 집계됩니다.</div>`;
+
+      // 6) Devices
+      const totalDev = Math.max(1, devCounts.mobile + devCounts.pc);
       document.getElementById('devices-grid').innerHTML = `
         <div class="rounded-xl bg-slate-950 border border-slate-800 p-3">
           <div class="text-[11px] text-slate-400 font-bold">📱 모바일</div>
-          <div class="text-lg font-black text-white mt-0.5">${mobPct}%</div>
+          <div class="text-lg font-black text-white mt-0.5">${Math.round((devCounts.mobile / totalDev) * 100)}%</div>
           <div class="text-[10px] text-slate-500">${devCounts.mobile.toLocaleString()}명</div>
         </div>
         <div class="rounded-xl bg-slate-950 border border-slate-800 p-3">
           <div class="text-[11px] text-slate-400 font-bold">💻 PC</div>
-          <div class="text-lg font-black text-white mt-0.5">${pcPct}%</div>
+          <div class="text-lg font-black text-white mt-0.5">${Math.round((devCounts.pc / totalDev) * 100)}%</div>
           <div class="text-[10px] text-slate-500">${devCounts.pc.toLocaleString()}명</div>
         </div>
         <div class="rounded-xl bg-indigo-500/15 border border-indigo-500/30 p-3">
           <div class="text-[11px] text-indigo-300 font-bold">📲 홈화면 앱(PWA)</div>
-          <div class="text-lg font-black text-indigo-300 mt-0.5">${pwaPct}%</div>
+          <div class="text-lg font-black text-indigo-300 mt-0.5">${Math.round((devCounts.pwa / totalDev) * 100)}%</div>
           <div class="text-[10px] text-indigo-200/70">${devCounts.pwa.toLocaleString()}명</div>
         </div>`;
 
+      // 7) All pages (no slice(0, 7)!)
       const pageLabels = {
         page_home: '🏠 메인 트래커 (index)',
         page_guide: '📚 약동학 · 위고비 비교',
@@ -559,6 +823,8 @@
         page_side_effects: '🩺 부작용 대처법',
         page_kwikpen: '🔄 퀵펜 클릭표',
         page_diet_tips: '🥩 근손실 · 정체기',
+        page_injection_guide: '📍 주사 부위 가이드',
+        page_faq: '❓ 자주 묻는 질문 (FAQ)',
         page_storage_travel: '✈️ 보관 · 비행기 반입',
         page_about: 'ℹ️ 서비스 소개',
         page_privacy: '🔒 개인정보처리방침',
@@ -567,39 +833,198 @@
       const sortedPages = Object.entries(pageCounts).sort((a, b) => b[1] - a[1]);
       const maxPageCnt = sortedPages.length > 0 ? Math.max(1, sortedPages[0][1]) : 1;
       document.getElementById('pages-list').innerHTML = sortedPages.length > 0
-        ? sortedPages.slice(0, 7).map(([k, cnt]) => `
-            <div class="space-y-1 text-xs">
-              <div class="flex justify-between font-bold">
-                <span class="text-slate-200">${escapeHtml(pageLabels[k] || k)}</span>
-                <span class="text-indigo-300">${cnt.toLocaleString()}회</span>
-              </div>
-              <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
-                <div class="h-full bg-indigo-500 rounded-full" style="width:${Math.round((cnt / maxPageCnt) * 100)}%"></div>
-              </div>
-            </div>`).join('')
+        ? sortedPages.map(([k, cnt]) => `<div class="space-y-1 text-xs">
+            <div class="flex justify-between font-bold"><span class="text-slate-200">${escapeHtml(pageLabels[k] || k)}</span><span class="text-indigo-300">${cnt.toLocaleString()}회</span></div>
+            <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden"><div class="h-full bg-indigo-500 rounded-full" style="width:${Math.round((cnt / maxPageCnt) * 100)}%"></div></div>
+          </div>`).join('')
         : `<div class="text-xs text-slate-500 py-4 text-center">아직 수집된 페이지 조회 데이터가 없습니다.</div>`;
 
+      // 8) Tabs (including meals!)
       const tabMeta = [
-        { key: 'dashboard', label: '오늘의 농도' },
-        { key: 'injections', label: '투약 기록' },
-        { key: 'stock', label: '재고 · 퀵펜' },
-        { key: 'simulator', label: '시뮬레이터' },
-        { key: 'body', label: '체중 · 체성분' }
+        { key: 'dashboard', label: '🏠 홈' },
+        { key: 'injections', label: '💉 투약 기록' },
+        { key: 'stock', label: '📦 재고 · 퀵펜' },
+        { key: 'simulator', label: '📈 시뮬레이터' },
+        { key: 'body', label: '📊 체성분' },
+        { key: 'meals', label: '🍽️ 식단' }
       ];
       const maxTabCnt = Math.max(1, ...Object.values(tabCounts));
       document.getElementById('tabs-list').innerHTML = tabMeta.map(t => {
         const cnt = tabCounts[t.key] || 0;
-        return `
-          <div class="flex items-center gap-2.5 text-xs">
-            <span class="w-24 font-bold text-slate-300 shrink-0">${t.label}</span>
-            <div class="flex-1 h-2 bg-slate-800 rounded-full overflow-hidden">
-              <div class="h-full bg-emerald-500 rounded-full" style="width:${Math.round((cnt / maxTabCnt) * 100)}%"></div>
-            </div>
-            <span class="w-12 text-right font-bold text-slate-400 shrink-0">${cnt.toLocaleString()}</span>
-          </div>`;
+        return `<div class="flex items-center gap-2.5 text-xs">
+          <span class="w-24 font-bold text-slate-300 shrink-0">${t.label}</span>
+          <div class="flex-1 h-2 bg-slate-800 rounded-full overflow-hidden"><div class="h-full bg-emerald-500 rounded-full" style="width:${Math.round((cnt / maxTabCnt) * 100)}%"></div></div>
+          <span class="w-12 text-right font-bold text-slate-400 shrink-0">${cnt.toLocaleString()}</span>
+        </div>`;
       }).join('');
+
+      // 9) Feature events
+      const coreEvents = [
+        { key: 'demo_enter', label: '👀 체험 모드 진입', color: 'text-indigo-300' },
+        { key: 'body_ai', label: '🤖 체성분 AI 의견', color: 'text-emerald-300' },
+        { key: 'meal_ai', label: '📸 식단 AI 칼로리', color: 'text-amber-300' },
+        { key: 'meal_add', label: '🍽️ 식단 기록 추가', color: 'text-sky-300' }
+      ];
+      document.getElementById('events-grid').innerHTML = coreEvents.map(e => `
+        <div class="rounded-xl bg-slate-950 border border-slate-800 p-3.5">
+          <div class="text-[11px] font-bold text-slate-400">${e.label}</div>
+          <div class="text-2xl font-black ${e.color} mt-1">${Number(eventCounts[e.key] || 0).toLocaleString()}</div>
+          <div class="text-[10px] text-slate-500 mt-0.5">누적 실행 횟수</div>
+        </div>`).join('');
+
+      // 10) Popular themes & demo presets
+      const themeNames = {
+        lavender: '라벤더', rose: '로즈', mint: '민트', sky: '블루',
+        sage: '그린', peach: '피치', butter: '버터', slate: '모노'
+      };
+      const themeEntries = Object.entries(eventCounts).filter(([k]) => k.startsWith('theme_')).map(([k, v]) => [k.replace('theme_', ''), v]).sort((a, b) => b[1] - a[1]);
+      const maxTheme = Math.max(1, ...(themeEntries.map(x => x[1])));
+      document.getElementById('themes-list').innerHTML = themeEntries.length > 0
+        ? themeEntries.map(([k, v]) => `<div class="flex items-center gap-2 text-xs">
+            <span class="w-16 font-bold text-slate-200">${escapeHtml(themeNames[k] || k)}</span>
+            <div class="flex-1 h-2 bg-slate-800 rounded-full overflow-hidden"><div class="h-full bg-violet-400 rounded-full" style="width:${Math.round((v / maxTheme) * 100)}%"></div></div>
+            <span class="w-10 text-right text-slate-400">${v}</span>
+          </div>`).join('')
+        : `<div class="text-[11px] text-slate-500">아직 수집된 테마 변경 기록이 없습니다.</div>`;
+
+      const demoNames = { male: '남성 다이어트', female: '여성 다이어트', obese: '고도비만 감량', maintain: '유지기' };
+      const demoEntries = Object.entries(eventCounts).filter(([k]) => k.startsWith('demo_') && k !== 'demo_enter').map(([k, v]) => [k.replace('demo_', ''), v]).sort((a, b) => b[1] - a[1]);
+      const maxDemo = Math.max(1, ...(demoEntries.map(x => x[1])));
+      document.getElementById('demo-presets-list').innerHTML = demoEntries.length > 0
+        ? demoEntries.map(([k, v]) => `<div class="flex items-center gap-2 text-xs">
+            <span class="w-24 font-bold text-slate-200">${escapeHtml(demoNames[k] || k)}</span>
+            <div class="flex-1 h-2 bg-slate-800 rounded-full overflow-hidden"><div class="h-full bg-sky-400 rounded-full" style="width:${Math.round((v / maxDemo) * 100)}%"></div></div>
+            <span class="w-10 text-right text-slate-400">${v}</span>
+          </div>`).join('')
+        : `<div class="text-[11px] text-slate-500">아직 수집된 체험 프리셋 기록이 없습니다.</div>`;
     }
 
+    // CSV Export helpers
+    function downloadCsv(filename, rows) {
+      const csv = '\uFEFF' + rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    window.exportAnalyticsCsv = function () {
+      const docs = getFilteredDocs(globalRange).slice().sort((a, b) => String(a.date || a.id).localeCompare(String(b.date || b.id)));
+      const header = ['date', 'uv', 'pv', 'newUv', 'retUv', 'src_direct', 'src_google', 'src_naver', 'src_kakao', 'src_other', 'dev_mobile', 'dev_pc', 'dev_pwa', 'tab_dashboard', 'tab_injections', 'tab_stock', 'tab_simulator', 'tab_body', 'tab_meals', 'evt_demo_enter', 'evt_body_ai', 'evt_meal_ai', 'evt_meal_add'];
+      const rows = [header, ...docs.map(d => header.map(k => k === 'date' ? (d.date || d.id) : Number(d[k] || 0)))];
+      downloadCsv(`majeunjaro_analytics_${globalRange}_${getDateStrOffset(0)}.csv`, rows);
+      showToast('통계 CSV를 다운로드했습니다.');
+    };
+
+    window.exportFeedbackCsv = function () {
+      const header = ['date', 'status', 'category', 'message', 'contact'];
+      const rows = [header, ...feedbackDocs.map(f => [
+        f.createdAt ? new Date(Number(f.createdAt)).toLocaleString('ko-KR') : '',
+        f.status || 'open',
+        f.category || '',
+        f.message || f.text || '',
+        f.contact || f.email || ''
+      ])];
+      downloadCsv(`majeunjaro_feedback_${getDateStrOffset(0)}.csv`, rows);
+      showToast('피드백 CSV를 다운로드했습니다.');
+    };
+
+    // External Analytics Config (GA4 / Clarity)
+    function renderAnalyticsConfigForm(data) {
+      document.getElementById('ga4-id-input').value = data?.ga4Id || '';
+      document.getElementById('clarity-id-input').value = data?.clarityId || '';
+      const meta = document.getElementById('analytics-cfg-meta');
+      const parts = [];
+      if (data?.ga4Id) parts.push(`GA4: ${data.ga4Id}`);
+      if (data?.clarityId) parts.push(`Clarity: ${data.clarityId}`);
+      meta.textContent = parts.length > 0 ? `연결됨 (${parts.join(' · ')})` : '저장된 외부 분석 도구 없음';
+    }
+
+    window.saveExternalAnalyticsConfig = async function () {
+      const ga4Id = document.getElementById('ga4-id-input').value.trim();
+      const clarityId = document.getElementById('clarity-id-input').value.trim();
+      if (ga4Id && !/^G-[A-Z0-9]+$/i.test(ga4Id)) {
+        showToast('GA4 측정 ID는 G-XXXX 형식이어야 합니다.', true);
+        return;
+      }
+      if (clarityId && !/^[a-z0-9]{6,20}$/i.test(clarityId)) {
+        showToast('Clarity ID 형식을 다시 확인해 주세요.', true);
+        return;
+      }
+      const btn = document.getElementById('btn-save-analytics-cfg');
+      btn.disabled = true;
+      try {
+        await setDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'site_config', 'analytics'), {
+          ga4Id, clarityId, updatedAt: Date.now(), updatedBy: currentAdmin.email
+        });
+        renderAnalyticsConfigForm({ ga4Id, clarityId });
+        showToast('외부 분석 ID가 저장되었습니다!');
+      } catch (err) {
+        showToast(`저장 실패: ${err.code || err.message}`, true);
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
+    // Remote Changelog Manager
+    function renderChangelogAdmin() {
+      const el = document.getElementById('admin-changelog-list');
+      if (!changelogItems.length) {
+        el.innerHTML = `<div class="text-slate-500 py-2">등록된 원격 업데이트 내역이 없습니다. (메인에서는 index.html 기본 내역이 표시됩니다.)</div>`;
+        return;
+      }
+      el.innerHTML = changelogItems.map((item, idx) => `
+        <div class="rounded-xl bg-slate-950 border border-slate-800 p-3 flex items-start justify-between gap-3">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-bold">${escapeHtml(item.version)}</span><span class="font-bold text-slate-300">${escapeHtml(item.date)}</span></div>
+            <ul class="list-disc list-inside text-slate-400 space-y-0.5">${(item.bullets || []).map(b => `<li>${escapeHtml(b)}</li>`).join('')}</ul>
+          </div>
+          <button type="button" onclick="deleteChangelogEntry(${idx})" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-rose-600/80 text-slate-300 hover:text-white text-[11px] font-bold shrink-0">삭제</button>
+        </div>`).join('');
+    }
+
+    window.addChangelogEntry = async function () {
+      const version = document.getElementById('cl-version').value.trim();
+      const date = document.getElementById('cl-date').value.trim() || getDateStrOffset(0).replace(/-/g, '.');
+      const titleLine = document.getElementById('cl-notes').value.trim();
+      const bullets = document.getElementById('cl-bullets').value.split('\n').map(x => x.trim()).filter(Boolean);
+      if (titleLine) bullets.unshift(titleLine);
+      if (!version || bullets.length === 0) {
+        showToast('버전과 변경 항목을 1개 이상 입력해 주세요.', true);
+        return;
+      }
+      changelogItems = [{ version, date, bullets }, ...changelogItems];
+      try {
+        await setDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'site_config', 'changelog'), {
+          items: changelogItems, updatedAt: Date.now(), updatedBy: currentAdmin.email
+        });
+        document.getElementById('cl-version').value = '';
+        document.getElementById('cl-date').value = '';
+        document.getElementById('cl-notes').value = '';
+        document.getElementById('cl-bullets').value = '';
+        renderChangelogAdmin();
+        showToast('업데이트 내역이 저장되어 메인 창에 즉시 반영됩니다!');
+      } catch (err) {
+        showToast(`저장 실패: ${err.code || err.message}`, true);
+      }
+    };
+
+    window.deleteChangelogEntry = async function (idx) {
+      changelogItems.splice(idx, 1);
+      try {
+        await setDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'site_config', 'changelog'), {
+          items: changelogItems, updatedAt: Date.now(), updatedBy: currentAdmin.email
+        });
+        renderChangelogAdmin();
+        showToast('항목이 삭제되었습니다.');
+      } catch (err) {
+        showToast(`삭제 실패: ${err.code || err.message}`, true);
+      }
+    };
+
+    // Notice banner form
     function renderNoticeForm(data) {
       document.getElementById('notice-enabled').checked = Boolean(data?.enabled);
       document.getElementById('notice-text').value = data?.text || '';
@@ -608,21 +1033,18 @@
       document.getElementById('notice-link-label').value = data?.linkLabel || '';
       const metaEl = document.getElementById('notice-status-meta');
       if (data?.updatedAt) {
-        const dt = new Date(data.updatedAt);
-        metaEl.textContent = `마지막 수정: ${dt.toLocaleString('ko-KR')} (${data.updatedBy || '관리자'}) · 현재 ${data.enabled ? '노출 중' : '꺼짐'}`;
+        metaEl.textContent = `마지막 수정: ${new Date(Number(data.updatedAt)).toLocaleString('ko-KR')} · 상태: ${data.enabled ? '노출 중' : '꺼짐'}`;
       } else {
-        metaEl.textContent = '설정된 공지 배너가 없습니다.';
+        metaEl.textContent = '아직 설정된 공지 배너가 없습니다.';
       }
     }
 
     window.saveNoticeConfig = async function () {
-      if (!currentAdmin) return;
       const enabled = document.getElementById('notice-enabled').checked;
       const text = document.getElementById('notice-text').value.trim();
       const tone = document.getElementById('notice-tone').value || 'indigo';
       const linkUrl = document.getElementById('notice-link-url').value.trim();
       const linkLabel = document.getElementById('notice-link-label').value.trim();
-
       if (enabled && !text) {
         showToast('공지 배너를 켜려면 공지 문구를 입력해 주세요.', true);
         return;
@@ -631,64 +1053,49 @@
       btn.disabled = true;
       btn.textContent = '저장 중...';
       try {
-        const payload = {
-          enabled,
-          text,
-          tone,
-          linkUrl,
-          linkLabel,
-          updatedAt: Date.now(),
-          updatedBy: currentAdmin.email
-        };
+        const payload = { enabled, text, tone, linkUrl, linkLabel, updatedAt: Date.now(), updatedBy: currentAdmin.email };
         await setDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'site_config', 'notice'), payload);
         renderNoticeForm(payload);
-        showToast(enabled ? '📢 메인 상단에 공지 배너가 게시되었습니다!' : '공지 배너가 꺼졌습니다.');
+        showToast(enabled ? '공지 배너가 메인 화면에 반영되었습니다!' : '공지 배너가 숨겨졌습니다.');
       } catch (err) {
-        showToast(`저장 실패: ${err.message}`, true);
+        showToast(`저장 실패: ${err.code || err.message}`, true);
       } finally {
         btn.disabled = false;
         btn.textContent = '💾 공지 설정 즉시 반영';
       }
     };
 
+    // Feedback Inbox
     function renderFeedbackInbox() {
       const listEl = document.getElementById('feedback-inbox-list');
       document.getElementById('fb-total-count').textContent = feedbackDocs.length;
-
       const filtered = feedbackDocs.filter(f => {
-        const isDone = f.status === 'done';
-        if (fbFilter === 'open') return !isDone;
-        if (fbFilter === 'done') return isDone;
+        if (fbFilter === 'open') return f.status !== 'done';
+        if (fbFilter === 'done') return f.status === 'done';
         return true;
       });
-
-      if (filtered.length === 0) {
-        listEl.innerHTML = `<div class="rounded-xl bg-slate-950 border border-slate-800 py-8 text-center text-xs text-slate-500">표시할 문의 · 개선의견이 없습니다.</div>`;
+      if (!filtered.length) {
+        listEl.innerHTML = `<div class="rounded-xl bg-slate-950 border border-slate-800 p-6 text-center text-xs text-slate-500">표시할 문의·개선의견이 없습니다.</div>`;
         return;
       }
-
-      listEl.innerHTML = filtered.map(item => {
-        const isDone = item.status === 'done';
-        return `
-          <div class="rounded-xl p-4 border ${isDone ? 'bg-slate-950/60 border-slate-800/70 opacity-75' : 'bg-slate-950 border-slate-700'} space-y-2">
-            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-              <div class="flex items-center gap-2 flex-wrap">
-                <span class="px-2 py-0.5 rounded-md font-extrabold ${item.type === '오류 제보' ? 'bg-rose-500/20 text-rose-300' : 'bg-indigo-500/20 text-indigo-300'}">${escapeHtml(item.type || '문의')}</span>
-                <span class="px-2 py-0.5 rounded-md font-bold ${isDone ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}">${isDone ? '처리완료' : '미확인'}</span>
-                <span class="text-slate-400">${escapeHtml(item.date || '')}</span>
-                ${item.email ? `<span class="text-sky-300 font-semibold">회신: ${escapeHtml(item.email)}</span>` : ''}
-              </div>
-              <div class="flex items-center gap-1.5">
-                <button type="button" onclick="toggleFeedbackStatus('${item.id}', '${isDone ? 'open' : 'done'}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-emerald-600/80 text-slate-200 font-bold transition-colors">
-                  ${isDone ? '미확인으로' : '✓ 완료 처리'}
-                </button>
-                <button type="button" onclick="deleteFeedbackItem('${item.id}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-rose-600/80 text-slate-400 hover:text-white font-bold transition-colors">
-                  삭제
-                </button>
-              </div>
+      listEl.innerHTML = filtered.map(f => {
+        const isDone = f.status === 'done';
+        const dt = f.createdAt ? new Date(Number(f.createdAt)).toLocaleString('ko-KR') : '';
+        return `<div class="rounded-xl bg-slate-950 border border-slate-800 p-4 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-full font-extrabold ${isDone ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}">${isDone ? '처리완료' : '미확인'}</span>
+              ${f.category ? `<span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-bold">${escapeHtml(f.category)}</span>` : ''}
+              <span class="text-slate-500">${escapeHtml(dt)}</span>
             </div>
-            <p class="text-xs text-slate-200 whitespace-pre-wrap break-words leading-relaxed">${escapeHtml(item.message || '')}</p>
-          </div>`;
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="toggleFeedbackStatus('${escapeHtml(f.id)}', '${isDone ? 'open' : 'done'}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-indigo-600 text-slate-200 font-bold transition-colors">${isDone ? '미확인으로' : '처리완료'}</button>
+              <button type="button" onclick="removeFeedbackItem('${escapeHtml(f.id)}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-rose-600/80 text-slate-400 hover:text-white font-bold transition-colors">삭제</button>
+            </div>
+          </div>
+          <p class="text-xs text-slate-200 whitespace-pre-wrap leading-relaxed">${escapeHtml(f.message || f.text || '')}</p>
+          ${(f.contact || f.email) ? `<div class="text-[11px] text-indigo-300">연락처: ${escapeHtml(f.contact || f.email)}</div>` : ''}
+        </div>`;
       }).join('');
     }
 
@@ -698,24 +1105,28 @@
         const target = feedbackDocs.find(x => x.id === docId);
         if (target) target.status = nextStatus;
         renderFeedbackInbox();
-        showToast(nextStatus === 'done' ? '처리완료로 표시했습니다.' : '미확인 상태로 되돌렸습니다.');
+        showToast(nextStatus === 'done' ? '처리완료로 변경되었습니다.' : '미확인 상태로 되돌렸습니다.');
       } catch (err) {
-        showToast(`상태 변경 실패: ${err.message}`, true);
+        showToast(`변경 실패: ${err.code || err.message}`, true);
       }
     };
 
-    window.deleteFeedbackItem = async function (docId) {
+    window.removeFeedbackItem = async function (docId) {
+      if (!confirm('이 문의 내역을 완전히 삭제하시겠습니까?')) return;
       try {
         await deleteDoc(doc(db, 'artifacts', APP_ID, 'feedback', docId));
         feedbackDocs = feedbackDocs.filter(x => x.id !== docId);
         renderFeedbackInbox();
-        showToast('문의 내역을 삭제했습니다.');
+        showToast('삭제되었습니다.');
       } catch (err) {
-        showToast(`삭제 실패: ${err.message}`, true);
+        showToast(`삭제 실패: ${err.code || err.message}`, true);
       }
     };
 
+    // Auth state gate
+    initExcludeToggle();
     getRedirectResult(auth).catch(() => {});
+
     onAuthStateChanged(auth, (user) => {
       document.getElementById('gate-loading').classList.add('hidden');
       const gate = document.getElementById('auth-gate');
@@ -739,15 +1150,14 @@
         appEl.classList.add('hidden');
         loginBox.classList.add('hidden');
         deniedBox.classList.remove('hidden');
-        document.getElementById('gate-denied-email').textContent = `현재 로그인 계정: ${user.email || '알 수 없음'}`;
+        document.getElementById('gate-denied-email').textContent = email || '(이메일 정보 없음)';
         return;
       }
 
       currentAdmin = user;
       gate.classList.add('hidden');
       appEl.classList.remove('hidden');
-      document.getElementById('admin-user-email').textContent = `${user.email} · 승인된 관리자`;
-      initExcludeToggle();
+      document.getElementById('admin-user-email').textContent = email;
       loadAllAdminData();
     });
   </script>
