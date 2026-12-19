@@ -1719,14 +1719,29 @@
           <button id="meal-analyze-btn" type="button" onclick="analyzeMealPhotoWithAI()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-extrabold transition-colors">✨ AI 칼로리 예측</button>
         </div>
 
-        <div id="meal-photo-preview-wrap" class="hidden flex items-start gap-3 rounded-xl bg-slate-50 border border-slate-200 p-2.5">
-          <img id="meal-photo-preview-img" src="" alt="식사 사진 미리보기" class="w-20 h-20 rounded-lg object-cover border border-slate-200 shrink-0" />
-          <div class="flex-1 min-w-0 space-y-1.5">
-            <div class="flex items-center justify-between">
-              <span class="text-[11px] font-bold text-slate-600">첨부된 사진</span>
-              <button type="button" onclick="clearMealPhotoDraft()" class="text-[11px] font-bold text-rose-600 hover:underline">제거</button>
+        <div id="meal-photo-preview-wrap" class="hidden space-y-3 rounded-2xl bg-white border border-slate-200 p-3 shadow-sm">
+          <div class="relative rounded-2xl overflow-hidden bg-slate-100 border border-slate-200">
+            <img id="meal-photo-preview-img" src="" alt="식사 사진 미리보기" class="w-full max-h-72 object-cover block" />
+            <div class="absolute top-2.5 right-2.5 flex items-center gap-1.5">
+              <label for="meal-photo-input" class="cursor-pointer inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-slate-900/75 hover:bg-slate-900 text-white text-[11px] font-bold backdrop-blur-sm transition-colors">
+                <span>📷 변경</span>
+              </label>
+              <button type="button" onclick="clearMealPhotoDraft()" title="사진 삭제" class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-slate-900/75 hover:bg-rose-600 text-white text-xs font-bold backdrop-blur-sm transition-colors">🗑️</button>
             </div>
-            <div id="meal-ai-note" class="hidden"></div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <input id="meal-photo-desc-input" type="text" placeholder="예: 중국집 우동에 면 빼고 밥이야 (설명 적고 다시 계산)" class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <button type="button" onclick="analyzeMealPhotoWithAI()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold whitespace-nowrap transition-colors shrink-0">✨ 다시 계산</button>
+          </div>
+
+          <div id="meal-ai-breakdown-card" class="hidden rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div id="meal-ai-breakdown-title" class="text-xs font-extrabold text-slate-900">분석 내역 (보통)</div>
+              <div id="meal-ai-breakdown-model" class="text-[10px] font-semibold text-slate-500"></div>
+            </div>
+            <div id="meal-ai-breakdown-list" class="space-y-1.5 text-xs"></div>
+            <div id="meal-ai-note" class="hidden pt-2 border-t border-slate-200 text-xs text-slate-600 leading-relaxed"></div>
           </div>
         </div>
 
@@ -2429,6 +2444,17 @@
         </div>
         <button type="button" onclick="closeWeeklyCardModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-200/70 font-bold">✕</button>
       </div>
+      <div class="px-4 py-2.5 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <div class="inline-flex bg-slate-100 p-0.5 rounded-lg text-[11px] font-bold">
+          <button type="button" data-wc-style="black" onclick="setWeeklyCardStyle('black')" class="wc-style-btn px-2.5 py-1 rounded-md transition-colors">매트 블랙</button>
+          <button type="button" data-wc-style="white" onclick="setWeeklyCardStyle('white')" class="wc-style-btn px-2.5 py-1 rounded-md transition-colors">화이트</button>
+          <button type="button" data-wc-style="theme" onclick="setWeeklyCardStyle('theme')" class="wc-style-btn px-2.5 py-1 rounded-md transition-colors">내 테마</button>
+        </div>
+        <label class="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-600 cursor-pointer select-none">
+          <input id="wc-hide-weight-chk" type="checkbox" onchange="toggleWeeklyCardPrivacy(this.checked)" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+          <span>현재 체중 숨기기</span>
+        </label>
+      </div>
       <div class="p-4 overflow-y-auto flex-1 flex items-center justify-center bg-slate-100">
         <img id="weekly-card-preview" src="" alt="주간 요약 카드 미리보기" class="w-full max-w-[340px] rounded-2xl shadow-lg border border-slate-200" />
       </div>
@@ -2595,12 +2621,12 @@
        분리된 7개 자바스크립트 모듈 로드 (순서 유지 · 캐시 방지 버전 적용)
        ========================================================================= -->
   <script src="./js/core.js?v=20261219t"></script>
-  <script src="./js/dashboard.js?v=20261219x"></script>
+  <script src="./js/dashboard.js?v=20261219y"></script>
   <script src="./js/injections.js?v=20261219p"></script>
   <script src="./js/stock.js?v=20261215"></script>
   <script src="./js/simulator.js?v=20261215"></script>
   <script src="./js/body.js?v=20261219t"></script>
-  <script src="./js/meals.js?v=20261219r"></script>
+  <script src="./js/meals.js?v=20261219s"></script>
   <script src="./js/demo.js?v=20261219q"></script>
   <script type="module" src="./js/cloud.js?v=20261219s"></script>
   <script>
