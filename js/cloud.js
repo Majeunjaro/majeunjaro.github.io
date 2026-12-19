@@ -302,11 +302,15 @@ async function loadSiteNoticeBanner() {
       rose: 'bg-rose-600 text-white border-rose-500'
     };
     const cls = toneStyles[data.tone] || toneStyles.indigo;
-    const isChangelogLink = String(data.linkUrl || '').trim() === '#changelog' || String(data.linkUrl || '').trim() === 'changelog';
+    const rawLink = String(data.linkUrl || '').trim();
+    const isChangelogLink = rawLink === '#changelog' || rawLink === 'changelog';
+    const isApiKeyLink = rawLink === '#apikey' || rawLink === 'apikey' || rawLink === '#api-key';
     const linkHtml = data.linkUrl
       ? (isChangelogLink
           ? `<button type="button" onclick="window.openChangelogModal?.()" class="underline font-extrabold whitespace-nowrap ml-1.5 cursor-pointer">${safeEscape(data.linkLabel || '업데이트 내역 보기 →')}</button>`
-          : `<a href="${safeEscape(data.linkUrl)}" class="underline font-extrabold whitespace-nowrap ml-1.5">${safeEscape(data.linkLabel || '자세히 보기 →')}</a>`)
+          : isApiKeyLink
+            ? `<button type="button" onclick="(window.openAuthModalWithApiKey || window.openAuthModal)?.()" class="underline font-extrabold whitespace-nowrap ml-1.5 cursor-pointer">${safeEscape(data.linkLabel || 'API 키 등록하기 →')}</button>`
+            : `<a href="${safeEscape(data.linkUrl)}" class="underline font-extrabold whitespace-nowrap ml-1.5">${safeEscape(data.linkLabel || '자세히 보기 →')}</a>`)
       : '';
 
     banner.className = `rounded-2xl border px-4 py-2.5 shadow-sm flex items-center justify-between gap-3 text-xs font-bold ${cls}`;
