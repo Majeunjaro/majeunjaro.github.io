@@ -97,9 +97,15 @@ function clearMealPhotoDraft() {
   const imgEl = document.getElementById('meal-photo-preview-img');
   const fileInput = document.getElementById('meal-photo-input');
   const noteEl = document.getElementById('meal-ai-note');
+  const descEl = document.getElementById('meal-photo-desc-input');
+  const bdCard = document.getElementById('meal-ai-breakdown-card');
+  const bdList = document.getElementById('meal-ai-breakdown-list');
   if (imgEl) imgEl.src = '';
   if (wrap) wrap.classList.add('hidden');
   if (fileInput) fileInput.value = '';
+  if (descEl) descEl.value = '';
+  if (bdList) bdList.innerHTML = '';
+  if (bdCard) bdCard.classList.add('hidden');
   if (noteEl) { noteEl.textContent = ''; noteEl.classList.add('hidden'); }
 }
 
@@ -126,18 +132,29 @@ async function analyzeMealPhotoWithAI() {
 
   const btn = document.getElementById('meal-analyze-btn');
   const noteEl = document.getElementById('meal-ai-note');
+  const descEl = document.getElementById('meal-photo-desc-input');
+  const bdCard = document.getElementById('meal-ai-breakdown-card');
+  const bdTitle = document.getElementById('meal-ai-breakdown-title');
+  const bdModel = document.getElementById('meal-ai-breakdown-model');
+  const bdList = document.getElementById('meal-ai-breakdown-list');
+  const userDesc = String(descEl?.value || '').trim();
   isAnalyzingMeal = true;
   if (btn) { btn.disabled = true; btn.textContent = '🔍 AI 분석 중...'; }
-  if (noteEl) {
-    noteEl.textContent = '사진 속 음식과 예상 1인분 기준 영양 성분을 계산하고 있습니다...';
-    noteEl.className = 'text-[11px] font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-lg px-3 py-2';
-  }
+  if (bdCard) bdCard.classList.remove('hidden');
+  if (bdTitle) bdTitle.textContent = '분석 내역 (계산 중...)';
+  if (bdList) bdList.innerHTML = '<div class="text-[11px] font-semibold text-indigo-700">사진 속 음식과 품목별 칼로리·탄단지를 계산하고 있습니다...</div>';
+  if (noteEl) { noteEl.textContent = ''; noteEl.classList.add('hidden'); }
 
-  const promptText = [
-    '이 식사 사진에 보이는 음식의 1인분 기준 추정 영양 성분을 한국어로 분석해 주세요.',
-    '반드시 아래 JSON 형식으로만 응답하고 다른 설명은 넣지 마세요:',
-    '{"name":"음식명 요약 (예: 닭가슴살 샐러드, 현미밥)","calories":450,"protein":32,"carbs":38,"fat":14,"note":"인식한 음식 구성과 영양 균형을 바탕으로 마운자로(터제파타이드) 투약자 관점의 구체적인 AI 의견 2~3문장 (단백질 보충 필요 여부, 기름기/위장 부담 주의, 포만감·혈당 팁 포함)"}'
-  ].join('\n');
+  const promptLines = [
+    '이 식사 사진에 보이는 음식을 품목별로 나누어 한국어로 분석하고 추정 영양 성분을 계산해 주세요.',
+  ];
+  if (userDesc) {
+    promptLines.push(`사용자가 직접 작성한 설명(최우선 반영): "${userDesc}"`);
+    promptLines.push('위 설명에 "면 빼고", "밥 반 공기", "소스 제외" 등 조건이 있으면 반드시 사진보다 설명을 우선 반영해 계산하세요.');
+  }
+  promptLines.push('반드시 아래 JSON 형식으로만 응답하고 다른 설명은 넣지 마세요:');
+  promptLines.push('{"name":"음식명 요약 (예: 우동 국물, 쌀밥, 반찬)","portionLevel":"적음|보통|많음 중 하나","calories":647,"carbs":101,"protein":27,"fat":15,"items":[{"name":"쌀밥","portion":"1공기(210g)","calories":301,"carbs":68,"protein":5,"fat":1}],"note":"마운자로(터제파타이드) 투약자 관점의 간결하고 현실적인 영양 코멘트 1~2문장"}');
+  const promptText = promptLines.join('\n');
 
   try {
     if (typeof callGeminiAPI !== 'function') {
@@ -171,11 +188,31 @@ async function analyzeMealPhotoWithAI() {
     if (carbEl) carbEl.value = Math.max(0, Math.round(Number(parsed.carbs) || 0));
     if (fatEl) fatEl.value = Math.max(0, Math.round(Number(parsed.fat) || 0));
 
+    const pLevel = ['적음', '보통', '많음'].includes(parsed.portionLevel) ? parsed.portionLevel : '보통';
+    const items = Array.isArray(parsed.items) ? parsed.items : [];
+    if (bdCard) bdCard.classList.remove('hidden');
+    if (bdTitle) bdTitle.textContent = `분석 내역 (${pLevel})`;
+    if (bdModel) bdModel.textContent = modelName ? `AI · ${modelName}` : '';
+    if (bdList) {
+      if (items.length > 0) {
+        bdList.innerHTML = items.map(it => {
+          const iName = escapeHtml(String(it.name || '음식'));
+          const iPortion = it.portion ? ` <span class="text-slate-500 font-normal">(${escapeHtml(String(it.portion))})</span>` : '';
+          const iKcal = Math.max(0, Math.round(Number(it.calories) || 0));
+          const iC = Math.max(0, Math.round(Number(it.carbs) || 0));
+          const iP = Math.max(0, Math.round(Number(it.protein) || 0));
+          const iF = Math.max(0, Math.round(Number(it.fat) || 0));
+          return `<div class="flex items-baseline justify-between gap-2 leading-snug"><span class="text-slate-800 font-semibold min-w-0 truncate">${iName}${iPortion}</span><span class="font-extrabold text-slate-900 whitespace-nowrap shrink-0">${iKcal}kcal · <span class="font-semibold text-slate-600">탄${iC} 단${iP} 지${iF}</span></span></div>`;
+        }).join('');
+      } else {
+        bdList.innerHTML = `<div class="flex items-baseline justify-between gap-2"><span class="text-slate-800 font-semibold">${escapeHtml(String(parsed.name || '식사'))}</span><span class="font-extrabold text-slate-900 whitespace-nowrap">${Math.max(0, Math.round(Number(parsed.calories) || 0))}kcal · 탄${Math.max(0, Math.round(Number(parsed.carbs) || 0))} 단${Math.max(0, Math.round(Number(parsed.protein) || 0))} 지${Math.max(0, Math.round(Number(parsed.fat) || 0))}</span></div>`;
+      }
+    }
     if (noteEl) {
       const tip = String(parsed.note || '추정 수치를 확인하고 필요하면 직접 수정한 뒤 [식단에 추가]를 눌러 주세요.').trim();
       lastMealAiOpinion = tip;
-      noteEl.innerHTML = `<div class="font-extrabold mb-0.5">✨ AI 칼로리 예측 · 음식 코칭 (${escapeHtml(modelName)})</div><div class="leading-relaxed">${escapeHtml(tip)}</div>`;
-      noteEl.className = 'text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2';
+      noteEl.textContent = tip;
+      noteEl.className = 'pt-2 border-t border-slate-200 text-xs text-slate-600 leading-relaxed';
     }
     showToast('AI 칼로리 예측이 완료되었습니다! 수치를 확인 후 추가해 주세요.');
   } catch (err) {
