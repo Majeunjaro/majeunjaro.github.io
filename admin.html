@@ -573,9 +573,9 @@
           getDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'site_config', 'analytics'))
         ]);
 
-        dailyDocs = dailySnap.docs.map(d => ({ id: d.id, ...d.data() }));
+        dailyDocs = dailySnap.docs.map(d => ({ ...d.data(), id: d.id }));
         feedbackDocs = fbSnap.docs
-          .map(d => ({ id: d.id, ...d.data() }))
+          .map(d => ({ ...d.data(), id: d.id }))
           .sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
         changelogItems = clSnap.exists() && Array.isArray(clSnap.data()?.items) ? clSnap.data().items : [];
 
