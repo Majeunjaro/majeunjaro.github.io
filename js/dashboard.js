@@ -829,6 +829,46 @@ function renderClinicReportContent() {
     </div>`;
 }
 
+async function shareClinicReport() {
+  try {
+    const d = buildClinicReportData(clinicReportRangeDays);
+    const fmt = (ch, unit) => ch.latest == null ? '기록 없음' : (ch.delta != null ? `${ch.first}→${ch.latest}${unit} (${ch.delta > 0 ? '+' : ''}${ch.delta}${unit})` : `${ch.latest}${unit}`);
+    const seTxt = d.seSummaryList.length > 0
+      ? d.seSummaryList.map(s => `${s.plainLabel} ${s.count}회${s.avgConc != null ? `(평균 ${s.avgConc}mg)` : ''}`).join(', ')
+      : '특이 부작용 기록 없음';
+    const injTxt = d.filteredInj.length > 0
+      ? d.filteredInj.map(i => `  - ${i.date}: ${i.dose}mg${i.penType === 'kwikpen' ? ` (퀵펜 ${i.kwikpenDose}mg/${i.clicks}클릭)` : ''}${i.memo ? ` [${i.memo}]` : ''}`).join('\n')
+      : '  - 기록 없음';
+    const shareText = [
+      `[마운자로 진료용 경과 요약 리포트 - ${d.today}]`,
+      `• 조회 구간: ${d.rangeLabel}`,
+      `• 신체 정보: ${state.profile.gender === 'female' ? '여성' : '남성'} / 키 ${state.profile.height || '미입력'}cm${d.currentBmi ? ` / BMI ${d.currentBmi}` : ''}`,
+      `• 현재 주기: ${state.regimen.dose}mg / ${state.regimen.interval}일 (오늘 추정 체내 농도 ${d.todayConc.toFixed(2)}mg)`,
+      `• 체중 변화: ${fmt(d.weightCh, 'kg')} | 체지방: ${fmt(d.fatCh, 'kg')} | 골격근: ${fmt(d.muscleCh, 'kg')} | BMR: ${fmt(d.bmrCh, 'kcal')}`,
+      `• 식욕 억제: ${d.avgAppetite != null ? `평균 ${d.avgAppetite}/5점 (${d.appetiteEntries.length}일 기록)` : '기록 없음'}`,
+      `• 부작용 요약: ${seTxt}`,
+      `• 투약 내역:`,
+      injTxt
+    ].join('\n');
+
+    if (navigator.share) {
+      await navigator.share({
+        title: `마운자로 진료용 경과 요약 (${d.today})`,
+        text: shareText
+      });
+      return;
+    }
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(shareText);
+      showToast('이 기기는 공유 창을 지원하지 않아 텍스트를 복사했습니다.');
+    } else {
+      copyClinicReportText();
+    }
+  } catch (err) {
+    if (err?.name !== 'AbortError') showToast('공유하지 못했습니다. 복사하기를 이용해 주세요.', 'error');
+  }
+}
+
 function copyClinicReportText() {
   try {
     const d = buildClinicReportData(clinicReportRangeDays);
