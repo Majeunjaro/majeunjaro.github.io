@@ -13,6 +13,8 @@ const MEAL_TYPES = [
 
 let mealImageDraft = null; // { mimeType, base64, dataUrl }
 let isAnalyzingMeal = false;
+let lastMealAiOpinion = "";
+let mealHistoryOpenDates = new Set();
 
 function hasSharedGeminiKey() {
   return typeof getStoredGeminiApiKey === 'function' && Boolean(getStoredGeminiApiKey());
@@ -134,7 +136,7 @@ async function analyzeMealPhotoWithAI() {
   const promptText = [
     '이 식사 사진에 보이는 음식의 1인분 기준 추정 영양 성분을 한국어로 분석해 주세요.',
     '반드시 아래 JSON 형식으로만 응답하고 다른 설명은 넣지 마세요:',
-    '{"name":"음식명 요약 (예: 닭가슴살 샐러드, 현미밥)","calories":450,"protein":32,"carbs":38,"fat":14,"note":"마운자로 투약자 기준 1줄 팁 (예: 단백질 구성이 좋습니다. 드레싱은 반만 드세요.)"}'
+    '{"name":"음식명 요약 (예: 닭가슴살 샐러드, 현미밥)","calories":450,"protein":32,"carbs":38,"fat":14,"note":"인식한 음식 구성과 영양 균형을 바탕으로 마운자로(터제파타이드) 투약자 관점의 구체적인 AI 의견 2~3문장 (단백질 보충 필요 여부, 기름기/위장 부담 주의, 포만감·혈당 팁 포함)"}'
   ].join('\n');
 
   try {
@@ -171,7 +173,8 @@ async function analyzeMealPhotoWithAI() {
 
     if (noteEl) {
       const tip = String(parsed.note || '추정 수치를 확인하고 필요하면 직접 수정한 뒤 [식단에 추가]를 눌러 주세요.').trim();
-      noteEl.textContent = `✨ AI 예측 완료 (${modelName}): ${tip}`;
+      lastMealAiOpinion = tip;
+      noteEl.innerHTML = `<div class="font-extrabold mb-0.5">✨ AI 칼로리 예측 · 음식 코칭 (${escapeHtml(modelName)})</div><div class="leading-relaxed">${escapeHtml(tip)}</div>`;
       noteEl.className = 'text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2';
     }
     showToast('AI 칼로리 예측이 완료되었습니다! 수치를 확인 후 추가해 주세요.');
@@ -217,8 +220,10 @@ function addMealEntry() {
     protein,
     carbs,
     fat,
+    aiOpinion: lastMealAiOpinion || '',
     createdAt: Date.now()
   };
+  lastMealAiOpinion = '';
 
   state.mealLogs[d].push(entry);
 
@@ -321,8 +326,9 @@ function renderMealsSection() {
     fat: acc.fat + (Number(m.fat) || 0)
   }), { calories: 0, protein: 0, carbs: 0, fat: 0 });
 
-  // 메인(홈) 요약 카드 동기화
+  // 메인(홈) 요약 카드 & 날짜별 식단 히스토리 동기화
   renderDashboardMealSummary(d, today, meals, totals);
+  renderMealHistoryByDate();
 
   if (!listEl || !sumEl) return;
 
@@ -361,8 +367,90 @@ function renderMealsSection() {
           <div class="text-[11px] text-slate-500 mt-1 tabular-nums">
             <strong class="text-slate-900">${(Number(m.calories) || 0).toLocaleString()} kcal</strong> · 단백질 ${m.protein || 0}g · 탄수화물 ${m.carbs || 0}g · 지방 ${m.fat || 0}g
           </div>
+          ${m.aiOpinion ? `<div class="mt-2 rounded-lg bg-indigo-50/70 border border-indigo-100 px-2.5 py-1.5 text-[11px] text-indigo-900 leading-relaxed">🤖 ${escapeHtml(m.aiOpinion)}</div>` : ''}
         </div>
         <button type="button" onclick="deleteMealEntry('${escapeHtml(m.id)}')" class="px-2 py-1 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-rose-600 transition-colors shrink-0 text-[11px] font-semibold" title="삭제">삭제</button>
       </div>`;
+  }).join('');
+}
+
+function toggleMealHistoryDate(dateStr) {
+  if (mealHistoryOpenDates.has(dateStr)) mealHistoryOpenDates.delete(dateStr);
+  else mealHistoryOpenDates.add(dateStr);
+  renderMealHistoryByDate();
+}
+
+function jumpToMealDate(dateStr) {
+  state.inspectDate = dateStr;
+  const di = document.getElementById('dash-date-input');
+  if (di) di.value = dateStr;
+  renderMealsSection();
+  if (typeof renderAll === 'function') renderAll();
+}
+
+function deleteMealEntryOnDate(dateStr, mealId) {
+  if (!Array.isArray(state.mealLogs?.[dateStr])) return;
+  const target = state.mealLogs[dateStr].find(m => m.id === mealId);
+  state.mealLogs[dateStr] = state.mealLogs[dateStr].filter(m => m.id !== mealId);
+  if (state.mealLogs[dateStr].length === 0) delete state.mealLogs[dateStr];
+  saveAll();
+  renderMealsSection();
+  showToast(`'${target?.name || '식사'}' 기록을 삭제했습니다.`);
+}
+
+function renderMealHistoryByDate() {
+  const wrap = document.getElementById('meal-history-by-date');
+  if (!wrap) return;
+  const logs = state.mealLogs || {};
+  const dates = Object.keys(logs).filter(k => Array.isArray(logs[k]) && logs[k].length > 0).sort((a, b) => b.localeCompare(a));
+  if (dates.length === 0) {
+    wrap.innerHTML = `<div class="text-xs text-slate-400 text-center py-6 bg-slate-50/70 rounded-xl border border-dashed border-slate-200">아직 저장된 날짜별 식단 기록이 없습니다.</div>`;
+    return;
+  }
+  if (mealHistoryOpenDates.size === 0) mealHistoryOpenDates.add(dates[0]);
+  const today = getTodayStr();
+  wrap.innerHTML = dates.map(ds => {
+    const items = logs[ds] || [];
+    const t = items.reduce((acc, m) => ({
+      cal: acc.cal + (Number(m.calories) || 0),
+      pro: acc.pro + (Number(m.protein) || 0),
+      carb: acc.carb + (Number(m.carbs) || 0),
+      fat: acc.fat + (Number(m.fat) || 0)
+    }), { cal: 0, pro: 0, carb: 0, fat: 0 });
+    const isOpen = mealHistoryOpenDates.has(ds);
+    const label = ds === today ? `${ds} (오늘)` : ds;
+    return `<div class="rounded-xl border border-slate-200/80 bg-white overflow-hidden">
+      <button type="button" onclick="toggleMealHistoryDate('${escapeHtml(ds)}')" class="w-full px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-left hover:bg-slate-50 transition-colors">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-extrabold text-slate-900">${escapeHtml(label)}</span>
+          <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-bold">${items.length}끼</span>
+        </div>
+        <div class="flex items-center gap-2.5 text-[11px] font-semibold tabular-nums text-slate-600">
+          <strong class="text-slate-900">${t.cal.toLocaleString()} kcal</strong>
+          <span>단 ${t.pro}g</span>
+          <span class="hidden sm:inline">탄 ${t.carb}g · 지 ${t.fat}g</span>
+          <span class="text-slate-400 text-[10px]">${isOpen ? '▲' : '▼'}</span>
+        </div>
+      </button>
+      ${isOpen ? `<div class="border-t border-slate-100 px-3 py-2.5 space-y-2 bg-slate-50/50">
+        ${items.map(m => {
+          const meta = MEAL_TYPES.find(x => x.id === m.type) || MEAL_TYPES[1];
+          return `<div class="rounded-lg bg-white border border-slate-200/70 px-3 py-2 text-xs space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0 flex items-center gap-1.5">
+                <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-bold shrink-0">${meta.label}</span>
+                <span class="font-bold text-slate-900 truncate">${escapeHtml(m.name)}</span>
+              </div>
+              <button type="button" onclick="deleteMealEntryOnDate('${escapeHtml(ds)}','${escapeHtml(m.id)}')" class="text-[10px] font-bold text-slate-400 hover:text-rose-600 shrink-0">삭제</button>
+            </div>
+            <div class="text-[11px] text-slate-500 tabular-nums"><strong class="text-slate-800">${(Number(m.calories) || 0).toLocaleString()} kcal</strong> · 단 ${m.protein || 0}g · 탄 ${m.carbs || 0}g · 지 ${m.fat || 0}g</div>
+            ${m.aiOpinion ? `<div class="rounded bg-indigo-50/70 border border-indigo-100 px-2 py-1 text-[11px] text-indigo-900 leading-relaxed">🤖 ${escapeHtml(m.aiOpinion)}</div>` : ''}
+          </div>`;
+        }).join('')}
+        <div class="flex justify-end pt-0.5">
+          <button type="button" onclick="jumpToMealDate('${escapeHtml(ds)}')" class="text-[11px] font-bold text-indigo-600 hover:underline">이 날짜로 편집 이동 →</button>
+        </div>
+      </div>` : ''}
+    </div>`;
   }).join('');
 }

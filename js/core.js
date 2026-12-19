@@ -95,6 +95,50 @@ const THEME_PRESETS = {
       '--accent-hero-dark-bg': '#2e2a1b', '--accent-grad-from': '#b5943c', '--accent-grad-via': '#b5943c', '--accent-grad-to': '#b5943c'
     }
   },
+  red: {
+    label: '레드(단색)', swatch: '#dc2626',
+    vars: {
+      '--accent-50': '#fef2f2', '--accent-100': '#fee2e2', '--accent-200': '#fecaca',
+      '--accent-500': '#ef4444', '--accent-600': '#dc2626', '--accent-700': '#b91c1c',
+      '--accent-800': '#991b1b', '--accent-900': '#7f1d1d',
+      '--accent-hero-bg': '#dc2626', '--accent-hero-border': '#b91c1c',
+      '--accent-hero-ink': '#ffffff', '--accent-hero-sub': '#fee2e2',
+      '--accent-hero-dark-bg': '#991b1b', '--accent-grad-from': '#dc2626', '--accent-grad-via': '#dc2626', '--accent-grad-to': '#dc2626'
+    }
+  },
+  blue: {
+    label: '블루(단색)', swatch: '#2563eb',
+    vars: {
+      '--accent-50': '#eff6ff', '--accent-100': '#dbeafe', '--accent-200': '#bfdbfe',
+      '--accent-500': '#3b82f6', '--accent-600': '#2563eb', '--accent-700': '#1d4ed8',
+      '--accent-800': '#1e40af', '--accent-900': '#1e3a8a',
+      '--accent-hero-bg': '#2563eb', '--accent-hero-border': '#1d4ed8',
+      '--accent-hero-ink': '#ffffff', '--accent-hero-sub': '#dbeafe',
+      '--accent-hero-dark-bg': '#1e3a8a', '--accent-grad-from': '#2563eb', '--accent-grad-via': '#2563eb', '--accent-grad-to': '#2563eb'
+    }
+  },
+  yellow: {
+    label: '옐로(단색)', swatch: '#eab308',
+    vars: {
+      '--accent-50': '#fefce8', '--accent-100': '#fef9c3', '--accent-200': '#fef08a',
+      '--accent-500': '#eab308', '--accent-600': '#ca8a04', '--accent-700': '#a16207',
+      '--accent-800': '#854d0e', '--accent-900': '#713f12',
+      '--accent-hero-bg': '#facc15', '--accent-hero-border': '#eab308',
+      '--accent-hero-ink': '#1c1917', '--accent-hero-sub': '#44403c',
+      '--accent-hero-dark-bg': '#854d0e', '--accent-grad-from': '#ca8a04', '--accent-grad-via': '#ca8a04', '--accent-grad-to': '#ca8a04'
+    }
+  },
+  green: {
+    label: '그린(단색)', swatch: '#16a34a',
+    vars: {
+      '--accent-50': '#f0fdf4', '--accent-100': '#dcfce7', '--accent-200': '#bbf7d0',
+      '--accent-500': '#22c55e', '--accent-600': '#16a34a', '--accent-700': '#15803d',
+      '--accent-800': '#166534', '--accent-900': '#14532d',
+      '--accent-hero-bg': '#16a34a', '--accent-hero-border': '#15803d',
+      '--accent-hero-ink': '#ffffff', '--accent-hero-sub': '#dcfce7',
+      '--accent-hero-dark-bg': '#166534', '--accent-grad-from': '#16a34a', '--accent-grad-via': '#16a34a', '--accent-grad-to': '#16a34a'
+    }
+  },
   slate: {
     label: '모노', swatch: '#64748b',
     vars: {
@@ -246,7 +290,7 @@ const state = {
   stockSubTab: 'prefilled',
   theme: {
     mode: initialTheme?.mode === 'dark' ? 'dark' : 'light',
-    color: THEME_PRESETS[initialTheme?.color] ? initialTheme.color : 'indigo'
+    color: THEME_PRESETS[initialTheme?.color] ? initialTheme.color : 'lavender'
   },
   injCalYear: nowDateObj.getFullYear(),
   injCalMonth: nowDateObj.getMonth(),
@@ -473,11 +517,12 @@ async function importFullBackupJson(e) {
 // =========================================================================
 // 테마 · 정책 · 가이드 · 문의 · 로그인 모달 · PWA 설치
 // =========================================================================
-function getThemeAccentHex() { return (THEME_PRESETS[state.theme?.color] || THEME_PRESETS.indigo).swatch; }
+function getThemeAccentHex() { return (THEME_PRESETS[state.theme?.color] || THEME_PRESETS.lavender).swatch; }
 function applyTheme(redrawCharts = false) {
   const mode = state.theme?.mode === 'dark' ? 'dark' : 'light';
   const colorKey = THEME_PRESETS[state.theme?.color] ? state.theme.color : 'lavender';
   const preset = THEME_PRESETS[colorKey];
+  if (typeof syncHeaderLogoColor === 'function') syncHeaderLogoColor(preset, colorKey);
   document.documentElement.classList.toggle('dark', mode === 'dark');
   Object.entries(preset.vars).forEach(([k, v]) => document.documentElement.style.setProperty(k, v));
   const metaTheme = document.querySelector('meta[name="theme-color"]');
@@ -513,6 +558,14 @@ function renderThemeModalUI() {
 }
 function openThemeModal() { renderThemeModalUI(); document.getElementById('theme-modal').classList.remove('hidden'); }
 function closeThemeModal() { document.getElementById('theme-modal').classList.add('hidden'); }
+function syncHeaderLogoColor(preset, colorKey) {
+  const logoWrap = document.getElementById('header-logo-bg');
+  const waveGap = document.getElementById('header-logo-wave-gap');
+  if (!logoWrap) return;
+  const bg = colorKey === 'slate' ? '#111827' : (preset?.swatch || '#111827');
+  logoWrap.style.background = bg;
+  if (waveGap) waveGap.setAttribute('stroke', bg);
+}
 function setThemeMode(mode) { state.theme.mode = mode === 'dark' ? 'dark' : 'light'; applyTheme(true); }
 function setThemeColor(colorKey) { if (!THEME_PRESETS[colorKey]) return; state.theme.color = colorKey; applyTheme(true); window.CloudSync?.trackEvent?.('theme_' + colorKey); }
 
@@ -935,3 +988,28 @@ function openChangelogModal() {
 function closeChangelogModal() {
   document.getElementById('changelog-modal')?.classList.add('hidden');
 }
+
+async function shareMajeunjaro() {
+  window.CloudSync?.trackEvent?.('share_click');
+  const shareUrl = 'https://majeunjaro.github.io/?utm_source=share';
+  const shareData = {
+    title: '마즌자로 · 마운자로 체내 농도 & 체성분 트래커',
+    text: '반감기 5일 기반 마운자로 체내 농도 · 재고 · 체성분 · 식단 무료 트래커',
+    url: shareUrl
+  };
+  if (navigator.share) {
+    try {
+      await navigator.share(shareData);
+      return;
+    } catch (err) {
+      if (err?.name === 'AbortError') return;
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(shareUrl);
+    showToast('공유 링크를 복사했습니다! 카톡이나 카페에 바로 붙여넣으세요.');
+  } catch (_) {
+    prompt('아래 링크를 복사해서 공유하세요:', shareUrl);
+  }
+}
+window.shareMajeunjaro = shareMajeunjaro;
