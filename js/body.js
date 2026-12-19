@@ -678,246 +678,376 @@ function drawCanvasRoundRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-function downloadBodyReportCardPng() {
+let reportCardStyle = 'black'; // 'black' | 'white' | 'theme'
+let reportCardHideWeights = false;
+
+function drawBrandLogoOnCanvas(ctx, x, y, size, bgColor, fgColor) {
+  ctx.save();
+  drawCanvasRoundRect(ctx, x, y, size, size, size * 0.22);
+  ctx.fillStyle = bgColor;
+  ctx.fill();
+
+  const s = size / 512;
+  ctx.save();
+  ctx.translate(x + size / 2, y + size / 2);
+  ctx.rotate((34 * Math.PI) / 180);
+  ctx.scale(s, s);
+  ctx.fillStyle = fgColor;
+  drawCanvasRoundRect(ctx, -32, -168, 64, 36, 16); ctx.fill();
+  drawCanvasRoundRect(ctx, -46, -118, 92, 206, 28); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(-34, 74); ctx.lineTo(34, 74); ctx.lineTo(22, 126);
+  ctx.quadraticCurveTo(18, 140, 0, 140); ctx.quadraticCurveTo(-18, 140, -22, 126);
+  ctx.closePath(); ctx.fill();
+  drawCanvasRoundRect(ctx, -9, 132, 18, 44, 9); ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(s, s);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  // knockout
+  ctx.beginPath();
+  ctx.moveTo(84, 282);
+  ctx.bezierCurveTo(136, 282, 146, 196, 196, 196);
+  ctx.bezierCurveTo(246, 196, 266, 318, 316, 318);
+  ctx.bezierCurveTo(366, 318, 378, 232, 428, 232);
+  ctx.strokeStyle = bgColor; ctx.lineWidth = 54; ctx.stroke();
+  // wave
+  ctx.strokeStyle = fgColor; ctx.lineWidth = 26; ctx.stroke();
+  ctx.restore();
+
+  ctx.restore();
+}
+
+function renderReportCardCanvas() {
+  const canvas = document.getElementById('report-card-canvas');
+  if (!canvas) return null;
+  const sortedBody = getSortedBodyLogs();
+  if (sortedBody.length < 2) return null;
+
+  const analyzed = analyzeBodyLogsWithAnomalyFilter(sortedBody);
+  const sortedInj = getSortedInjections();
+  const first = sortedBody[0];
+  const latest = sortedBody[sortedBody.length - 1];
+  const daysElapsed = Math.max(1, Math.round(diffDays(latest.date, first.date)) + 1);
+  const weeksElapsed = Math.max(1, Math.ceil(daysElapsed / 7));
+
+  const wDelta = Number((latest.weight - first.weight).toFixed(1));
+  const validFat = analyzed.filter(b => b.effBodyFat != null);
+  const fDelta = validFat.length >= 2
+    ? Number((validFat[validFat.length - 1].effBodyFat - validFat[0].effBodyFat).toFixed(1))
+    : null;
+  const validMuscle = analyzed.filter(b => b.effMuscle != null);
+  const mDelta = validMuscle.length >= 2
+    ? Number((validMuscle[validMuscle.length - 1].effMuscle - validMuscle[0].effMuscle).toFixed(1))
+    : null;
+
+  const themeHex = (typeof getThemeAccentHex === 'function' ? getThemeAccentHex() : '#111827') || '#111827';
+  const themeKey = state.theme?.color || 'slate';
+  const isLightThemeCard = reportCardStyle === 'white' || (reportCardStyle === 'theme' && themeKey === 'yellow');
+
+  let palette;
+  if (reportCardStyle === 'white') {
+    palette = {
+      bg: '#f8fafc', border: '#e2e8f0', divider: '#e2e8f0',
+      ink: '#0f172a', sub: '#64748b', muted: '#94a3b8',
+      accent: wDelta <= 0 ? '#0f172a' : '#dc2626',
+      line: '#0f172a', logoBg: '#111827', logoFg: '#ffffff',
+      pillBg: '#0f172a', pillInk: '#ffffff'
+    };
+  } else if (reportCardStyle === 'theme') {
+    const darkText = themeKey === 'yellow';
+    palette = {
+      bg: themeHex, border: darkText ? 'rgba(0,0,0,0.12)' : 'rgba(255,255,255,0.2)',
+      divider: darkText ? 'rgba(0,0,0,0.15)' : 'rgba(255,255,255,0.22)',
+      ink: darkText ? '#1c1917' : '#ffffff',
+      sub: darkText ? 'rgba(28,25,23,0.72)' : 'rgba(255,255,255,0.78)',
+      muted: darkText ? 'rgba(28,25,23,0.52)' : 'rgba(255,255,255,0.55)',
+      accent: darkText ? '#1c1917' : '#ffffff',
+      line: darkText ? '#1c1917' : '#ffffff',
+      logoBg: darkText ? '#1c1917' : 'rgba(255,255,255,0.18)',
+      logoFg: '#ffffff',
+      pillBg: darkText ? '#1c1917' : '#ffffff',
+      pillInk: darkText ? '#fef08a' : themeHex
+    };
+  } else {
+    // matte black (default)
+    palette = {
+      bg: '#0c111d', border: '#1e293b', divider: '#1e293b',
+      ink: '#f8fafc', sub: '#94a3b8', muted: '#64748b',
+      accent: '#ffffff',
+      line: '#34d399',
+      logoBg: '#ffffff', logoFg: '#0c111d',
+      pillBg: '#1e293b', pillInk: '#34d399'
+    };
+  }
+
+  const W = 1080, H = 1350;
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  const fontBase = '-apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+
+  // Clean flat background
+  ctx.fillStyle = palette.bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // Outer editorial frame
+  drawCanvasRoundRect(ctx, 40, 40, W - 80, H - 80, 40);
+  ctx.strokeStyle = palette.border;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // 1. Header: logo + wordmark | date range
+  drawBrandLogoOnCanvas(ctx, 92, 92, 62, palette.logoBg, palette.logoFg);
+  ctx.fillStyle = palette.ink;
+  ctx.font = `900 32px ${fontBase}`;
+  ctx.textAlign = 'left';
+  ctx.fillText('마즌자로', 172, 134);
+
+  ctx.fillStyle = palette.sub;
+  ctx.font = `600 22px ${fontBase}`;
+  ctx.textAlign = 'right';
+  ctx.fillText(`${first.date.replace(/-/g, '.')} — ${latest.date.replace(/-/g, '.')}`, W - 92, 132);
+
+  // Thin top rule
+  ctx.strokeStyle = palette.divider;
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(92, 196); ctx.lineTo(W - 92, 196); ctx.stroke();
+
+  // 2. Hero Typography
+  ctx.textAlign = 'left';
+  ctx.fillStyle = palette.sub;
+  ctx.font = `700 24px ${fontBase}`;
+  ctx.fillText(`${daysElapsed} DAYS  ·  ${weeksElapsed}주차 기록`, 92, 266);
+
+  // Goal progress pill (subtle, if configured)
+  if (state.goalWeight != null && first.weight > state.goalWeight) {
+    const pct = Math.max(0, Math.min(100, Math.round(((first.weight - latest.weight) / (first.weight - state.goalWeight)) * 100)));
+    const pillText = `목표 ${pct}%`;
+    ctx.font = `800 22px ${fontBase}`;
+    const tw = ctx.measureText(pillText).width;
+    const pw = tw + 40;
+    drawCanvasRoundRect(ctx, W - 92 - pw, 232, pw, 48, 24);
+    ctx.fillStyle = palette.pillBg;
+    ctx.fill();
+    ctx.fillStyle = palette.pillInk;
+    ctx.textAlign = 'center';
+    ctx.fillText(pillText, W - 92 - pw / 2, 264);
+    ctx.textAlign = 'left';
+  }
+
+  // Huge weight delta number
+  const wSign = wDelta > 0 ? '+' : '';
+  const numStr = `${wSign}${wDelta.toFixed(1)}`;
+  ctx.fillStyle = palette.accent;
+  ctx.font = `900 176px ${fontBase}`;
+  ctx.fillText(numStr, 86, 466);
+  const numW = ctx.measureText(numStr).width;
+  ctx.fillStyle = palette.sub;
+  ctx.font = `700 58px ${fontBase}`;
+  ctx.fillText('kg', 86 + numW + 20, 462);
+
+  // Weight range line (privacy toggle aware)
+  ctx.fillStyle = palette.sub;
+  ctx.font = `600 28px ${fontBase}`;
+  const subLine = reportCardHideWeights
+    ? '누적 체중 변화량 (현재 체중 비공개)'
+    : `${first.weight.toFixed(1)} kg  →  ${latest.weight.toFixed(1)} kg`;
+  ctx.fillText(subLine, 92, 534);
+
+  // Horizontal divider
+  ctx.strokeStyle = palette.divider;
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(92, 594); ctx.lineTo(W - 92, 594); ctx.stroke();
+
+  // 3. Clean 3-column metrics (no boxes, just hairlines & typography)
+  const cols = [
+    { label: '체지방 변화', val: fDelta != null ? `${fDelta > 0 ? '+' : ''}${fDelta.toFixed(1)} kg` : '—' },
+    { label: '골격근 변화', val: mDelta != null ? `${mDelta > 0 ? '+' : ''}${mDelta.toFixed(1)} kg` : '—' },
+    { label: '누적 투약', val: sortedInj.length > 0 ? `${sortedInj.length}회` : `${sortedBody.length}일 기록` }
+  ];
+  const colW = (W - 184) / 3;
+  cols.forEach((c, i) => {
+    const cx = 92 + i * colW + (i === 0 ? 0 : 28);
+    if (i > 0) {
+      ctx.strokeStyle = palette.divider;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(92 + i * colW, 634); ctx.lineTo(92 + i * colW, 742); ctx.stroke();
+    }
+    ctx.fillStyle = palette.muted;
+    ctx.font = `700 22px ${fontBase}`;
+    ctx.fillText(c.label, cx, 668);
+    ctx.fillStyle = palette.ink;
+    ctx.font = `900 44px ${fontBase}`;
+    ctx.fillText(c.val, cx, 728);
+  });
+
+  // Divider before chart
+  ctx.strokeStyle = palette.divider;
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(92, 782); ctx.lineTo(W - 92, 782); ctx.stroke();
+
+  // 4. Ultra-minimal trend line
+  ctx.fillStyle = palette.muted;
+  ctx.font = `700 20px ${fontBase}`;
+  ctx.fillText('WEIGHT TREND', 92, 836);
+
+  const pts = sortedBody.slice(-45);
+  const weights = pts.map(p => p.weight);
+  const minW = Math.min(...weights);
+  const maxW = Math.max(...weights);
+  const rangeW = Math.max(0.5, maxW - minW);
+
+  const chartL = 96, chartR = W - 96, chartT = 884, chartB = 1112;
+  const plotW = chartR - chartL;
+  const plotH = chartB - chartT;
+
+  // Faint dashed reference rules (3 lines)
+  ctx.save();
+  ctx.strokeStyle = palette.divider;
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([6, 8]);
+  [0, 0.5, 1].forEach(r => {
+    const yy = chartT + r * plotH;
+    ctx.beginPath(); ctx.moveTo(chartL, yy); ctx.lineTo(chartR, yy); ctx.stroke();
+  });
+  ctx.restore();
+
+  const coords = pts.map((p, i) => ({
+    x: chartL + (pts.length === 1 ? plotW / 2 : (i / (pts.length - 1)) * plotW),
+    y: chartT + ((maxW - p.weight) / rangeW) * plotH
+  }));
+
+  ctx.beginPath();
+  coords.forEach((pt, i) => (i === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y)));
+  ctx.strokeStyle = palette.line;
+  ctx.lineWidth = 7;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.stroke();
+
+  // Start & end dots
+  [coords[0], coords[coords.length - 1]].forEach((pt, i) => {
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, i === 1 ? 11 : 7, 0, Math.PI * 2);
+    ctx.fillStyle = i === 1 ? palette.line : palette.bg;
+    ctx.fill();
+    ctx.strokeStyle = palette.line;
+    ctx.lineWidth = 4;
+    ctx.stroke();
+  });
+
+  // Minimal axis labels
+  ctx.fillStyle = palette.muted;
+  ctx.font = `600 20px ${fontBase}`;
+  ctx.textAlign = 'left';
+  ctx.fillText(reportCardHideWeights ? formatShortDate(pts[0].date) : `${formatShortDate(pts[0].date)} · ${pts[0].weight.toFixed(1)}kg`, chartL, 1160);
+  ctx.textAlign = 'right';
+  ctx.fillText(reportCardHideWeights ? formatShortDate(pts[pts.length - 1].date) : `${formatShortDate(pts[pts.length - 1].date)} · ${pts[pts.length - 1].weight.toFixed(1)}kg`, chartR, 1160);
+
+  // 5. Minimal footer
+  ctx.strokeStyle = palette.divider;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(92, 1212); ctx.lineTo(W - 92, 1212); ctx.stroke();
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = palette.sub;
+  ctx.font = `700 22px ${fontBase}`;
+  ctx.fillText('MAJEUNJARO', 92, 1262);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = palette.muted;
+  ctx.font = `600 20px ${fontBase}`;
+  ctx.fillText('majeunjaro.github.io', W - 92, 1262);
+
+  return { canvas, latestDate: latest.date, wDelta };
+}
+
+function updateReportCardStyleButtons() {
+  document.querySelectorAll('.rc-style-btn').forEach(btn => {
+    const active = btn.dataset.rcStyle === reportCardStyle;
+    btn.className = `rc-style-btn px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${active ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`;
+  });
+}
+
+function openReportCardModal() {
+  const sortedBody = getSortedBodyLogs();
+  if (sortedBody.length < 2) {
+    showToast('인증 카드를 만들려면 체중 기록이 최소 2건 이상 필요합니다.', 'error');
+    return;
+  }
+  const modal = document.getElementById('report-card-modal');
+  if (!modal) return;
+  modal.classList.remove('hidden');
+  updateReportCardStyleButtons();
+  const chk = document.getElementById('rc-hide-weight-chk');
+  if (chk) chk.checked = reportCardHideWeights;
+  renderReportCardCanvas();
+}
+
+function closeReportCardModal() {
+  document.getElementById('report-card-modal')?.classList.add('hidden');
+}
+
+function setReportCardStyle(style) {
+  reportCardStyle = style;
+  updateReportCardStyleButtons();
+  renderReportCardCanvas();
+}
+
+function toggleReportCardPrivacy(checked) {
+  reportCardHideWeights = Boolean(checked);
+  renderReportCardCanvas();
+}
+
+function saveReportCardPng() {
+  const res = renderReportCardCanvas();
+  if (!res) return;
+  window.CloudSync?.trackEvent?.('report_card_save');
+  const a = document.createElement('a');
+  a.href = res.canvas.toDataURL('image/png');
+  a.download = `마즌자로_감량인증_${res.latestDate}.png`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  showToast('감량 인증 카드 이미지(.png)가 저장되었습니다!');
+}
+
+async function shareReportCardImage() {
+  const res = renderReportCardCanvas();
+  if (!res) return;
+  window.CloudSync?.trackEvent?.('report_card_share');
   try {
-    const sortedBody = getSortedBodyLogs();
-    if (sortedBody.length < 2) {
-      showToast('인증 카드를 만들려면 체중 기록이 최소 2건 이상 필요합니다.', 'error');
+    const blob = await new Promise(resolve => res.canvas.toBlob(resolve, 'image/png'));
+    if (!blob) throw new Error('이미지 변환 실패');
+    const file = new File([blob], `마즌자로_감량인증_${res.latestDate}.png`, { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({
+        title: '마즌자로 변화 기록',
+        text: `마즌자로로 기록한 변화 (${res.wDelta > 0 ? '+' : ''}${res.wDelta}kg) · majeunjaro.github.io`,
+        files: [file]
+      });
       return;
     }
-
-    const analyzed = analyzeBodyLogsWithAnomalyFilter(sortedBody);
-    const sortedInj = getSortedInjections();
-    const first = sortedBody[0];
-    const latest = sortedBody[sortedBody.length - 1];
-    const daysElapsed = Math.max(1, Math.round(diffDays(latest.date, first.date)) + 1);
-    const weeksElapsed = Math.max(1, Math.ceil(daysElapsed / 7));
-
-    const wDelta = Number((latest.weight - first.weight).toFixed(1));
-    const validFat = analyzed.filter(b => b.effBodyFat != null);
-    const fDelta = validFat.length >= 2
-      ? Number((validFat[validFat.length - 1].effBodyFat - validFat[0].effBodyFat).toFixed(1))
-      : null;
-    const validMuscle = analyzed.filter(b => b.effMuscle != null);
-    const mDelta = validMuscle.length >= 2
-      ? Number((validMuscle[validMuscle.length - 1].effMuscle - validMuscle[0].effMuscle).toFixed(1))
-      : null;
-
-    const W = 1080, H = 1350;
-    const canvas = document.createElement('canvas');
-    canvas.width = W;
-    canvas.height = H;
-    const ctx = canvas.getContext('2d');
-    const fontBase = '-apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
-
-    // 1. 배경 그라데이션 (세련된 다크 인디고 카드)
-    const bgGrad = ctx.createLinearGradient(0, 0, W, H);
-    bgGrad.addColorStop(0, '#0f172a');
-    bgGrad.addColorStop(0.52, '#1e1b4b');
-    bgGrad.addColorStop(1, '#312e81');
-    ctx.fillStyle = bgGrad;
-    ctx.fillRect(0, 0, W, H);
-
-    // 배경 장식 원형 글로우
-    ctx.save();
-    ctx.globalAlpha = 0.16;
-    ctx.fillStyle = '#6366f1';
-    ctx.beginPath(); ctx.arc(920, 180, 290, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#10b981';
-    ctx.beginPath(); ctx.arc(140, 1180, 260, 0, Math.PI * 2); ctx.fill();
-    ctx.restore();
-
-    // 2. 상단 브랜드 배지 & 기간 표시
-    drawCanvasRoundRect(ctx, 72, 72, 230, 56, 28);
-    ctx.fillStyle = 'rgba(255,255,255,0.14)';
-    ctx.fill();
-    ctx.fillStyle = '#e0e7ff';
-    ctx.font = `800 26px ${fontBase}`;
-    ctx.textAlign = 'left';
-    ctx.fillText('💉 마즌자로 리포트', 98, 110);
-
-    ctx.fillStyle = '#a5b4fc';
-    ctx.font = `700 24px ${fontBase}`;
-    ctx.textAlign = 'right';
-    ctx.fillText(`${first.date} ~ ${latest.date}`, W - 72, 108);
-
-    // 3. 메인 타이틀
-    ctx.textAlign = 'left';
-    ctx.fillStyle = '#ffffff';
-    ctx.font = `900 54px ${fontBase}`;
-    ctx.fillText(`${daysElapsed}일간의 변화 기록`, 72, 215);
-
-    ctx.fillStyle = '#cbd5e1';
-    ctx.font = `600 26px ${fontBase}`;
-    const subInfo = sortedInj.length > 0
-      ? `누적 ${weeksElapsed}주차 · 총 ${sortedInj.length}회 투약 기록 · 기본 ${state.regimen.dose}mg / ${state.regimen.interval}일 주기`
-      : `누적 ${weeksElapsed}주차 · 총 ${sortedBody.length}일 체성분 기록`;
-    ctx.fillText(subInfo, 72, 262);
-
-    // 4. 핵심 체중 변화 대형 히어로 카드
-    drawCanvasRoundRect(ctx, 72, 310, W - 144, 270, 32);
-    ctx.fillStyle = 'rgba(255,255,255,0.09)';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.16)';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    ctx.fillStyle = '#c7d2fe';
-    ctx.font = `700 26px ${fontBase}`;
-    ctx.fillText('누적 체중 변화', 112, 368);
-
-    const wSign = wDelta > 0 ? '+' : '';
-    ctx.fillStyle = wDelta <= 0 ? '#34d399' : '#fb7185';
-    ctx.font = `900 96px ${fontBase}`;
-    ctx.fillText(`${wSign}${wDelta} kg`, 110, 480);
-
-    ctx.fillStyle = '#e2e8f0';
-    ctx.font = `700 32px ${fontBase}`;
-    ctx.fillText(`시작 ${first.weight.toFixed(1)}kg  →  현재 ${latest.weight.toFixed(1)}kg`, 112, 542);
-
-    // 목표 체중 진행률 배지 (설정된 경우)
-    if (state.goalWeight != null && first.weight > state.goalWeight) {
-      const pct = Math.max(0, Math.min(100, Math.round(((first.weight - latest.weight) / (first.weight - state.goalWeight)) * 100)));
-      drawCanvasRoundRect(ctx, W - 310, 355, 200, 62, 18);
-      ctx.fillStyle = 'rgba(52, 211, 153, 0.2)';
-      ctx.fill();
-      ctx.fillStyle = '#6ee7b7';
-      ctx.font = `800 26px ${fontBase}`;
-      ctx.textAlign = 'center';
-      ctx.fillText(`목표 ${pct}% 달성`, W - 210, 396);
-      ctx.textAlign = 'left';
-    }
-
-    // 5. 체성분 3대 지표 미니 카드 (체지방 / 골격근 / 투약 횟수)
-    const cards = [
-      {
-        label: '순수 체지방 변화',
-        val: fDelta != null ? `${fDelta > 0 ? '+' : ''}${fDelta} kg` : '기록 대기',
-        color: fDelta != null && fDelta <= 0 ? '#fb7185' : '#f8fafc'
-      },
-      {
-        label: '골격근량 변화',
-        val: mDelta != null ? `${mDelta > 0 ? '+' : ''}${mDelta} kg` : '기록 대기',
-        color: mDelta != null && mDelta >= 0 ? '#34d399' : '#fcd34d'
-      },
-      {
-        label: '누적 투약 / 경과',
-        val: sortedInj.length > 0 ? `${sortedInj.length}회 · ${daysElapsed}일` : `${daysElapsed}일차`,
-        color: '#a5b4fc'
-      }
-    ];
-
-    const cardW = (W - 144 - 36) / 3;
-    cards.forEach((c, idx) => {
-      const cx = 72 + idx * (cardW + 18);
-      drawCanvasRoundRect(ctx, cx, 610, cardW, 165, 24);
-      ctx.fillStyle = 'rgba(255,255,255,0.08)';
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-
-      ctx.fillStyle = '#cbd5e1';
-      ctx.font = `700 22px ${fontBase}`;
-      ctx.fillText(c.label, cx + 26, 662);
-
-      ctx.fillStyle = c.color;
-      ctx.font = `900 38px ${fontBase}`;
-      ctx.fillText(c.val, cx + 26, 728);
-    });
-
-    // 6. 체중 추세 미니 스파크라인 그래프 카드
-    const chartX = 72, chartY = 810, chartW = W - 144, chartH = 350;
-    drawCanvasRoundRect(ctx, chartX, chartY, chartW, chartH, 28);
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-
-    ctx.fillStyle = '#e2e8f0';
-    ctx.font = `700 24px ${fontBase}`;
-    ctx.fillText('📉 체중 감량 흐름 그래프', chartX + 34, chartY + 50);
-
-    const pts = sortedBody.slice(-40);
-    const weights = pts.map(p => p.weight);
-    const minW = Math.min(...weights);
-    const maxW = Math.max(...weights);
-    const rangeW = Math.max(0.5, maxW - minW);
-
-    const padL = 44, padR = 44, padT = 84, padB = 56;
-    const plotW = chartW - padL - padR;
-    const plotH = chartH - padT - padB;
-
-    const coords = pts.map((p, i) => ({
-      x: chartX + padL + (pts.length === 1 ? plotW / 2 : (i / (pts.length - 1)) * plotW),
-      y: chartY + padT + ((maxW - p.weight) / rangeW) * plotH,
-      weight: p.weight,
-      date: p.date
-    }));
-
-    // 영역 채우기
-    const areaGrad = ctx.createLinearGradient(0, chartY + padT, 0, chartY + padT + plotH);
-    areaGrad.addColorStop(0, 'rgba(52, 211, 153, 0.38)');
-    areaGrad.addColorStop(1, 'rgba(52, 211, 153, 0.0)');
-    ctx.beginPath();
-    coords.forEach((pt, i) => (i === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y)));
-    ctx.lineTo(coords[coords.length - 1].x, chartY + padT + plotH);
-    ctx.lineTo(coords[0].x, chartY + padT + plotH);
-    ctx.closePath();
-    ctx.fillStyle = areaGrad;
-    ctx.fill();
-
-    // 추세선
-    ctx.beginPath();
-    coords.forEach((pt, i) => (i === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y)));
-    ctx.strokeStyle = '#34d399';
-    ctx.lineWidth = 6;
-    ctx.lineJoin = 'round';
-    ctx.lineCap = 'round';
-    ctx.stroke();
-
-    // 시작/끝 포인트 강조
-    [coords[0], coords[coords.length - 1]].forEach(pt => {
-      ctx.beginPath();
-      ctx.arc(pt.x, pt.y, 9, 0, Math.PI * 2);
-      ctx.fillStyle = '#ffffff';
-      ctx.fill();
-      ctx.strokeStyle = '#10b981';
-      ctx.lineWidth = 4;
-      ctx.stroke();
-    });
-
-    // 시작/끝 날짜 라벨
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = `600 20px ${fontBase}`;
-    ctx.textAlign = 'left';
-    ctx.fillText(`${formatShortDate(pts[0].date)} (${pts[0].weight}kg)`, chartX + padL, chartY + chartH - 20);
-    ctx.textAlign = 'right';
-    ctx.fillText(`${formatShortDate(pts[pts.length - 1].date)} (${pts[pts.length - 1].weight}kg)`, chartX + chartW - padR, chartY + chartH - 20);
-
-    // 7. 하단 워터마크 푸터
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#e0e7ff';
-    ctx.font = `800 28px ${fontBase}`;
-    ctx.fillText('마즌자로 · 마운자로 체내농도 & 체성분 트래커', W / 2, 1245);
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = `600 22px ${fontBase}`;
-    ctx.fillText('https://majeunjaro.github.io', W / 2, 1286);
-
-    // PNG 다운로드
-    const a = document.createElement('a');
-    a.href = canvas.toDataURL('image/png');
-    a.download = `마즌자로_감량인증_${latest.date}.png`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    showToast('📸 감량 인증 카드 이미지(.png)가 저장되었습니다!');
   } catch (err) {
-    console.error('Report card PNG error:', err);
-    showToast('인증 카드 생성 중 오류가 발생했습니다.', 'error');
+    if (err?.name === 'AbortError') return;
   }
+  saveReportCardPng();
+  showToast('이 브라우저에서는 이미지 직접 공유를 지원하지 않아 파일로 저장했습니다.');
 }
+
+function downloadBodyReportCardPng() {
+  openReportCardModal();
+}
+window.openReportCardModal = openReportCardModal;
+window.closeReportCardModal = closeReportCardModal;
+window.setReportCardStyle = setReportCardStyle;
+window.toggleReportCardPrivacy = toggleReportCardPrivacy;
+window.saveReportCardPng = saveReportCardPng;
+window.shareReportCardImage = shareReportCardImage;
+window.downloadBodyReportCardPng = downloadBodyReportCardPng;
 
 function setGoalWeight(v) { const n = parseFloat(v); state.goalWeight = (!isNaN(n) && n > 20 && n < 250) ? Number(n.toFixed(1)) : null; saveAll(); renderBody(); }
 function setBodyGroup(g) { state.bodyGroup = g; state.zoomLevel = 1; state.zoomPan = 1; renderBody(); }
