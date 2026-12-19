@@ -398,11 +398,20 @@ function renderDashboard() {
   const ddayEl = document.getElementById('dash-dday-badge');
   document.getElementById('dash-regimen-text').textContent = `설정 주기: ${state.regimen.dose}mg / ${state.regimen.interval}일마다`;
 
+  const compactBadgeEl = document.getElementById('dash-next-compact-badge');
+  const compactDateEl = document.getElementById('dash-next-compact-date');
   if (nextSched) {
     const dday = Math.round(diffDays(nextSched.date, today));
-    ddayEl.textContent = dday === 0 ? 'D-Day (오늘)' : dday > 0 ? `D-${dday}` : `${Math.abs(dday)}일 지남`;
-    ddayEl.className = `text-xs font-bold px-2.5 py-0.5 rounded-full ${dday <= 0 ? 'bg-rose-100 text-rose-700' : 'bg-indigo-50 text-indigo-700'}`;
-    document.getElementById('dash-next-date').textContent = `${formatShortDate(nextSched.date)} (${getDayKor(nextSched.date)}) ${nextSched.time}`;
+    const ddayText = dday === 0 ? 'D-Day (오늘)' : dday > 0 ? `D-${dday}` : `${Math.abs(dday)}일 지남`;
+    const dateText = `${formatShortDate(nextSched.date)} (${getDayKor(nextSched.date)}) ${nextSched.time}`;
+    ddayEl.textContent = ddayText;
+    ddayEl.className = `text-xs font-bold px-2.5 py-0.5 rounded-full ${dday <= 0 ? 'bg-rose-100 text-rose-700' : 'bg-indigo-100 text-indigo-700'}`;
+    document.getElementById('dash-next-date').textContent = dateText;
+    if (compactBadgeEl) {
+      compactBadgeEl.textContent = ddayText;
+      compactBadgeEl.className = `text-[11px] font-extrabold px-2 py-0.5 rounded-full shrink-0 ${dday <= 0 ? 'bg-rose-500/90 text-white' : 'bg-white/20 text-white border border-white/25'}`;
+    }
+    if (compactDateEl) compactDateEl.textContent = `${dateText} · ${state.regimen.dose}mg`;
     const pre = calcConcOnDate(sortedInj, nextSched.date, false, nextSched.time);
     document.getElementById('dash-next-pre').textContent = `${pre.toFixed(2)} mg`;
     document.getElementById('dash-next-post').textContent = `${(pre + Number(state.regimen.dose)).toFixed(2)} mg`;
@@ -410,6 +419,11 @@ function renderDashboard() {
     ddayEl.textContent = '기록 없음';
     ddayEl.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600';
     document.getElementById('dash-next-date').textContent = '첫 투약을 등록해 주세요';
+    if (compactBadgeEl) {
+      compactBadgeEl.textContent = '예정 없음';
+      compactBadgeEl.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0 bg-white/15';
+    }
+    if (compactDateEl) compactDateEl.textContent = '첫 투약을 등록해 주세요';
     document.getElementById('dash-next-pre').textContent = '0.00 mg';
     document.getElementById('dash-next-post').textContent = `${Number(state.regimen.dose).toFixed(2)} mg`;
   }
@@ -439,10 +453,10 @@ function renderDashboard() {
     return valid.length > 0 ? valid[0][field] : null;
   };
   const kpis = [
-    { label: '최신 체중', val: wPair.val, prev: wPair.prev, first: getFirstVal('weight'), unit: 'kg', goodDown: true, isWeight: true },
-    { label: '체지방량', val: fPair.val, prev: fPair.prev, first: getFirstVal('effBodyFat'), unit: 'kg', goodDown: true },
-    { label: '골격근량', val: mPair.val, prev: mPair.prev, first: getFirstVal('effMuscle'), unit: 'kg', goodDown: false },
-    { label: '기초대사량', val: bPair.val, prev: bPair.prev, first: getFirstVal('effBmr'), unit: 'kcal', goodDown: false }
+    { label: '최신 체중', val: wPair.val, prev: wPair.prev, first: getFirstVal('weight'), unit: 'kg', goodDown: true, isWeight: true, tint: 'mj-tint-indigo', dot: 'bg-indigo-500', labelCls: 'text-indigo-900', valCls: 'text-slate-900' },
+    { label: '체지방량', val: fPair.val, prev: fPair.prev, first: getFirstVal('effBodyFat'), unit: 'kg', goodDown: true, tint: 'mj-tint-rose', dot: 'bg-rose-500', labelCls: 'text-rose-900', valCls: 'text-slate-900' },
+    { label: '골격근량', val: mPair.val, prev: mPair.prev, first: getFirstVal('effMuscle'), unit: 'kg', goodDown: false, tint: 'mj-tint-emerald', dot: 'bg-emerald-500', labelCls: 'text-emerald-900', valCls: 'text-slate-900' },
+    { label: '기초대사량', val: bPair.val, prev: bPair.prev, first: getFirstVal('effBmr'), unit: 'kcal', goodDown: false, tint: 'mj-tint-amber', dot: 'bg-amber-500', labelCls: 'text-amber-900', valCls: 'text-slate-900' }
   ];
   document.getElementById('dash-kpi-grid').innerHTML = kpis.map(k => {
     const diff = (k.val != null && k.prev != null) ? Number((k.val - k.prev).toFixed(1)) : null;
@@ -454,25 +468,27 @@ function renderDashboard() {
       const pct = Math.max(0, Math.min(100, Math.round(((k.first - k.val) / (k.first - state.goalWeight)) * 100)));
       const rem = Number((k.val - state.goalWeight).toFixed(1));
       goalBarHtml = `
-        <div class="mt-2.5 pt-2 border-t border-slate-100 space-y-1">
-          <div class="flex items-center justify-between text-[10px] font-bold">
-            <span class="text-slate-500">목표 ${state.goalWeight}kg</span>
+        <div class="mt-2.5 pt-2 border-t border-indigo-200/60 space-y-1">
+          <div class="flex items-center justify-between text-[10px] font-extrabold">
+            <span class="text-slate-600">목표 ${state.goalWeight}kg</span>
             <span class="text-indigo-700 tabular-nums">${rem > 0 ? `${rem}kg 남음` : '목표 달성!'}</span>
           </div>
-          <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+          <div class="w-full h-2 bg-white/80 rounded-full overflow-hidden border border-indigo-100">
             <div class="h-full bg-indigo-600 rounded-full" style="width:${pct}%"></div>
           </div>
         </div>`;
     }
     return `
-      <div class="surface-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
+      <div class="${k.tint} rounded-2xl p-4 sm:p-5 flex flex-col justify-between shadow-sm">
         <div>
-          <div class="flex items-center justify-between gap-1">
-            <span class="text-xs font-bold text-slate-500">${k.label}</span>
-            ${totalDiff !== null ? `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md ${totalGood ? 'bg-indigo-50 text-indigo-700' : 'bg-rose-50 text-rose-600'} tabular-nums">누적 ${totalDiff > 0 ? '+' + totalDiff : totalDiff}</span>` : ''}
+          <div class="flex items-center justify-between gap-1.5">
+            <span class="inline-flex items-center gap-1.5 text-xs font-extrabold ${k.labelCls}">
+              <span class="w-2 h-2 rounded-full ${k.dot}"></span>${k.label}
+            </span>
+            ${totalDiff !== null ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${totalGood ? 'bg-white/90 text-indigo-700 border border-indigo-200/70' : 'bg-white/90 text-rose-600 border border-rose-200/70'} tabular-nums">누적 ${totalDiff > 0 ? '+' + totalDiff : totalDiff}</span>` : ''}
           </div>
-          <div class="text-2xl sm:text-3xl font-black tracking-tight mt-1.5 text-slate-900 tabular-nums">${k.val != null ? k.val : '-'}<span class="text-xs font-semibold text-slate-400 ml-1">${k.unit}</span></div>
-          <div class="mt-1 text-[11px] font-semibold tabular-nums">${diff !== null ? `<span class="${isGood ? 'text-emerald-600' : 'text-rose-500'}">직전 대비 ${diff > 0 ? '+' + diff : diff} ${k.unit}</span>` : '<span class="text-slate-400">기록 대기 중</span>'}</div>
+          <div class="text-3xl sm:text-[2.1rem] font-black tracking-tight leading-tight mt-2 ${k.valCls} tabular-nums">${k.val != null ? k.val : '-'}<span class="text-xs font-bold text-slate-500 ml-1">${k.unit}</span></div>
+          <div class="mt-1.5 text-[11px] font-extrabold tabular-nums">${diff !== null ? `<span class="inline-flex items-center px-2 py-0.5 rounded-md ${isGood ? 'bg-emerald-600/10 text-emerald-700' : 'bg-rose-600/10 text-rose-600'}">직전 대비 ${diff > 0 ? '+' + diff : diff} ${k.unit}</span>` : '<span class="text-slate-400">기록 대기 중</span>'}</div>
         </div>
         ${goalBarHtml}
       </div>`;
