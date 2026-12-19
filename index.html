@@ -438,15 +438,12 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 class="text-sm sm:text-base font-bold text-slate-900">🍽️ 식욕 억제 체감 점수 & 내 마지노선 농도</h3>
-              <p class="text-xs text-slate-500 mt-0.5">선택한 날짜의 체감을 눌러두면 "내 농도가 몇 mg 이하일 때 식욕이 살아나는지" 분석합니다.</p>
+              <p class="text-xs text-slate-500 mt-0.5"><span id="appetite-date-label" class="font-bold text-slate-700">오늘</span> 예상 농도 <span id="appetite-conc-label" class="font-bold text-indigo-700">0.00mg</span> 기준 체감을 눌러두면 내 마지노선 농도를 분석합니다.</p>
             </div>
-            <div class="flex items-center gap-1.5">
-              <span id="appetite-date-badge" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white/80 text-slate-700 border border-violet-200/70">오늘 기록</span>
-              <span id="appetite-threshold-badge" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-700">데이터 수집 중</span>
-            </div>
+            <span id="appetite-count-badge" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white/80 text-indigo-700 border border-violet-200/70">누적 0일 기록</span>
           </div>
           <div id="appetite-score-buttons" class="grid grid-cols-5 gap-1.5 sm:gap-2"></div>
-          <p id="appetite-analysis-text" class="text-xs text-slate-600 bg-white/75 rounded-xl px-3.5 py-2.5 border border-violet-100 leading-relaxed"></p>
+          <div id="appetite-analysis-box" class="text-xs text-slate-600 bg-white/75 rounded-xl px-3.5 py-2.5 border border-violet-100 leading-relaxed"></div>
 
           <div class="pt-3 border-t border-violet-200/60 space-y-2.5">
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -454,10 +451,10 @@
                 <h4 class="text-sm font-bold text-slate-900">🩺 위장 부작용 · 컨디션 빠른 체크</h4>
                 <p class="text-[11px] text-slate-500">불편했던 증상을 여러 개 선택할 수 있어요. 내 부작용 시작 농도를 자동으로 추정합니다.</p>
               </div>
-              <span id="side-effect-insight-badge" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white/80 text-slate-600 border border-violet-200/70">특이 증상 없음</span>
+              <span id="side-effect-count-badge" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white/80 text-slate-600 border border-violet-200/70">특이 증상 없음</span>
             </div>
             <div id="side-effect-buttons" class="grid grid-cols-3 sm:grid-cols-6 gap-1.5"></div>
-            <p id="side-effect-analysis-text" class="hidden text-xs text-rose-700 bg-rose-50/90 rounded-xl px-3.5 py-2 border border-rose-200/80 leading-relaxed"></p>
+            <div id="side-effect-analysis-box" class="hidden text-xs text-rose-700 bg-rose-50/90 rounded-xl px-3.5 py-2 border border-rose-200/80 leading-relaxed"></div>
           </div>
         </div>
       </section>
