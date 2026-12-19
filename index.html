@@ -1948,17 +1948,18 @@
         </div>
 
         <!-- 운동 종목 DB 검색 + 체중/신장/BMR 예상 칼로리 + 직접 등록 폼 -->
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+        <div id="workout-form-card" class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
           <div>
             <h3 class="text-sm font-extrabold text-slate-900">🏋️ 운동 종목 선택 · 직접 등록</h3>
             <p class="text-xs text-slate-500 mt-0.5">내장 운동 DB에서 검색하거나, 없는 종목은 AI로 자동 검색해 <strong>30분 · 1시간 예상 소모 칼로리</strong>를 바로 확인할 수 있습니다.</p>
           </div>
 
-          <div class="flex items-center gap-2">
-            <input id="workout-db-search" type="text" oninput="onWorkoutSearchInput(this.value)" placeholder="운동 검색 (예: 빠르게 걷기, 웨이트, 필라테스, 계단)" class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="workout-db-search" type="text" oninput="onWorkoutSearchInput(this.value)" placeholder="운동 검색 (예: 빠르게 걷기, 웨이트, 필라테스)" class="flex-1 min-w-[180px] px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
             <button type="button" onclick="searchWorkoutWithAI()" class="px-3 py-2 rounded-xl bg-violet-50 hover:bg-violet-100 border border-violet-200 text-violet-700 text-xs font-extrabold whitespace-nowrap">✨ AI 검색</button>
+            <button id="workout-db-toggle-btn" type="button" onclick="toggleWorkoutDbList()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold whitespace-nowrap">목록 펼치기 ▾</button>
           </div>
-          <div id="workout-db-results" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
+          <div id="workout-db-results" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
           <div id="workout-db-estimate-box" class="hidden rounded-xl bg-indigo-50 border border-indigo-200 p-3 text-xs"></div>
 
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2 border-t border-slate-100">
@@ -2752,7 +2753,7 @@
   <script src="./js/simulator.js?v=20261215"></script>
   <script src="./js/body.js?v=20261219t"></script>
   <script src="./js/meals.js?v=20261219s"></script>
-  <script src="./js/workouts.js?v=20261219b"></script>
+  <script src="./js/workouts.js?v=20261219c"></script>
   <script src="./js/demo.js?v=20261219q"></script>
   <script type="module" src="./js/cloud.js?v=20261219s"></script>
   <script>
