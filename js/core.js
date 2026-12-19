@@ -825,7 +825,8 @@ function downloadNextShotIcs() { openIcsModal('next'); }
 // =========================================================================
 function getNavGroupForTab(tabId) {
   if (tabId === 'injections' || tabId === 'stock' || tabId === 'simulator') return 'meds';
-  if (tabId === 'body' || tabId === 'meals') return 'health';
+  if (tabId === 'body') return 'body';
+  if (tabId === 'meals') return 'meals';
   return 'dashboard';
 }
 
@@ -856,9 +857,7 @@ function switchTab(tabId) {
 
   // 그룹별 세그먼트 서브탭 바 표시 및 활성화
   const medsSub = document.getElementById('subnav-meds');
-  const healthSub = document.getElementById('subnav-health');
   if (medsSub) medsSub.classList.toggle('hidden', group !== 'meds');
-  if (healthSub) healthSub.classList.toggle('hidden', group !== 'health');
 
   document.querySelectorAll('.subtab-btn').forEach(btn => {
     const active = btn.dataset.tab === tabId;
