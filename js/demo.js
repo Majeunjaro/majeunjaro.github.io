@@ -10,29 +10,44 @@ const DEMO_ACTIVE_KEY = 'mj_demo_active_v1';
 const DEMO_SCENARIOS = [
   {
     id: 'male',
-    title: '남성 (일반 감량)',
+    title: '남성 · 꾸준히 감량 중',
     badge: '175cm · 89 → 83.2kg',
-    desc: '5mg 5일 주기 투약 중 · 주 2회 운동 · 안정적인 감량 추세'
+    tag: '입문 추천',
+    desc: '가장 무난한 예시예요. 체내 농도 그래프, 체성분 변화, 다음 투약일을 한눈에 보기 좋습니다.'
   },
   {
     id: 'female',
-    title: '여성 (표준 감량)',
+    title: '여성 · 2.5 → 5mg 증량기',
     badge: '162cm · 68 → 63.4kg',
-    desc: '2.5mg → 5mg 증량 단계 · 단백질 중심 식단 · 가벼운 울렁거림 기록'
+    tag: '식단·부작용',
+    desc: '용량을 올릴 때 농도가 어떻게 뛰는지, 울렁거림·단백질 식단 기록을 함께 볼 수 있어요.'
   },
   {
     id: 'obese',
-    title: '고도비만 (단계별 증량)',
+    title: '고도비만 · 퀵펜 관리 포함',
     badge: '172cm · 118 → 108.5kg',
-    desc: '5mg → 7.5mg 증량 · 수분/공복 루틴 병행 · 퀵펜 관리 포함'
+    tag: '퀵펜·루틴',
+    desc: '퀵펜 잔량·개봉 30일 기한 관리와 수분·공복 타이머 루틴을 체험하기 좋은 예시예요.'
   },
   {
     id: 'maintain',
-    title: '유지기 (7일 연장)',
+    title: '유지기 · 주 7일 간격 연장',
     badge: '168cm · 62.5kg 유지',
-    desc: '5mg 7일 주기 연장 · 식욕 마지노선 분석 · 균형 식단 기록'
+    tag: '유지기·분석',
+    desc: '목표 체중 달성 후 주기를 늘렸을 때 식욕 마지노선과 체중 유지 흐름을 볼 수 있어요.'
   }
 ];
+
+const DEMO_TOUR_STEPS = [
+  { tab: 'dashboard', label: '① 홈·농도', hint: '상단 날짜 칩을 좌우로 눌러 체내 농도 변화를 보고, 오른쪽 체성분 2×2와 통합 그래프를 확인해 보세요.' },
+  { tab: 'injections', label: '② 투약 기록', hint: '맨 위 [변경 ▾]을 눌러 기본 주기를 바꾸거나, 새 주사 날짜·부위를 자유롭게 눌러보세요.' },
+  { tab: 'stock', label: '③ 퀵펜·재고', hint: '보유 펜·퀵펜을 넣으면 소진 예정일과 클릭 수 나눠맞기 표를 자동으로 계산해 줍니다.' },
+  { tab: 'simulator', label: '④ 시뮬레이터', hint: '플랜 A와 플랜 B의 용량·주기를 다르게 넣어 앞으로 8주 농도 곡선을 비교해 보세요.' },
+  { tab: 'body', label: '⑤ 체성분·인증카드', hint: '인바디 사진 인식·수치 입력 칸이 맨 위에 있어요. 아래 리포트에서 [인증카드 만들기]도 눌러보세요!' },
+  { tab: 'meals', label: '⑥ 식단·루틴', hint: '식단을 입력하면 홈의 오늘 식단 요약과 단백질 체크가 자동으로 연동됩니다.' }
+];
+
+let activeDemoTourTab = 'dashboard';
 
 function isDemoModeActive() {
   try { return sessionStorage.getItem(DEMO_ACTIVE_KEY) !== null; } catch { return false; }
@@ -53,11 +68,14 @@ function openDemoModal() {
           ? 'border-indigo-600 bg-indigo-50'
           : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'
       }">
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-sm font-bold text-slate-900">${s.title}</span>
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-1.5">
+            <span class="text-sm font-extrabold text-slate-900">${s.title}</span>
+            ${s.tag ? `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700">${s.tag}</span>` : ''}
+          </div>
           <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 shrink-0">${s.badge}</span>
         </div>
-        <p class="text-[11px] text-slate-500 mt-1">${s.desc}</p>
+        <p class="text-[11px] text-slate-600 mt-1.5 leading-relaxed">${s.desc}</p>
       </button>`).join('');
   }
   modal?.classList.remove('hidden');
@@ -230,9 +248,32 @@ function renderDemoBanner() {
     return;
   }
   const meta = DEMO_SCENARIOS.find(s => s.id === activeId);
-  if (label) label.textContent = meta ? `체험 모드 · ${meta.title} (${meta.badge})` : '체험 모드 중';
+  if (label) label.textContent = meta ? `체험 중 · ${meta.title}` : '체험 모드 중';
+  const bar = document.getElementById('demo-tour-bar');
+  const hint = document.getElementById('demo-tour-hint');
+  if (bar) {
+    bar.innerHTML = DEMO_TOUR_STEPS.map(st => {
+      const isCur = activeDemoTourTab === st.tab;
+      return `<button type="button" onclick="goDemoTourStep('${st.tab}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap transition-all shrink-0 ${
+        isCur
+          ? 'bg-indigo-600 text-white shadow-xs'
+          : 'bg-white/90 text-indigo-800 border border-indigo-200/80 hover:bg-indigo-100'
+      }">${st.label}</button>`;
+    }).join('');
+  }
+  if (hint) {
+    const curStep = DEMO_TOUR_STEPS.find(st => st.tab === activeDemoTourTab) || DEMO_TOUR_STEPS[0];
+    hint.textContent = `💡 해보기: ${curStep.hint}`;
+  }
   banner.classList.remove('hidden');
   banner.style.display = 'block';
+}
+
+function goDemoTourStep(tab) {
+  activeDemoTourTab = tab;
+  if (typeof switchTab === 'function') switchTab(tab);
+  renderDemoBanner();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function startDemoMode(scenarioId) {
@@ -258,7 +299,9 @@ function startDemoMode(scenarioId) {
   renderDemoBanner();
   closeDemoModal();
   if (typeof closeOnboardingModal === 'function') closeOnboardingModal();
+  activeDemoTourTab = 'dashboard';
   if (typeof switchTab === 'function') switchTab('dashboard');
+  renderDemoBanner();
   const meta = DEMO_SCENARIOS.find(s => s.id === scenarioId);
   showToast(`👀 '${meta?.title || '체험'}' 30일 가상 데이터를 불러왔습니다. (실제 기록 보호 중)`);
 }
@@ -276,8 +319,18 @@ function exitDemoMode() {
   if (typeof applyCloudPayload === 'function') {
     applyCloudPayload(backup || null, !backup);
   }
+  activeDemoTourTab = 'dashboard';
   renderDemoBanner();
-  showToast('체험 모드를 종료하고 내 기록으로 돌아왔습니다.');
+  const hasRealInj = Array.isArray(state?.injections) && state.injections.length > 0;
+  if (!hasRealInj && typeof openConfirm === 'function') {
+    openConfirm(
+      '체험을 마치셨나요?',
+      '내 기록은 아직 비어 있어요. 지금 [투약 기록] 탭으로 이동해 첫 주사일을 바로 등록해 볼까요?',
+      () => { if (typeof switchTab === 'function') switchTab('injections'); }
+    );
+  } else {
+    showToast('체험 모드를 종료하고 내 기록으로 돌아왔습니다.');
+  }
 }
 
 // 새로고침 시 체험 모드 배너 복원
