@@ -1043,6 +1043,14 @@
       }
     }
 
+    window.setNoticeChangelogLink = function () {
+      const urlEl = document.getElementById('notice-link-url');
+      const labelEl = document.getElementById('notice-link-label');
+      if (urlEl) urlEl.value = '#changelog';
+      if (labelEl && !labelEl.value.trim()) labelEl.value = '업데이트 내역 보기 →';
+      showToast('업데이트 내역 창 열기 링크(#changelog)가 입력되었습니다. 저장 버튼을 눌러 반영해 주세요.');
+    };
+
     window.saveNoticeConfig = async function () {
       const enabled = document.getElementById('notice-enabled').checked;
       const text = document.getElementById('notice-text').value.trim();
