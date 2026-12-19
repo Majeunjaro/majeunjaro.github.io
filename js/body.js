@@ -593,6 +593,20 @@ function renderBodyProfile(sortedBody) {
   const stdW = calcStandardWeight(h, state.profile.gender);
   document.getElementById('profile-std-weight').textContent = stdW != null ? `${stdW}kg` : '키 입력 필요';
   document.getElementById('btn-apply-std-goal').classList.toggle('hidden', stdW == null);
+  const pSumEl = document.getElementById('profile-summary-pill');
+  if (pSumEl) {
+    const parts = [];
+    if (h != null) parts.push(`${h}cm`);
+    if (state.goalWeight != null) parts.push(`목표 ${state.goalWeight}kg`);
+    pSumEl.textContent = parts.length ? parts.join(' · ') : '키·목표 미입력';
+  }
+  if (!window.__mjProfileUserToggled) {
+    const pBody = document.getElementById('profile-card-body');
+    const pBtn = document.getElementById('profile-toggle-btn');
+    const hasBoth = h != null && state.goalWeight != null;
+    if (pBody) pBody.classList.toggle('hidden', hasBoth);
+    if (pBtn) pBtn.textContent = hasBoth ? '수정 ▾' : '접기 ▴';
+  }
 
   const bmiValEl = document.getElementById('profile-bmi-val'), bmiBadgeEl = document.getElementById('profile-bmi-badge');
   if (h != null && latest != null) {
@@ -1768,3 +1782,13 @@ function bindBodyForm() {
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindBodyForm);
 else bindBodyForm();
+
+function toggleProfileCard() {
+  const bodyEl = document.getElementById('profile-card-body');
+  const btn = document.getElementById('profile-toggle-btn');
+  if (!bodyEl) return;
+  window.__mjProfileUserToggled = true;
+  const willOpen = bodyEl.classList.contains('hidden');
+  bodyEl.classList.toggle('hidden', !willOpen);
+  if (btn) btn.textContent = willOpen ? '접기 ▴' : '수정 ▾';
+}
