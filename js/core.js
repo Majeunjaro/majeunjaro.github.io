@@ -523,6 +523,7 @@ function applyTheme(redrawCharts = false) {
   const colorKey = THEME_PRESETS[state.theme?.color] ? state.theme.color : 'lavender';
   const preset = THEME_PRESETS[colorKey];
   if (typeof syncHeaderLogoColor === 'function') syncHeaderLogoColor(preset, colorKey);
+  const root = document.documentElement;
   const isDarkHeroSolid = ['red', 'blue', 'green'].includes(colorKey);
   root.style.setProperty('--accent-hero-chip-bg', isDarkHeroSolid ? 'rgba(255, 255, 255, 0.16)' : 'rgba(255, 255, 255, 0.72)');
   root.style.setProperty('--accent-hero-chip-hover', isDarkHeroSolid ? 'rgba(255, 255, 255, 0.28)' : 'rgba(255, 255, 255, 0.95)');
