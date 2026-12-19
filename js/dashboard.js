@@ -479,16 +479,16 @@ function renderDashboard() {
         </div>`;
     }
     return `
-      <div class="${k.tint} rounded-2xl p-4 sm:p-5 flex flex-col justify-between shadow-sm">
+      <div class="${k.tint} rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between shadow-sm h-full">
         <div>
-          <div class="flex items-center justify-between gap-1.5">
-            <span class="inline-flex items-center gap-1.5 text-xs font-extrabold ${k.labelCls}">
-              <span class="w-2 h-2 rounded-full ${k.dot}"></span>${k.label}
+          <div class="flex items-center justify-between gap-1">
+            <span class="inline-flex items-center gap-1.5 text-[11px] font-extrabold ${k.labelCls} whitespace-nowrap">
+              <span class="w-2 h-2 rounded-full ${k.dot} shrink-0"></span>${k.label}
             </span>
-            ${totalDiff !== null ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${totalGood ? 'bg-white/90 text-indigo-700 border border-indigo-200/70' : 'bg-white/90 text-rose-600 border border-rose-200/70'} tabular-nums">누적 ${totalDiff > 0 ? '+' + totalDiff : totalDiff}</span>` : ''}
+            ${totalDiff !== null ? `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-full ${totalGood ? 'bg-white/90 text-indigo-700 border border-indigo-200/70' : 'bg-white/90 text-rose-600 border border-rose-200/70'} tabular-nums whitespace-nowrap">누적 ${totalDiff > 0 ? '+' + totalDiff : totalDiff}</span>` : ''}
           </div>
-          <div class="text-3xl sm:text-[2.1rem] font-black tracking-tight leading-tight mt-2 ${k.valCls} tabular-nums">${k.val != null ? k.val : '-'}<span class="text-xs font-bold text-slate-500 ml-1">${k.unit}</span></div>
-          <div class="mt-1.5 text-[11px] font-extrabold tabular-nums">${diff !== null ? `<span class="inline-flex items-center px-2 py-0.5 rounded-md ${isGood ? 'bg-emerald-600/10 text-emerald-700' : 'bg-rose-600/10 text-rose-600'}">직전 대비 ${diff > 0 ? '+' + diff : diff} ${k.unit}</span>` : '<span class="text-slate-400">기록 대기 중</span>'}</div>
+          <div class="text-2xl sm:text-[1.95rem] font-black tracking-tight leading-tight mt-1.5 ${k.valCls} tabular-nums">${k.val != null ? k.val : '-'}<span class="text-[11px] font-bold text-slate-500 ml-1">${k.unit}</span></div>
+          <div class="mt-1 text-[10px] sm:text-[11px] font-extrabold tabular-nums">${diff !== null ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded-md ${isGood ? 'bg-emerald-600/10 text-emerald-700' : 'bg-rose-600/10 text-rose-600'}">직전 ${diff > 0 ? '+' + diff : diff} ${k.unit}</span>` : '<span class="text-slate-400">기록 대기 중</span>'}</div>
         </div>
         ${goalBarHtml}
       </div>`;
