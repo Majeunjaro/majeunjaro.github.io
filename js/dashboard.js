@@ -1144,7 +1144,34 @@ function printClinicReport() {
     }
 
 
-// ===== 최근 7일 주간 요약 PNG 카드 =====
+// ===== 최근 7일 주간 요약 PNG 카드 (체성분 인증 카드 디자인 통일) =====
+let weeklyCardStyle = 'black';
+let weeklyCardHideWeight = false;
+
+function updateWeeklyCardStyleButtons() {
+  document.querySelectorAll('.wc-style-btn').forEach(btn => {
+    const active = btn.getAttribute('data-wc-style') === weeklyCardStyle;
+    btn.className = active
+      ? 'wc-style-btn px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-xs font-extrabold transition-colors'
+      : 'wc-style-btn px-2.5 py-1 rounded-md text-slate-500 hover:text-slate-800 font-bold transition-colors';
+  });
+}
+
+function setWeeklyCardStyle(style) {
+  weeklyCardStyle = style;
+  updateWeeklyCardStyleButtons();
+  const res = renderWeeklyCardCanvas();
+  const img = document.getElementById('weekly-card-preview');
+  if (img && res?.canvas) img.src = res.canvas.toDataURL('image/png');
+}
+
+function toggleWeeklyCardPrivacy(checked) {
+  weeklyCardHideWeight = Boolean(checked);
+  const res = renderWeeklyCardCanvas();
+  const img = document.getElementById('weekly-card-preview');
+  if (img && res?.canvas) img.src = res.canvas.toDataURL('image/png');
+}
+
 function buildWeeklyCardData() {
   const today = getTodayStr();
   const start = addDays(today, -6);
@@ -1155,18 +1182,19 @@ function buildWeeklyCardData() {
   const bodyAll = (state.bodyLogs || []).slice().sort((a, b) => a.date.localeCompare(b.date));
   const bodyWeek = bodyAll.filter(b => b.date >= start && b.date <= today && Number(b.weight) > 0);
   const latestBody = bodyAll.filter(b => Number(b.weight) > 0).slice(-1)[0] || null;
+  let weightDiff = null;
   let weightDiffStr = '기록 대기';
   let latestWeightStr = latestBody ? `${Number(latestBody.weight).toFixed(1)} kg` : '-';
   if (bodyWeek.length >= 2) {
-    const diff = Number((Number(bodyWeek[bodyWeek.length - 1].weight) - Number(bodyWeek[0].weight)).toFixed(1));
-    weightDiffStr = `${diff > 0 ? '+' : ''}${diff} kg`;
+    weightDiff = Number((Number(bodyWeek[bodyWeek.length - 1].weight) - Number(bodyWeek[0].weight)).toFixed(1));
+    weightDiffStr = `${weightDiff > 0 ? '+' : ''}${weightDiff} kg`;
   } else if (bodyWeek.length === 1 && bodyAll.length >= 2) {
     const prev = bodyAll.filter(b => b.date < start && Number(b.weight) > 0).slice(-1)[0];
     if (prev) {
-      const diff = Number((Number(bodyWeek[0].weight) - Number(prev.weight)).toFixed(1));
-      weightDiffStr = `${diff > 0 ? '+' : ''}${diff} kg`;
+      weightDiff = Number((Number(bodyWeek[0].weight) - Number(prev.weight)).toFixed(1));
+      weightDiffStr = `${weightDiff > 0 ? '+' : ''}${weightDiff} kg`;
     } else {
-      weightDiffStr = '기록 1건';
+      weightDiffStr = '1건 기록';
     }
   }
 
@@ -1193,7 +1221,7 @@ function buildWeeklyCardData() {
   }
 
   const currentConc = Number((calcConcOnDate(getSortedInjections(), today, true) || 0).toFixed(2));
-  return { today, start, injCount, totalDose, latestWeightStr, weightDiffStr, avgApp, appCount: appEntries.length, habitLoggedDays, waterGoalDays, proteinGoalDays, currentConc };
+  return { today, start, injCount, totalDose, latestWeightStr, weightDiff, weightDiffStr, avgApp, appCount: appEntries.length, habitLoggedDays, waterGoalDays, proteinGoalDays, currentConc };
 }
 
 function renderWeeklyCardCanvas() {
@@ -1205,21 +1233,47 @@ function renderWeeklyCardCanvas() {
   canvas.height = H;
   const ctx = canvas.getContext('2d');
 
-  // Background gradient
-  const grad = ctx.createLinearGradient(0, 0, W, H);
-  grad.addColorStop(0, '#0f172a');
-  grad.addColorStop(0.55, '#1e1b4b');
-  grad.addColorStop(1, '#0b1120');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, W, H);
+  // Exact same palette system as Body Certification Card (js/body.js)
+  const themeHex = (typeof getThemeAccentHex === 'function' ? getThemeAccentHex() : '#111827') || '#111827';
+  const themeKey = state.theme?.color || 'slate';
+  let palette;
+  if (weeklyCardStyle === 'white') {
+    palette = {
+      bg: '#f8fafc', border: '#e2e8f0', divider: '#e2e8f0',
+      ink: '#0f172a', sub: '#64748b', muted: '#94a3b8',
+      accent: (d.weightDiff != null && d.weightDiff > 0) ? '#dc2626' : '#0f172a',
+      boxBg: '#ffffff', boxBorder: '#e2e8f0',
+      logoBg: '#111827', logoFg: '#ffffff',
+      pillBg: '#0f172a', pillInk: '#ffffff'
+    };
+  } else if (weeklyCardStyle === 'theme') {
+    const darkText = themeKey === 'yellow';
+    palette = {
+      bg: themeHex, border: darkText ? 'rgba(0,0,0,0.12)' : 'rgba(255,255,255,0.2)',
+      divider: darkText ? 'rgba(0,0,0,0.15)' : 'rgba(255,255,255,0.22)',
+      ink: darkText ? '#1c1917' : '#ffffff',
+      sub: darkText ? 'rgba(28,25,23,0.72)' : 'rgba(255,255,255,0.78)',
+      muted: darkText ? 'rgba(28,25,23,0.52)' : 'rgba(255,255,255,0.55)',
+      accent: darkText ? '#1c1917' : '#ffffff',
+      boxBg: darkText ? 'rgba(255,255,255,0.45)' : 'rgba(255,255,255,0.12)',
+      boxBorder: darkText ? 'rgba(0,0,0,0.10)' : 'rgba(255,255,255,0.20)',
+      logoBg: darkText ? '#1c1917' : 'rgba(255,255,255,0.18)',
+      logoFg: '#ffffff',
+      pillBg: darkText ? '#1c1917' : '#ffffff',
+      pillInk: darkText ? '#fef08a' : themeHex
+    };
+  } else {
+    palette = {
+      bg: '#0c111d', border: '#1e293b', divider: '#1e293b',
+      ink: '#f8fafc', sub: '#94a3b8', muted: '#64748b',
+      accent: '#ffffff',
+      boxBg: '#111827', boxBorder: '#1e293b',
+      logoBg: '#ffffff', logoFg: '#0c111d',
+      pillBg: '#ffffff', pillInk: '#0c111d'
+    };
+  }
 
-  // Subtle decorative glow circles
-  ctx.fillStyle = 'rgba(99, 102, 241, 0.20)';
-  ctx.beginPath(); ctx.arc(920, 160, 260, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = 'rgba(16, 185, 129, 0.14)';
-  ctx.beginPath(); ctx.arc(140, 1180, 240, 0, Math.PI * 2); ctx.fill();
-
-  const roundRect = (x, y, w, h, r) => {
+  const rr = (x, y, w, h, r) => {
     ctx.beginPath();
     ctx.moveTo(x + r, y);
     ctx.arcTo(x + w, y, x + w, y + h, r);
@@ -1229,83 +1283,118 @@ function renderWeeklyCardCanvas() {
     ctx.closePath();
   };
 
-  // Header badge
-  ctx.fillStyle = 'rgba(129, 140, 248, 0.22)';
-  roundRect(72, 84, 240, 52, 26); ctx.fill();
-  ctx.fillStyle = '#c7d2fe';
-  ctx.font = 'bold 26px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
-  ctx.fillText('WEEKLY REPORT', 100, 119);
+  // Base card fill & subtle border
+  ctx.fillStyle = palette.bg;
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = palette.border;
+  ctx.lineWidth = 4;
+  rr(28, 28, W - 56, H - 56, 44);
+  ctx.stroke();
 
-  // Title
-  ctx.fillStyle = '#f8fafc';
-  ctx.font = '900 58px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
-  ctx.fillText('최근 7일 마즌자로 요약', 72, 214);
-  ctx.fillStyle = '#94a3b8';
-  ctx.font = '600 30px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
-  ctx.fillText(`${d.start.replace(/-/g, '.')}  ~  ${d.today.replace(/-/g, '.')}`, 72, 268);
+  // Header brand row (matching Body Certification Card)
+  ctx.fillStyle = palette.logoBg;
+  rr(80, 92, 68, 68, 18);
+  ctx.fill();
+  ctx.fillStyle = palette.logoFg;
+  ctx.font = '900 32px "Inter", "Apple SD Gothic Neo", sans-serif';
+  ctx.fillText('M', 99, 138);
 
-  // Main KPI cards (2x2)
-  const cards = [
-    { label: '주간 체중 변화', val: d.weightDiffStr, sub: `현재 체중 ${d.latestWeightStr}`, accent: '#34d399' },
-    { label: '주간 투약 현황', val: `${d.injCount}회 (${d.totalDose}mg)`, sub: `오늘 추정 농도 ${d.currentConc}mg`, accent: '#818cf8' },
-    { label: '평균 식욕 억제', val: d.avgApp, sub: `기록 ${d.appCount}일 기준`, accent: '#fbbf24' },
-    { label: '루틴 기록 일수', val: `${d.habitLoggedDays} / 7일`, sub: `수분 달성 ${d.waterGoalDays}일 · 단백질 ${d.proteinGoalDays}일`, accent: '#38bdf8' },
+  ctx.fillStyle = palette.ink;
+  ctx.font = '900 38px "Inter", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+  ctx.fillText('마즌자로', 168, 128);
+  ctx.fillStyle = palette.sub;
+  ctx.font = '600 22px "Inter", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+  ctx.fillText('MAJEUNJARO WEEKLY REPORT', 168, 158);
+
+  // Period pill on top right
+  ctx.fillStyle = palette.pillBg;
+  rr(W - 300, 98, 220, 56, 28);
+  ctx.fill();
+  ctx.fillStyle = palette.pillInk;
+  ctx.font = '800 24px "Inter", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('최근 7일 요약', W - 190, 135);
+  ctx.textAlign = 'left';
+
+  // Hero stat: Weekly weight change
+  ctx.fillStyle = palette.sub;
+  ctx.font = '700 28px "Inter", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+  ctx.fillText('주간 체중 변화', 80, 268);
+
+  ctx.fillStyle = palette.accent;
+  ctx.font = '900 128px "Inter", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+  ctx.fillText(d.weightDiffStr, 80, 412);
+
+  const curWeightLabel = weeklyCardHideWeight ? '현재 체중 비공개' : `현재 체중 ${d.latestWeightStr}`;
+  ctx.fillStyle = palette.sub;
+  ctx.font = '600 30px "Inter", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+  ctx.fillText(`${curWeightLabel}  ·  ${d.start.replace(/-/g, '.')} ~ ${d.today.replace(/-/g, '.')}`, 80, 472);
+
+  // Divider
+  ctx.strokeStyle = palette.divider;
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(80, 526); ctx.lineTo(W - 80, 526); ctx.stroke();
+
+  // Clean 2x2 stat grid
+  const stats = [
+    { label: '주간 투약', val: `${d.injCount}회 (${d.totalDose}mg)`, sub: '최근 7일 합산 투여량' },
+    { label: '현재 추정 농도', val: `${d.currentConc} mg`, sub: '반감기 5일 모델 기준' },
+    { label: '평균 식욕 억제', val: d.avgApp, sub: `식욕 기록 ${d.appCount}일 기준` },
+    { label: '루틴 달성', val: `${d.habitLoggedDays} / 7일`, sub: `수분 ${d.waterGoalDays}일 · 단백질 ${d.proteinGoalDays}일` },
   ];
 
-  const cw = 452, ch = 260, gap = 32;
-  cards.forEach((c, idx) => {
-    const col = idx % 2;
-    const row = Math.floor(idx / 2);
-    const x = 72 + col * (cw + gap);
-    const y = 340 + row * (ch + gap);
-
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.07)';
-    roundRect(x, y, cw, ch, 30); ctx.fill();
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+  const cw = 440, ch = 220, gap = 40;
+  stats.forEach((st, i) => {
+    const col = i % 2;
+    const row = Math.floor(i / 2);
+    const x = 80 + col * (cw + gap);
+    const y = 576 + row * (ch + gap);
+    ctx.fillStyle = palette.boxBg;
+    rr(x, y, cw, ch, 28); ctx.fill();
+    ctx.strokeStyle = palette.boxBorder;
     ctx.lineWidth = 2;
     ctx.stroke();
 
-    ctx.fillStyle = c.accent;
-    roundRect(x + 32, y + 34, 14, 42, 7); ctx.fill();
+    ctx.fillStyle = palette.sub;
+    ctx.font = '700 24px "Inter", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+    ctx.fillText(st.label, x + 36, y + 60);
 
-    ctx.fillStyle = '#cbd5e1';
-    ctx.font = '700 28px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
-    ctx.fillText(c.label, x + 62, y + 66);
+    ctx.fillStyle = palette.ink;
+    ctx.font = '900 48px "Inter", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+    ctx.fillText(st.val, x + 36, y + 132);
 
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '900 50px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
-    ctx.fillText(c.val, x + 32, y + 158);
-
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = '600 24px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
-    ctx.fillText(c.sub, x + 32, y + 216);
+    ctx.fillStyle = palette.muted;
+    ctx.font = '600 22px "Inter", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+    ctx.fillText(st.sub, x + 36, y + 182);
   });
 
-  // Footer message box
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
-  roundRect(72, 956, W - 144, 190, 28); ctx.fill();
-  ctx.strokeStyle = 'rgba(148, 163, 184, 0.2)';
-  ctx.stroke();
-  ctx.fillStyle = '#e2e8f0';
-  ctx.font = '700 32px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
-  ctx.fillText('꾸준한 기록이 가장 확실한 변화의 시작입니다.', 112, 1032);
-  ctx.fillStyle = '#94a3b8';
-  ctx.font = '500 24px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
-  ctx.fillText('본 카드는 개인 자기관리 기록 요약이며 의학적 진단을 대체하지 않습니다.', 112, 1090);
+  // Footer divider & branding
+  ctx.strokeStyle = palette.divider;
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(80, 1140); ctx.lineTo(W - 80, 1140); ctx.stroke();
 
-  // Branding
-  ctx.fillStyle = '#ffffff';
-  ctx.font = '900 40px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
-  ctx.fillText('마즌자로', 72, 1258);
-  ctx.fillStyle = '#94a3b8';
-  ctx.font = '600 28px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
-  ctx.fillText('https://majeunjaro.github.io', W - 460, 1256);
+  ctx.fillStyle = palette.sub;
+  ctx.font = '600 26px "Inter", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+  ctx.fillText('꾸준한 기록이 가장 확실한 변화의 시작입니다.', 80, 1202);
+
+  ctx.fillStyle = palette.muted;
+  ctx.font = '600 24px "Inter", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+  ctx.fillText('majeunjaro.github.io', 80, 1252);
+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = palette.muted;
+  ctx.font = '600 22px "Inter", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+  ctx.fillText(`발급일 ${d.today.replace(/-/g, '.')}`, W - 80, 1252);
+  ctx.textAlign = 'left';
 
   return { canvas, today: d.today };
 }
 
 function openWeeklyCardModal() {
   try {
+    updateWeeklyCardStyleButtons();
+    const chk = document.getElementById('wc-hide-weight-chk');
+    if (chk) chk.checked = weeklyCardHideWeight;
     const { canvas } = renderWeeklyCardCanvas();
     const img = document.getElementById('weekly-card-preview');
     if (img) img.src = canvas.toDataURL('image/png');
