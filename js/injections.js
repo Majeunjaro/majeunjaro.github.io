@@ -216,6 +216,8 @@ function renderInjections() {
   const sorted = getSortedInjections();
   const weeklyBadge = document.getElementById('regimen-weekly-badge');
   if (weeklyBadge) weeklyBadge.textContent = `주간 환산 ${(Number(state.regimen.dose) * (7 / Number(state.regimen.interval))).toFixed(2)}mg / 주`;
+  const sumPill = document.getElementById('regimen-summary-pill');
+  if (sumPill) sumPill.textContent = `${state.regimen.dose}mg · ${state.regimen.interval}일마다`;
 
   const dosesEl = document.getElementById('regimen-doses');
   if (dosesEl) {
@@ -345,3 +347,12 @@ function bindInjectionForm() {
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindInjectionForm);
 else bindInjectionForm();
+
+function toggleRegimenCard() {
+  const body = document.getElementById('regimen-card-body');
+  const btn = document.getElementById('regimen-toggle-btn');
+  if (!body) return;
+  const willOpen = body.classList.contains('hidden');
+  body.classList.toggle('hidden', !willOpen);
+  if (btn) btn.textContent = willOpen ? '접기 ▴' : '변경 ▾';
+}
