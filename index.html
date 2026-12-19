@@ -2317,6 +2317,41 @@
     </div>
   </div>
 
+
+  <!-- 감량 인증 카드 미리보기 모달 -->
+  <div id="report-card-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeReportCardModal()">
+    <div class="bg-white rounded-2xl max-w-md w-full p-4 sm:p-5 shadow-2xl space-y-3.5 max-h-[92vh] overflow-y-auto" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+        <div>
+          <h4 class="font-bold text-slate-900 text-base">감량 인증 카드</h4>
+          <p class="text-[11px] text-slate-500 mt-0.5">스타일을 고른 뒤 저장하거나 바로 공유하세요.</p>
+        </div>
+        <button type="button" onclick="closeReportCardModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 font-bold">✕</button>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5">
+          <button type="button" data-rc-style="black" onclick="setReportCardStyle('black')" class="rc-style-btn px-3 py-1.5 rounded-lg text-xs font-bold">매트 블랙</button>
+          <button type="button" data-rc-style="white" onclick="setReportCardStyle('white')" class="rc-style-btn px-3 py-1.5 rounded-lg text-xs font-bold">화이트</button>
+          <button type="button" data-rc-style="theme" onclick="setReportCardStyle('theme')" class="rc-style-btn px-3 py-1.5 rounded-lg text-xs font-bold">내 테마</button>
+        </div>
+        <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 cursor-pointer">
+          <input id="rc-hide-weight-chk" type="checkbox" onchange="toggleReportCardPrivacy(this.checked)" class="rounded border-slate-300 text-slate-900 focus:ring-slate-900" />
+          체중 숫자 가리기
+        </label>
+      </div>
+
+      <div class="rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
+        <canvas id="report-card-canvas" class="w-full h-auto block"></canvas>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 pt-0.5">
+        <button type="button" onclick="saveReportCardPng()" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-extrabold transition-colors">⬇ 이미지 저장 (PNG)</button>
+        <button type="button" onclick="shareReportCardImage()" class="py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold transition-colors">📤 바로 공유하기</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 토스트 알림 -->
   <div id="toast-box" class="hidden fixed bottom-20 md:bottom-6 right-4 left-4 md:left-auto z-50 flex justify-center md:justify-end pointer-events-none">
     <div id="toast-inner" class="px-4 py-3 rounded-xl shadow-lg text-xs font-bold bg-slate-900 text-white pointer-events-auto"></div>
@@ -2330,7 +2365,7 @@
   <script src="./js/injections.js?v=20261215"></script>
   <script src="./js/stock.js?v=20261215"></script>
   <script src="./js/simulator.js?v=20261215"></script>
-  <script src="./js/body.js?v=20261219g"></script>
+  <script src="./js/body.js?v=20261219l"></script>
   <script src="./js/meals.js?v=20261219i"></script>
   <script src="./js/demo.js?v=20261219g"></script>
   <script type="module" src="./js/cloud.js?v=20261219h"></script>
