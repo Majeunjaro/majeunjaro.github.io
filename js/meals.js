@@ -251,12 +251,61 @@ function deleteMealEntry(mealId) {
   showToast(`'${target?.name || '식사'}' 기록을 삭제했습니다.`);
 }
 
+function renderDashboardMealSummary(d, today, meals, totals) {
+  const sumEl = document.getElementById('dash-meal-summary-metrics');
+  const listEl = document.getElementById('dash-meal-recent-list');
+  const dateEl = document.getElementById('dash-meal-date-label');
+  if (!sumEl || !listEl) return;
+
+  if (dateEl) dateEl.textContent = d === today ? '오늘' : formatShortDate(d);
+  const goals = typeof getRecommendedHabitGoals === 'function' ? getRecommendedHabitGoals(d) : { proteinGoal: 80 };
+  const proPct = Math.min(100, Math.round((totals.protein / (goals.proteinGoal || 80)) * 100));
+
+  sumEl.innerHTML = `
+    <div class="flex items-baseline justify-between gap-2">
+      <div>
+        <span class="text-2xl font-extrabold tracking-tight text-slate-900 tabular-nums">${totals.calories.toLocaleString()}</span>
+        <span class="text-xs font-medium text-slate-400 ml-1">kcal</span>
+      </div>
+      <div class="flex items-center gap-3 text-[11px] font-semibold tabular-nums text-slate-500">
+        <span>단 <strong class="text-slate-900">${totals.protein}g</strong></span>
+        <span>탄 <strong class="text-slate-700">${totals.carbs}g</strong></span>
+        <span>지 <strong class="text-slate-700">${totals.fat}g</strong></span>
+      </div>
+    </div>
+    <div class="mt-2.5 space-y-1">
+      <div class="flex items-center justify-between text-[11px]">
+        <span class="text-slate-500 font-medium">단백질 목표 달성</span>
+        <span class="font-bold text-slate-800 tabular-nums">${totals.protein} / ${goals.proteinGoal}g (${proPct}%)</span>
+      </div>
+      <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+        <div class="h-full bg-slate-900 rounded-full transition-all duration-300" style="width:${proPct}%"></div>
+      </div>
+    </div>`;
+
+  if (meals.length === 0) {
+    listEl.innerHTML = `<div class="text-xs text-slate-400 py-3 text-center">오늘 기록된 식단이 없습니다. 사진으로 칼로리를 예측하거나 직접 추가해 보세요.</div>`;
+    return;
+  }
+
+  listEl.innerHTML = meals.slice(-3).reverse().map(m => {
+    const meta = MEAL_TYPES.find(t => t.id === m.type) || MEAL_TYPES[1];
+    return `
+      <div class="flex items-center justify-between gap-2 py-2 border-t border-slate-100 text-xs">
+        <div class="min-w-0 flex items-center gap-2">
+          <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-semibold shrink-0">${meta.label}</span>
+          <span class="font-semibold text-slate-800 truncate">${escapeHtml(m.name)}</span>
+        </div>
+        <span class="text-[11px] font-bold text-slate-600 tabular-nums shrink-0">${(Number(m.calories) || 0).toLocaleString()} kcal</span>
+      </div>`;
+  }).join('');
+}
+
 function renderMealsSection() {
   updateMealApiBadge();
   const listEl = document.getElementById('meal-log-list');
   const sumEl = document.getElementById('meal-summary-bar');
   const dateBadge = document.getElementById('meal-date-badge');
-  if (!listEl || !sumEl) return;
 
   const today = getTodayStr();
   const d = state.inspectDate || today;
@@ -270,43 +319,48 @@ function renderMealsSection() {
     fat: acc.fat + (Number(m.fat) || 0)
   }), { calories: 0, protein: 0, carbs: 0, fat: 0 });
 
+  // 메인(홈) 요약 카드 동기화
+  renderDashboardMealSummary(d, today, meals, totals);
+
+  if (!listEl || !sumEl) return;
+
   sumEl.innerHTML = `
-    <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-2.5 text-center">
-      <div class="text-[10px] font-bold text-slate-500">총 칼로리</div>
-      <div class="text-sm font-extrabold text-slate-900">${totals.calories.toLocaleString()} <span class="text-[10px] font-semibold text-slate-400">kcal</span></div>
+    <div class="rounded-xl bg-slate-50 border border-slate-200/70 p-3">
+      <div class="text-[11px] font-medium text-slate-500">총 칼로리</div>
+      <div class="text-lg font-extrabold text-slate-900 tabular-nums mt-0.5">${totals.calories.toLocaleString()} <span class="text-[11px] font-medium text-slate-400">kcal</span></div>
     </div>
-    <div class="rounded-xl bg-emerald-50/70 border border-emerald-200/70 p-2.5 text-center">
-      <div class="text-[10px] font-bold text-emerald-700">단백질</div>
-      <div class="text-sm font-extrabold text-emerald-800">${totals.protein} <span class="text-[10px] font-semibold text-emerald-600">g</span></div>
+    <div class="rounded-xl bg-slate-50 border border-slate-200/70 p-3">
+      <div class="text-[11px] font-medium text-slate-500">단백질</div>
+      <div class="text-lg font-extrabold text-slate-900 tabular-nums mt-0.5">${totals.protein} <span class="text-[11px] font-medium text-slate-400">g</span></div>
     </div>
-    <div class="rounded-xl bg-amber-50/70 border border-amber-200/70 p-2.5 text-center">
-      <div class="text-[10px] font-bold text-amber-700">탄수화물</div>
-      <div class="text-sm font-extrabold text-amber-800">${totals.carbs} <span class="text-[10px] font-semibold text-amber-600">g</span></div>
+    <div class="rounded-xl bg-slate-50 border border-slate-200/70 p-3">
+      <div class="text-[11px] font-medium text-slate-500">탄수화물</div>
+      <div class="text-lg font-extrabold text-slate-900 tabular-nums mt-0.5">${totals.carbs} <span class="text-[11px] font-medium text-slate-400">g</span></div>
     </div>
-    <div class="rounded-xl bg-rose-50/70 border border-rose-200/70 p-2.5 text-center">
-      <div class="text-[10px] font-bold text-rose-700">지방</div>
-      <div class="text-sm font-extrabold text-rose-800">${totals.fat} <span class="text-[10px] font-semibold text-rose-600">g</span></div>
+    <div class="rounded-xl bg-slate-50 border border-slate-200/70 p-3">
+      <div class="text-[11px] font-medium text-slate-500">지방</div>
+      <div class="text-lg font-extrabold text-slate-900 tabular-nums mt-0.5">${totals.fat} <span class="text-[11px] font-medium text-slate-400">g</span></div>
     </div>`;
 
   if (meals.length === 0) {
-    listEl.innerHTML = `<div class="text-xs text-slate-400 text-center py-4 bg-slate-50/70 rounded-xl border border-dashed border-slate-200">등록된 식단이 없습니다. 사진을 올려 AI로 칼로리를 예측하거나 직접 입력해 보세요.</div>`;
+    listEl.innerHTML = `<div class="text-xs text-slate-400 text-center py-8 bg-slate-50/70 rounded-xl border border-dashed border-slate-200">등록된 식단이 없습니다. 사진을 올려 AI로 칼로리를 예측하거나 직접 입력해 보세요.</div>`;
     return;
   }
 
   listEl.innerHTML = meals.map(m => {
     const meta = MEAL_TYPES.find(t => t.id === m.type) || MEAL_TYPES[1];
     return `
-      <div class="flex items-center justify-between gap-3 rounded-xl bg-white border border-slate-200 px-3.5 py-2.5 text-xs">
+      <div class="flex items-center justify-between gap-3 rounded-xl bg-white border border-slate-200/80 px-4 py-3 text-xs hover:border-slate-300 transition-colors">
         <div class="min-w-0 flex-1">
-          <div class="flex items-center gap-1.5 flex-wrap">
-            <span class="px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-bold shrink-0">${meta.emoji} ${meta.label}</span>
-            <span class="font-extrabold text-slate-900 truncate">${escapeHtml(m.name)}</span>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-semibold shrink-0">${meta.label}</span>
+            <span class="font-bold text-slate-900 truncate">${escapeHtml(m.name)}</span>
           </div>
-          <div class="text-[11px] text-slate-500 mt-0.5">
-            <strong class="text-slate-800">${(Number(m.calories) || 0).toLocaleString()} kcal</strong> · 단 ${m.protein || 0}g · 탄 ${m.carbs || 0}g · 지 ${m.fat || 0}g
+          <div class="text-[11px] text-slate-500 mt-1 tabular-nums">
+            <strong class="text-slate-900">${(Number(m.calories) || 0).toLocaleString()} kcal</strong> · 단백질 ${m.protein || 0}g · 탄수화물 ${m.carbs || 0}g · 지방 ${m.fat || 0}g
           </div>
         </div>
-        <button type="button" onclick="deleteMealEntry('${escapeHtml(m.id)}')" class="p-1.5 rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition-colors shrink-0" title="삭제">✕</button>
+        <button type="button" onclick="deleteMealEntry('${escapeHtml(m.id)}')" class="px-2 py-1 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-rose-600 transition-colors shrink-0 text-[11px] font-semibold" title="삭제">삭제</button>
       </div>`;
   }).join('');
 }
