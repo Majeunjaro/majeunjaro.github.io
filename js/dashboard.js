@@ -1,3 +1,5 @@
+function setTimelineRange(r) { state.timelineRange = r; renderDashboard(); }
+
 // =========================================================================
 // 마즌자로 · 대시보드 모듈 (js/dashboard.js)
 // 오늘의 농도 · 일별 스크롤 · 권장 부위 · 퀵펜 진행 카드 · 식욕/부작용 농도 분석 · 수분/단백질/공복 · 타임라인 차트
@@ -432,20 +434,47 @@ function renderDashboard() {
     return { val: valid.length > 0 ? valid[valid.length - 1][field] : null, prev: valid.length > 1 ? valid[valid.length - 2][field] : null };
   };
   const wPair = getLatestPair('weight'), fPair = getLatestPair('effBodyFat'), mPair = getLatestPair('effMuscle'), bPair = getLatestPair('effBmr');
+  const getFirstVal = (field) => {
+    const valid = analyzedBody.filter(b => b[field] != null);
+    return valid.length > 0 ? valid[0][field] : null;
+  };
   const kpis = [
-    { label: '최신 체중', val: wPair.val, prev: wPair.prev, unit: 'kg', goodDown: true, color: 'text-slate-900' },
-    { label: '체지방량', val: fPair.val, prev: fPair.prev, unit: 'kg', goodDown: true, color: 'text-rose-600' },
-    { label: '골격근량', val: mPair.val, prev: mPair.prev, unit: 'kg', goodDown: false, color: 'text-emerald-600' },
-    { label: '기초대사량', val: bPair.val, prev: bPair.prev, unit: 'kcal', goodDown: false, color: 'text-amber-600' }
+    { label: '최신 체중', val: wPair.val, prev: wPair.prev, first: getFirstVal('weight'), unit: 'kg', goodDown: true, isWeight: true },
+    { label: '체지방량', val: fPair.val, prev: fPair.prev, first: getFirstVal('effBodyFat'), unit: 'kg', goodDown: true },
+    { label: '골격근량', val: mPair.val, prev: mPair.prev, first: getFirstVal('effMuscle'), unit: 'kg', goodDown: false },
+    { label: '기초대사량', val: bPair.val, prev: bPair.prev, first: getFirstVal('effBmr'), unit: 'kcal', goodDown: false }
   ];
   document.getElementById('dash-kpi-grid').innerHTML = kpis.map(k => {
     const diff = (k.val != null && k.prev != null) ? Number((k.val - k.prev).toFixed(1)) : null;
+    const totalDiff = (k.val != null && k.first != null && k.first !== k.val) ? Number((k.val - k.first).toFixed(1)) : null;
     const isGood = diff === null ? null : (k.goodDown ? diff <= 0 : diff >= 0);
+    const totalGood = totalDiff === null ? null : (k.goodDown ? totalDiff <= 0 : totalDiff >= 0);
+    let goalBarHtml = '';
+    if (k.isWeight && k.val != null && state.goalWeight != null && k.first != null && k.first !== state.goalWeight) {
+      const pct = Math.max(0, Math.min(100, Math.round(((k.first - k.val) / (k.first - state.goalWeight)) * 100)));
+      const rem = Number((k.val - state.goalWeight).toFixed(1));
+      goalBarHtml = `
+        <div class="mt-2.5 pt-2 border-t border-slate-100 space-y-1">
+          <div class="flex items-center justify-between text-[10px] font-bold">
+            <span class="text-slate-500">목표 ${state.goalWeight}kg</span>
+            <span class="text-indigo-700 tabular-nums">${rem > 0 ? `${rem}kg 남음` : '목표 달성!'}</span>
+          </div>
+          <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+            <div class="h-full bg-indigo-600 rounded-full" style="width:${pct}%"></div>
+          </div>
+        </div>`;
+    }
     return `
-      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-        <div class="text-xs font-semibold text-slate-500">${k.label}</div>
-        <div class="text-2xl font-extrabold mt-1 ${k.color}">${k.val != null ? k.val : '-'}<span class="text-xs font-semibold text-slate-400 ml-1">${k.unit}</span></div>
-        <div class="mt-1 text-[11px] font-semibold">${diff !== null ? `<span class="${isGood ? 'text-emerald-600' : 'text-rose-500'}">직전 대비 ${diff > 0 ? '+' + diff : diff} ${k.unit}</span>` : '<span class="text-slate-400">기록 대기 중</span>'}</div>
+      <div class="surface-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-xs font-bold text-slate-500">${k.label}</span>
+            ${totalDiff !== null ? `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md ${totalGood ? 'bg-indigo-50 text-indigo-700' : 'bg-rose-50 text-rose-600'} tabular-nums">누적 ${totalDiff > 0 ? '+' + totalDiff : totalDiff}</span>` : ''}
+          </div>
+          <div class="text-2xl sm:text-3xl font-black tracking-tight mt-1.5 text-slate-900 tabular-nums">${k.val != null ? k.val : '-'}<span class="text-xs font-semibold text-slate-400 ml-1">${k.unit}</span></div>
+          <div class="mt-1 text-[11px] font-semibold tabular-nums">${diff !== null ? `<span class="${isGood ? 'text-emerald-600' : 'text-rose-500'}">직전 대비 ${diff > 0 ? '+' + diff : diff} ${k.unit}</span>` : '<span class="text-slate-400">기록 대기 중</span>'}</div>
+        </div>
+        ${goalBarHtml}
       </div>`;
   }).join('');
 
@@ -458,35 +487,85 @@ function renderDashboard() {
   if (typeof Chart !== 'undefined') {
     if (charts.timeline) charts.timeline.destroy();
     if (hasData) {
+      const isDark = document.documentElement.classList.contains('dark');
+      const gridColor = isDark ? 'rgba(148,163,184,0.12)' : 'rgba(15,23,42,0.06)';
+      const tickSubColor = isDark ? '#94a3b8' : '#64748b';
+      const weightLineColor = isDark ? '#f1f5f9' : '#0f172a';
+      const accentHex = getThemeAccentHex();
+      const rangeMode = state.timelineRange || '21';
+      document.querySelectorAll('.timeline-range-btn').forEach(btn => {
+        const active = btn.dataset.tlRange === rangeMode;
+        btn.className = `timeline-range-btn px-2.5 py-1 rounded-md text-[11px] font-bold transition-all ${
+          active ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-800'
+        }`;
+      });
+      let pastDays = 21;
+      if (rangeMode === '30') pastDays = 30;
+      else if (rangeMode === 'all') {
+        const allDates = [...sortedInj.map(x => x.date), ...sortedBody.map(x => x.date)].sort();
+        if (allDates.length > 0) pastDays = Math.max(21, Math.min(180, Math.round(diffDays(today, allDates[0]))));
+      }
+      const futureDays = 14;
       const bodyMap = new Map(sortedBody.map(b => [b.date, b]));
-      const labels = [], actualArr = [], projArr = [], weightArr = [];
-      for (let offset = -21; offset <= 14; offset++) {
+      const dateKeys = [], labels = [], actualArr = [], projArr = [], weightArr = [];
+      for (let offset = -pastDays; offset <= futureDays; offset++) {
         const d = addDays(today, offset);
+        dateKeys.push(d);
         labels.push(offset === 0 ? `${formatShortDate(d)}(오늘)` : formatShortDate(d));
         actualArr.push(offset <= 0 ? calcConcOnDate(sortedInj, d, true) : null);
         projArr.push(offset >= 0 ? calcConcOnDate(projInj, d, true) : null);
         const b = bodyMap.get(d);
         weightArr.push(b ? b.weight : null);
       }
-      const accentHex = getThemeAccentHex();
       const datasets = [
-        { label: '실제 체내 농도 (mg)', data: actualArr, yAxisID: 'yConc', borderColor: accentHex, backgroundColor: `${accentHex}28`, fill: true, borderWidth: 2.5, tension: 0.25, pointRadius: 0 },
-        { label: '예정 주기 예상 농도 (mg)', data: projArr, yAxisID: 'yConc', borderColor: '#8b5cf6', borderWidth: 2, borderDash: [5, 4], tension: 0.25, pointRadius: 0 }
+        { label: '실제 체내 농도 (mg)', data: actualArr, yAxisID: 'yConc', borderColor: accentHex, backgroundColor: `${accentHex}22`, fill: true, borderWidth: 2.2, tension: 0.3, pointRadius: 0, pointHoverRadius: 4 },
+        { label: '예정 예상 농도 (mg)', data: projArr, yAxisID: 'yConc', borderColor: `${accentHex}99`, borderWidth: 2, borderDash: [5, 4], tension: 0.3, pointRadius: 0, pointHoverRadius: 4 }
       ];
       const hasWeight = weightArr.some(v => v != null);
       const scales = {
-        x: { ticks: { font: { size: 10 }, maxTicksLimit: 10 }, grid: { display: false } }
+        x: { ticks: { font: { size: 10 }, color: tickSubColor, maxTicksLimit: 10 }, grid: { display: false } }
       };
       if (hasWeight) {
-        const wb = typeof computeNiceBounds === 'function' ? computeNiceBounds(weightArr, [], 'kg') : { min: undefined, max: undefined };
-        scales.yWeight = { position: 'left', min: wb.min, max: wb.max, ticks: { font: { size: 10 }, color: '#059669', callback: v => `${Number(v).toFixed(1)}kg` } };
-        datasets.push({ label: '체중 (kg)', data: weightArr, yAxisID: 'yWeight', borderColor: '#059669', backgroundColor: '#059669', borderWidth: 2.5, spanGaps: true, tension: 0.25, pointRadius: 3.5 });
+        const validW = weightArr.filter(v => v != null);
+        const includeGoal = state.goalWeight != null && validW.length > 0 && Math.abs(Math.min(...validW) - state.goalWeight) <= 5.0;
+        const wb = typeof computeNiceBounds === 'function' ? computeNiceBounds(weightArr, includeGoal ? [state.goalWeight] : [], 'kg') : { min: undefined, max: undefined };
+        scales.yWeight = { position: 'left', min: wb.min, max: wb.max, grid: { color: gridColor }, ticks: { font: { size: 10, weight: '600' }, color: weightLineColor, callback: v => `${Number(v).toFixed(1)}kg` } };
+        datasets.push({ label: '체중 (kg)', data: weightArr, yAxisID: 'yWeight', borderColor: weightLineColor, backgroundColor: weightLineColor, borderWidth: 2.6, spanGaps: true, tension: 0.25, pointRadius: 3.5, pointHoverRadius: 5.5 });
+        if (includeGoal) {
+          datasets.push({ label: `목표 (${state.goalWeight}kg)`, data: labels.map(() => state.goalWeight), yAxisID: 'yWeight', borderColor: `${accentHex}bb`, borderWidth: 1.6, borderDash: [6, 4], pointRadius: 0 });
+        }
       }
-      scales.yConc = { position: 'right', beginAtZero: true, grid: { drawOnChartArea: !hasWeight }, ticks: { font: { size: 10 }, color: accentHex, callback: v => `${v}mg` } };
+      scales.yConc = { position: 'right', beginAtZero: true, grid: { drawOnChartArea: !hasWeight, color: gridColor }, ticks: { font: { size: 10, weight: '600' }, color: accentHex, callback: v => `${v}mg` } };
       charts.timeline = new Chart(document.getElementById('timeline-chart'), {
         type: 'line',
         data: { labels, datasets },
-        options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, scales, plugins: { legend: { labels: { boxWidth: 11, font: { size: 11 } } } } }
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          scales,
+          plugins: {
+            legend: { labels: { boxWidth: 10, usePointStyle: true, pointStyle: 'circle', font: { size: 11 }, color: tickSubColor } },
+            tooltip: {
+              callbacks: {
+                afterBody: (items) => {
+                  const idx = items?.[0]?.dataIndex;
+                  if (idx == null) return [];
+                  const dKey = dateKeys[idx];
+                  const notes = [];
+                  const appSc = state.appetiteLogs?.[dKey];
+                  if (appSc) notes.push(`식욕 억제: ${appSc}점`);
+                  const seArr = state.sideEffectLogs?.[dKey];
+                  if (Array.isArray(seArr) && seArr.length > 0 && typeof SIDE_EFFECT_OPTIONS !== 'undefined') {
+                    const names = seArr.map(id => SIDE_EFFECT_OPTIONS.find(x => x.id === id)?.label || id).join(', ');
+                    notes.push(`부작용: ${names}`);
+                  }
+                  return notes;
+                }
+              }
+            }
+          }
+        }
       });
     }
   }
