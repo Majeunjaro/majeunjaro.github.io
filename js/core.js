@@ -18,49 +18,92 @@ const SITE_LEGACY_MAP = {
 const FEEDBACK_EMAIL = 'myongkkoyariong@gmail.com';
 const THEME_STORAGE_KEY = 'mj_theme_pref_v1';
 const THEME_PRESETS = {
-  indigo: {
-    label: '인디고', swatch: '#4f46e5',
+  lavender: {
+    label: '라벤더', swatch: '#8b7ec8',
     vars: {
-      '--accent-50': '#eef2ff', '--accent-100': '#e0e7ff', '--accent-200': '#c7d2fe',
-      '--accent-500': '#6366f1', '--accent-600': '#4f46e5', '--accent-700': '#4338ca',
-      '--accent-800': '#3730a3', '--accent-900': '#312e81',
-      '--accent-grad-from': '#4f46e5', '--accent-grad-via': '#4338ca', '--accent-grad-to': '#6d28d9'
-    }
-  },
-  emerald: {
-    label: '에메랄드', swatch: '#059669',
-    vars: {
-      '--accent-50': '#ecfdf5', '--accent-100': '#d1fae5', '--accent-200': '#a7f3d0',
-      '--accent-500': '#10b981', '--accent-600': '#059669', '--accent-700': '#047857',
-      '--accent-800': '#065f46', '--accent-900': '#064e3b',
-      '--accent-grad-from': '#059669', '--accent-grad-via': '#047857', '--accent-grad-to': '#0f766e'
-    }
-  },
-  ocean: {
-    label: '오션', swatch: '#0284c7',
-    vars: {
-      '--accent-50': '#f0f9ff', '--accent-100': '#e0f2fe', '--accent-200': '#bae6fd',
-      '--accent-500': '#0ea5e9', '--accent-600': '#0284c7', '--accent-700': '#0369a1',
-      '--accent-800': '#075985', '--accent-900': '#0c4a6e',
-      '--accent-grad-from': '#0284c7', '--accent-grad-via': '#0369a1', '--accent-grad-to': '#1d4ed8'
+      '--accent-50': '#f4f2fc', '--accent-100': '#ebe7f9', '--accent-200': '#d7cef3',
+      '--accent-500': '#9b8fe0', '--accent-600': '#7f72c7', '--accent-700': '#6356ad',
+      '--accent-800': '#4c4189', '--accent-900': '#362e63',
+      '--accent-hero-bg': '#ece8fb', '--accent-hero-border': '#d7cef3',
+      '--accent-hero-ink': '#2e2657', '--accent-hero-sub': '#5a4f96',
+      '--accent-hero-dark-bg': '#25213b', '--accent-grad-from': '#7f72c7', '--accent-grad-via': '#7f72c7', '--accent-grad-to': '#7f72c7'
     }
   },
   rose: {
-    label: '로즈', swatch: '#e11d48',
+    label: '로즈', swatch: '#d97a8b',
     vars: {
-      '--accent-50': '#fff1f2', '--accent-100': '#ffe4e6', '--accent-200': '#fecdd3',
-      '--accent-500': '#f43f5e', '--accent-600': '#e11d48', '--accent-700': '#be123c',
-      '--accent-800': '#9f1239', '--accent-900': '#881337',
-      '--accent-grad-from': '#e11d48', '--accent-grad-via': '#be123c', '--accent-grad-to': '#9333ea'
+      '--accent-50': '#fdf3f5', '--accent-100': '#fae6ea', '--accent-200': '#f3cfd6',
+      '--accent-500': '#df8898', '--accent-600': '#c9687a', '--accent-700': '#a84f60',
+      '--accent-800': '#843b49', '--accent-900': '#612a35',
+      '--accent-hero-bg': '#fce8ec', '--accent-hero-border': '#f3cfd6',
+      '--accent-hero-ink': '#59242f', '--accent-hero-sub': '#8f4755',
+      '--accent-hero-dark-bg': '#362027', '--accent-grad-from': '#c9687a', '--accent-grad-via': '#c9687a', '--accent-grad-to': '#c9687a'
     }
   },
-  amber: {
-    label: '앰버', swatch: '#d97706',
+  mint: {
+    label: '민트', swatch: '#56b3a1',
     vars: {
-      '--accent-50': '#fffbeb', '--accent-100': '#fef3c7', '--accent-200': '#fde68a',
-      '--accent-500': '#f59e0b', '--accent-600': '#d97706', '--accent-700': '#b45309',
-      '--accent-800': '#92400e', '--accent-900': '#78350f',
-      '--accent-grad-from': '#d97706', '--accent-grad-via': '#b45309', '--accent-grad-to': '#ea580c'
+      '--accent-50': '#effaf7', '--accent-100': '#ddf3ee', '--accent-200': '#bce6dc',
+      '--accent-500': '#63bea9', '--accent-600': '#449e8b', '--accent-700': '#347d6d',
+      '--accent-800': '#265f53', '--accent-900': '#1b453c',
+      '--accent-hero-bg': '#e1f5f0', '--accent-hero-border': '#bce6dc',
+      '--accent-hero-ink': '#163f36', '--accent-hero-sub': '#336e61',
+      '--accent-hero-dark-bg': '#192e2b', '--accent-grad-from': '#449e8b', '--accent-grad-via': '#449e8b', '--accent-grad-to': '#449e8b'
+    }
+  },
+  sky: {
+    label: '블루', swatch: '#659fd1',
+    vars: {
+      '--accent-50': '#f0f6fc', '--accent-100': '#e0eef9', '--accent-200': '#c2ddf2',
+      '--accent-500': '#70a8d8', '--accent-600': '#4e89bd', '--accent-700': '#3a6c99',
+      '--accent-800': '#2b5173', '--accent-900': '#1e3952',
+      '--accent-hero-bg': '#e4f0fb', '--accent-hero-border': '#c2ddf2',
+      '--accent-hero-ink': '#1b354d', '--accent-hero-sub': '#3a6287',
+      '--accent-hero-dark-bg': '#1b2836', '--accent-grad-from': '#4e89bd', '--accent-grad-via': '#4e89bd', '--accent-grad-to': '#4e89bd'
+    }
+  },
+  sage: {
+    label: '그린', swatch: '#78a377',
+    vars: {
+      '--accent-50': '#f2f7f2', '--accent-100': '#e3efe3', '--accent-200': '#c7dfc7',
+      '--accent-500': '#84af83', '--accent-600': '#618d60', '--accent-700': '#4b704a',
+      '--accent-800': '#385537', '--accent-900': '#273c26',
+      '--accent-hero-bg': '#e6f1e6', '--accent-hero-border': '#c7dfc7',
+      '--accent-hero-ink': '#233822', '--accent-hero-sub': '#476946',
+      '--accent-hero-dark-bg': '#1d2b1f', '--accent-grad-from': '#618d60', '--accent-grad-via': '#618d60', '--accent-grad-to': '#618d60'
+    }
+  },
+  peach: {
+    label: '피치', swatch: '#df9470',
+    vars: {
+      '--accent-50': '#fdf4ef', '--accent-100': '#fae8de', '--accent-200': '#f3d0bd',
+      '--accent-500': '#e49e7b', '--accent-600': '#cc7c55', '--accent-700': '#a6603e',
+      '--accent-800': '#7f472c', '--accent-900': '#5c331f',
+      '--accent-hero-bg': '#fcede5', '--accent-hero-border': '#f3d0bd',
+      '--accent-hero-ink': '#542c1a', '--accent-hero-sub': '#8d5336',
+      '--accent-hero-dark-bg': '#33241d', '--accent-grad-from': '#cc7c55', '--accent-grad-via': '#cc7c55', '--accent-grad-to': '#cc7c55'
+    }
+  },
+  butter: {
+    label: '버터', swatch: '#d1b058',
+    vars: {
+      '--accent-50': '#fcf9ee', '--accent-100': '#f7f1d9', '--accent-200': '#ede1b3',
+      '--accent-500': '#d7b863', '--accent-600': '#b5943c', '--accent-700': '#8e732b',
+      '--accent-800': '#6b561f', '--accent-900': '#4c3d15',
+      '--accent-hero-bg': '#f8f2dc', '--accent-hero-border': '#ede1b3',
+      '--accent-hero-ink': '#473913', '--accent-hero-sub': '#786122',
+      '--accent-hero-dark-bg': '#2e2a1b', '--accent-grad-from': '#b5943c', '--accent-grad-via': '#b5943c', '--accent-grad-to': '#b5943c'
+    }
+  },
+  slate: {
+    label: '모노', swatch: '#64748b',
+    vars: {
+      '--accent-50': '#f4f5f7', '--accent-100': '#e8ebef', '--accent-200': '#d1d6de',
+      '--accent-500': '#64748b', '--accent-600': '#475569', '--accent-700': '#334155',
+      '--accent-800': '#1e293b', '--accent-900': '#0f172a',
+      '--accent-hero-bg': '#eef0f4', '--accent-hero-border': '#d6dce5',
+      '--accent-hero-ink': '#1e293b', '--accent-hero-sub': '#475569',
+      '--accent-hero-dark-bg': '#1e293b', '--accent-grad-from': '#475569', '--accent-grad-via': '#475569', '--accent-grad-to': '#475569'
     }
   }
 };
@@ -332,7 +375,7 @@ function saveAll(skipCloudSync = false) {
   } catch (e) {
     showToast('저장 공간이 부족합니다. 오래된 사진을 정리해 주세요.', 'error');
   }
-  if (!skipCloudSync && window.CloudSync?.schedulePush) window.CloudSync.schedulePush();
+  if (!skipCloudSync && !window.__MJ_DEMO_MODE__ && window.CloudSync?.schedulePush) window.CloudSync.schedulePush();
 }
 
 // =========================================================================
@@ -433,7 +476,7 @@ async function importFullBackupJson(e) {
 function getThemeAccentHex() { return (THEME_PRESETS[state.theme?.color] || THEME_PRESETS.indigo).swatch; }
 function applyTheme(redrawCharts = false) {
   const mode = state.theme?.mode === 'dark' ? 'dark' : 'light';
-  const colorKey = THEME_PRESETS[state.theme?.color] ? state.theme.color : 'indigo';
+  const colorKey = THEME_PRESETS[state.theme?.color] ? state.theme.color : 'lavender';
   const preset = THEME_PRESETS[colorKey];
   document.documentElement.classList.toggle('dark', mode === 'dark');
   Object.entries(preset.vars).forEach(([k, v]) => document.documentElement.style.setProperty(k, v));
@@ -458,7 +501,7 @@ function renderThemeModalUI() {
   });
   const grid = document.getElementById('theme-color-grid');
   if (grid) {
-    const cur = state.theme?.color || 'indigo';
+    const cur = state.theme?.color || 'lavender';
     grid.innerHTML = Object.entries(THEME_PRESETS).map(([key, p]) => `
       <button type="button" onclick="setThemeColor('${key}')" class="flex flex-col items-center gap-1 p-2 rounded-xl border transition-all ${
         cur === key ? 'border-indigo-600 bg-indigo-50 ring-1 ring-indigo-500' : 'border-slate-200 bg-slate-50 hover:bg-slate-100'
@@ -886,3 +929,10 @@ function initApp() {
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initApp);
 else initApp();
 window.onload = function () { initApp(); try { renderCurrentTab(); } catch (_) {} };
+
+function openChangelogModal() {
+  document.getElementById('changelog-modal')?.classList.remove('hidden');
+}
+function closeChangelogModal() {
+  document.getElementById('changelog-modal')?.classList.add('hidden');
+}
