@@ -571,10 +571,31 @@ function closeThemeModal() { document.getElementById('theme-modal').classList.ad
 function syncHeaderLogoColor(preset, colorKey) {
   const logoWrap = document.getElementById('header-logo-bg');
   const waveGap = document.getElementById('header-logo-wave-gap');
-  if (!logoWrap) return;
   const bg = colorKey === 'slate' ? '#111827' : (preset?.swatch || '#111827');
-  logoWrap.style.background = bg;
+  const fg = colorKey === 'yellow' ? '#1c1917' : '#FFFFFF';
+  if (logoWrap) {
+    logoWrap.style.background = bg;
+    logoWrap.querySelectorAll('rect, path').forEach(el => {
+      if (el.id === 'header-logo-wave-gap') el.setAttribute('stroke', bg);
+      else if (el.getAttribute('stroke')) el.setAttribute('stroke', fg);
+      else el.setAttribute('fill', fg);
+    });
+  }
   if (waveGap) waveGap.setAttribute('stroke', bg);
+
+  // 브라우저 탭 파비콘도 현재 테마 색상으로 실시간 변경
+  try {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="116" fill="${bg}"/><g transform="translate(256,256) rotate(34)"><rect x="-32" y="-168" width="64" height="36" rx="16" fill="${fg}"/><rect x="-46" y="-118" width="92" height="206" rx="28" fill="${fg}"/><path d="M-34 74 L34 74 L22 126 Q18 140 0 140 Q-18 140 -22 126 Z" fill="${fg}"/><rect x="-9" y="132" width="18" height="44" rx="9" fill="${fg}"/></g><path d="M84 282 C136 282 146 196 196 196 C246 196 266 318 316 318 C366 318 378 232 428 232" fill="none" stroke="${bg}" stroke-width="54" stroke-linecap="round" stroke-linejoin="round"/><path d="M84 282 C136 282 146 196 196 196 C246 196 266 318 316 318 C366 318 378 232 428 232" fill="none" stroke="${fg}" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    const dataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    let fav = document.querySelector('link[rel="icon"][type="image/svg+xml"]');
+    if (!fav) {
+      fav = document.createElement('link');
+      fav.rel = 'icon';
+      fav.type = 'image/svg+xml';
+      document.head.appendChild(fav);
+    }
+    fav.href = dataUrl;
+  } catch (_) {}
 }
 function setThemeMode(mode) { state.theme.mode = mode === 'dark' ? 'dark' : 'light'; applyTheme(true); }
 function setThemeColor(colorKey) { if (!THEME_PRESETS[colorKey]) return; state.theme.color = colorKey; applyTheme(true); window.CloudSync?.trackEvent?.('theme_' + colorKey); }
