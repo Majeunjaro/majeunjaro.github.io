@@ -2484,26 +2484,37 @@
       </div>
       <div class="pt-2 border-t border-slate-100">
         <button type="button" onclick="toggleApiKeyBox()" class="w-full flex items-center justify-between text-[11px] font-bold text-slate-600 hover:text-indigo-600">
-          <span>🔑 공용 Gemini API 키 설정 (체성분 · 식단 AI · 의견)</span>
+          <span>🔑 공용 Gemini API 키 설정 (체성분 · 식단 · 운동 · 로드맵 · Q&amp;A)</span>
           <span id="api-key-toggle-icon">▼</span>
         </button>
         <div id="api-key-box" class="hidden mt-2.5 p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5 text-[11px]">
           <div class="rounded-lg bg-emerald-50 border border-emerald-200/70 px-2.5 py-1.5 text-[10px] font-bold text-emerald-900 leading-snug">
             ✓ 무료 등급 · 카드 등록 불필요 · 내 기기 브라우저에만 저장 (서버 전송 없음)
           </div>
-          <p class="text-slate-700 leading-relaxed font-extrabold">무료 Gemini API 키 3단계 연결:</p>
+          <p class="text-slate-700 leading-relaxed font-extrabold">무료 Gemini API 키 6단계 연결 (처음 1회만):</p>
           <ol class="list-decimal list-inside text-[10px] text-slate-600 space-y-1 leading-relaxed">
-            <li>Google AI Studio (<strong class="text-slate-800">aistudio.google.com</strong>)에 접속해 구글 로그인합니다. <a href="https://aistudio.google.com" target="_blank" rel="noopener noreferrer" class="ml-1 inline-flex items-center px-1.5 py-0.5 rounded bg-indigo-100 hover:bg-indigo-200 text-indigo-700 font-bold no-underline">새창 ↗</a></li>
-            <li><strong>Get API key → API 키 만들기(Create API key)</strong>로 <code class="px-1 py-0.5 rounded bg-slate-200 text-slate-700">AIza...</code> 또는 <code class="px-1 py-0.5 rounded bg-slate-200 text-slate-700">AQ...</code> 키를 생성해 복사합니다.</li>
-            <li>아래 칸에 붙여넣고 <strong>저장</strong>을 누르면 한 번 등록으로 계속 유지됩니다.</li>
+            <li><strong class="text-slate-800">aistudio.google.com/apikey</strong>에 접속해 <strong>개인 구글 계정(@gmail.com)</strong>으로 로그인합니다. <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="ml-1 inline-flex items-center px-1.5 py-0.5 rounded bg-indigo-100 hover:bg-indigo-200 text-indigo-700 font-bold no-underline">새창 ↗</a></li>
+            <li>환영 화면이 뜨면 검은색 <strong>시작하기 →</strong> 버튼을 누릅니다. <span class="text-slate-400">(바로 API 키 화면이 열리면 6번으로 이동)</span></li>
+            <li>“방문한 목적이 무엇인가요?” 화면에서 <strong>Gemini API 시작하기</strong> 선택 → <strong>계속 →</strong></li>
+            <li>“빌드를 시작하기 전에” 화면에서 <strong>맨 위 필수(*) 체크박스</strong>만 체크 → <strong>계속 →</strong> <span class="text-slate-400">(뉴스레터는 선택)</span></li>
+            <li>“첫 번째 API 호출하기” 코드 창은 무시하고 <strong>AI Studio로 이동 →</strong></li>
+            <li><strong>API 키</strong> 화면에서 이미 있는 키(파란 글씨 <code class="px-0.5 rounded bg-slate-200 text-slate-700">...</code>)를 눌러 <strong>API 키 세부정보</strong> 창을 연 뒤, <strong>API 키</strong> 줄 오른쪽 <strong>복사 아이콘(겹친 네모)</strong> 또는 맨 아래 <strong>키 복사</strong> 버튼을 눌러 복사하고 아래 칸에 붙여넣어 <strong>저장</strong>합니다. <span class="text-slate-400">(키가 없으면 우측 상단 <strong>API 키 만들기</strong> 먼저)</span></li>
           </ol>
+          <div class="rounded-lg bg-amber-50/90 border border-amber-200/80 px-2.5 py-1.5 text-[10px] text-amber-900 space-y-0.5 leading-relaxed">
+            <div>📱 <strong>모바일 팁</strong>: 키 목록이 비어 보이면 <strong>API 키</strong> 제목 바로 아래 <strong>모든 프로젝트 ⌄</strong> 버튼을 눌러 본인 프로젝트(예: <strong>Gemini</strong>)를 직접 선택하거나, 우측 상단 <strong>API 키 만들기</strong>를 바로 누르세요.</div>
+            <div>💡 <strong>permission denied</strong> 오류 시: 구글 계정이 여러 개 로그인된 상태일 때 자주 발생합니다. <strong>시크릿 탭</strong>에서 개인 <code class="px-0.5 rounded bg-amber-100">@gmail.com</code> 1개만 로그인해 보세요.</div>
+          </div>
           <div class="rounded-lg bg-white border border-slate-200/80 px-2.5 py-2 space-y-1 text-[10px] text-slate-600">
-            <div class="font-extrabold text-slate-800">등록하면 바로 열리는 AI 기능 4가지</div>
+            <div class="font-extrabold text-slate-800">등록하면 바로 열리는 AI 기능 8가지</div>
             <div class="grid grid-cols-2 gap-x-2 gap-y-0.5">
               <span>• 체성분(인바디) 사진 인식</span>
-              <span>• 식단 사진 칼로리 예측</span>
+              <span>• 식단 사진·품목별 분석</span>
               <span>• 없는 음식 AI 자동 검색</span>
-              <span>• 체성분·식단 AI 의견</span>
+              <span>• 삼성·애플 헬스 캡처 인식</span>
+              <span>• 프리필드·퀵펜 AI 로드맵</span>
+              <span>• 체성분·운동 AI 코칭 의견</span>
+              <span>• 시뮬레이터 AI 분석 의견</span>
+              <span>• 플로팅 AI 질문 팝업</span>
             </div>
             <p class="text-slate-400 pt-1 border-t border-slate-100">※ 오류·지연 시 위 모델 선택에서 다른 무료 모델로 바꿔 보세요. 무료 한도가 차면 잠시 후 다시 됩니다.</p>
           </div>
@@ -2516,10 +2527,11 @@
             </select>
           </div>
           <div class="flex items-center gap-1.5 pt-0.5">
-            <input id="custom-api-key-input" type="password" placeholder="AIza... 또는 AQ... 키를 여기에 붙여넣기" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500" />
-            <button type="button" onclick="saveCustomApiKey()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-white text-[11px] font-bold">저장</button>
+            <input id="custom-api-key-input" type="password" placeholder="AIza... 또는 AQ... 키를 여기에 붙여넣기" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500" />
+            <button type="button" onclick="navigator.clipboard?.readText?.().then(t=>{const el=document.getElementById('custom-api-key-input');if(el&&t){el.value=t.trim();if(typeof showToast==='function')showToast('클립보드에서 키를 붙여넣었습니다. 저장을 눌러주세요.');}}).catch(()=>{if(typeof showToast==='function')showToast('입력칸을 길게 눌러 직접 붙여넣어 주세요.','error');})" class="px-2 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-[11px] font-bold shrink-0">📋 붙여넣기</button>
+            <button type="button" onclick="saveCustomApiKey()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-white text-[11px] font-bold shrink-0">저장</button>
           </div>
-          <p class="text-[10px] text-slate-400">한 번 저장하면 체성분 사진 인식 · 식사 칼로리 예측 · AI 의견 분석에 공통으로 사용됩니다.</p>
+          <p class="text-[10px] text-slate-400">한 번 저장하면 인바디·식단·헬스 캡처·로드맵·AI 의견·질문 팝업에 공통으로 사용됩니다.</p>
         </div>
       </div>
       <div class="pt-2 border-t border-slate-100">
