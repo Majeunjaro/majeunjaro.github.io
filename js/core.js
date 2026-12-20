@@ -1232,3 +1232,36 @@ async function shareMajeunjaro() {
   }
 }
 window.shareMajeunjaro = shareMajeunjaro;
+
+function toggleQuickProfileBox(forceOpen) {
+  const box = document.getElementById('quick-profile-box');
+  const icon = document.getElementById('quick-profile-toggle-icon');
+  if (!box) return;
+  const open = typeof forceOpen === 'boolean' ? forceOpen : box.classList.contains('hidden');
+  box.classList.toggle('hidden', !open);
+  if (icon) icon.textContent = open ? '▲' : '▼';
+  if (open) {
+    const gEl = document.getElementById('qp-gender');
+    const hEl = document.getElementById('qp-height');
+    const wEl = document.getElementById('qp-goal-weight');
+    if (gEl) gEl.value = state.profile?.gender === 'female' ? 'female' : 'male';
+    if (hEl) hEl.value = state.profile?.height || '';
+    if (wEl) wEl.value = state.goalWeight || '';
+  }
+}
+
+function saveQuickProfileFromModal() {
+  const gVal = document.getElementById('qp-gender')?.value === 'female' ? 'female' : 'male';
+  const hRaw = parseFloat(document.getElementById('qp-height')?.value || '');
+  const wRaw = parseFloat(document.getElementById('qp-goal-weight')?.value || '');
+  if (!isNaN(hRaw) && (hRaw < 100 || hRaw > 230)) {
+    showToast('키는 100 ~ 230cm 사이로 입력해 주세요.', 'error');
+    return;
+  }
+  state.profile = normalizeProfile({ gender: gVal, height: isNaN(hRaw) ? null : hRaw });
+  state.goalWeight = (!isNaN(wRaw) && wRaw >= 30 && wRaw <= 250) ? Number(wRaw.toFixed(1)) : null;
+  saveAll();
+  if (typeof renderAll === 'function') renderAll();
+  toggleQuickProfileBox(false);
+  showToast('내 신체정보를 저장했습니다.');
+}

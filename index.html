@@ -1129,6 +1129,10 @@
               <option value="12.5">12.5 mg 펜</option>
               <option value="15">15 mg 펜</option>
             </select>
+            <select id="stock-add-pentype" class="px-2.5 py-2.5 rounded-xl border border-indigo-200 bg-white text-sm font-extrabold text-indigo-900 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="prefilled">프리필드</option>
+              <option value="kwikpen">퀵펜</option>
+            </select>
             <div class="grid grid-cols-4 gap-1.5 flex-1">
               <button type="button" onclick="quickAddPenStock(1)" class="py-2.5 px-2 rounded-xl bg-white hover:bg-indigo-600 hover:text-white border border-indigo-200 text-indigo-700 text-xs font-extrabold transition-colors">+1개</button>
               <button type="button" onclick="quickAddPenStock(2)" class="py-2.5 px-2 rounded-xl bg-white hover:bg-indigo-600 hover:text-white border border-indigo-200 text-indigo-700 text-xs font-extrabold transition-colors">+2개</button>
@@ -1147,12 +1151,8 @@
               <span id="stock-add-cost-toggle-label" class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-indigo-200 text-[11px] font-extrabold text-indigo-700 shadow-xs">입력 열기 ▾</span>
             </button>
             <div id="stock-add-cost-panel" class="hidden mt-2.5 pt-2 border-t border-indigo-100">
-            <div class="grid grid-cols-2 sm:grid-cols-6 gap-2">
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
               <input id="stock-add-date" type="date" onchange="updateFxPreview('stock')" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-bold text-slate-800" />
-              <select id="stock-add-pentype" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-bold text-slate-800">
-                <option value="prefilled">프리필드 펜</option>
-                <option value="kwikpen">퀵펜</option>
-              </select>
               <select id="stock-add-currency" onchange="updateFxPreview('stock')" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-bold text-slate-800">
                 <option value="KRW">🇰🇷 원 (KRW)</option>
                 <option value="JPY">🇯🇵 엔 (JPY ¥)</option>
@@ -2701,6 +2701,35 @@
         <button type="button" onclick="handleGoogleSignOut()" class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-rose-50 hover:text-rose-700 text-slate-600 text-xs font-bold transition-colors">로그아웃 (현재 기기 연결 해제)</button>
       </div>
       <div class="pt-2 border-t border-slate-100">
+        <button type="button" onclick="toggleQuickProfileBox()" class="w-full flex items-center justify-between text-[11px] font-bold text-slate-600 hover:text-indigo-600">
+          <span>📏 내 신체정보 설정 (성별 · 키 · 목표 체중)</span>
+          <span id="quick-profile-toggle-icon">▼</span>
+        </button>
+        <div id="quick-profile-box" class="hidden mt-2.5 p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5 text-xs">
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label for="qp-gender" class="block text-[10px] font-bold text-slate-500 mb-1">성별</label>
+              <select id="qp-gender" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white font-bold text-slate-800">
+                <option value="male">남성</option>
+                <option value="female">여성</option>
+              </select>
+            </div>
+            <div>
+              <label for="qp-height" class="block text-[10px] font-bold text-slate-500 mb-1">키 (cm)</label>
+              <input id="qp-height" type="number" step="0.1" min="100" max="230" placeholder="예: 175" class="w-full min-w-0 px-2 py-1.5 rounded-lg border border-slate-300 bg-white font-bold text-slate-900" />
+            </div>
+            <div>
+              <label for="qp-goal-weight" class="block text-[10px] font-bold text-slate-500 mb-1">목표 체중 (kg)</label>
+              <input id="qp-goal-weight" type="number" step="0.1" min="30" max="250" placeholder="선택" class="w-full min-w-0 px-2 py-1.5 rounded-lg border border-slate-300 bg-white font-bold text-slate-900" />
+            </div>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] text-slate-500">BMI · AI 추천 · 로드맵 계산에 자동 반영됩니다.</span>
+            <button type="button" onclick="saveQuickProfileFromModal()" class="shrink-0 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-extrabold">저장</button>
+          </div>
+        </div>
+      </div>
+      <div class="pt-2 border-t border-slate-100">
         <button type="button" onclick="toggleApiKeyBox()" class="w-full flex items-center justify-between text-[11px] font-bold text-slate-600 hover:text-indigo-600">
           <span>🔑 공용 Gemini API 키 설정 (체성분 · 식단 · 운동 · 로드맵 · Q&amp;A)</span>
           <span id="api-key-toggle-icon">▼</span>
@@ -3372,10 +3401,10 @@
   <!-- =========================================================================
        분리된 7개 자바스크립트 모듈 로드 (순서 유지 · 캐시 방지 버전 적용)
        ========================================================================= -->
-  <script src="./js/core.js?v=20261221w"></script>
+  <script src="./js/core.js?v=20261221x"></script>
   <script src="./js/dashboard.js?v=20261221n"></script>
   <script src="./js/injections.js?v=20261221a"></script>
-  <script src="./js/stock.js?v=20261221x"></script>
+  <script src="./js/stock.js?v=20261221y"></script>
   <script src="./js/simulator.js?v=20261215"></script>
   <script src="./js/body.js?v=20261221s"></script>
   <script src="./js/meals.js?v=20261221c"></script>

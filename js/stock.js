@@ -341,8 +341,8 @@ function quickAddPenStock(qty) {
   let newCount = 0;
   if (penType === 'kwikpen') {
     state.kwikpen = normalizeKwikpen(state.kwikpen);
-    state.kwikpen.stockByDose[k] = Math.min(999, Number(state.kwikpen.stockByDose[k] || 0) + qty);
-    newCount = state.kwikpen.stockByDose[k];
+    state.kwikpen.stock[k] = Math.min(999, Number(state.kwikpen.stock[k] || 0) + qty);
+    newCount = state.kwikpen.stock[k];
   } else {
     state.penStock.byDose[k] = Math.min(999, Number(state.penStock.byDose[k] || 0) + qty);
     newCount = state.penStock.byDose[k];
@@ -369,7 +369,7 @@ function undoStockHistory(id) {
   const k = String(item.dose);
   if (item.penType === 'kwikpen') {
     state.kwikpen = normalizeKwikpen(state.kwikpen);
-    state.kwikpen.stockByDose[k] = Math.max(0, Number(state.kwikpen.stockByDose[k] || 0) - item.qty);
+    state.kwikpen.stock[k] = Math.max(0, Number(state.kwikpen.stock[k] || 0) - item.qty);
   } else {
     state.penStock.byDose[k] = Math.max(0, Number(state.penStock.byDose[k] || 0) - item.qty);
   }
