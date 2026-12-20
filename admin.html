@@ -352,7 +352,15 @@
           </div>
         </div>
 
-        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <div class="space-y-2 pt-2 border-t border-slate-800">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-bold text-slate-300">등록된 공지 목록 (2개 이상이면 5초마다 자동 순환)</span>
+            <span id="notice-items-count" class="text-[11px] font-bold text-indigo-400">0건</span>
+          </div>
+          <div id="notice-items-list" class="space-y-2 text-xs"></div>
+        </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
           <span id="notice-status-meta" class="text-[11px] text-slate-400">현재 상태 불러오는 중...</span>
           <div class="flex flex-wrap items-center gap-2">
             <button type="button" onclick="addNoticeItemToList()" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 text-xs font-bold transition-colors">
@@ -626,6 +634,7 @@
 
         renderAnalyticsUI();
         renderFeedbackInbox();
+        renderSyncActivityUI();
         renderNoticeForm(noticeSnap.exists() ? noticeSnap.data() : null);
         renderChangelogAdmin();
         renderAnalyticsConfigForm(analyticsCfgSnap.exists() ? analyticsCfgSnap.data() : null);
@@ -1221,7 +1230,7 @@
         noticeItems = [];
       }
       renderNoticeItemsList();
-      const lbl = document.getElementById('notice-status-label');
+      const lbl = document.getElementById('notice-status-meta');
       if (lbl) lbl.textContent = enabled ? `현재 노출 중 (활성 ${noticeItems.filter(x => x.enabled !== false).length}건)` : '현재 숨김 상태';
     }
 
@@ -1307,15 +1316,7 @@ window.saveNoticeConfig = async function () {
             </div>
           </div>
           <p class="text-xs text-slate-200 whitespace-pre-wrap leading-relaxed">${escapeHtml(f.message || f.text || '')}</p>
-          ${(f.contact || f.email) ? `        <div class="space-y-2 pt-2 border-t border-slate-800">
-          <div class="flex items-center justify-between text-xs">
-            <span class="font-bold text-slate-300">등록된 공지 목록 (2개 이상이면 5초마다 자동 순환)</span>
-            <span id="notice-items-count" class="text-[11px] font-bold text-indigo-400">0건</span>
-          </div>
-          <div id="notice-items-list" class="space-y-2 text-xs"></div>
-        </div>
-
-        <div class="text-[11px] text-indigo-300">연락처: ${escapeHtml(f.contact || f.email)}</div>` : ''}
+          ${(f.contact || f.email) ? `<div class="text-[11px] text-indigo-300">연락처: ${escapeHtml(f.contact || f.email)}</div>` : ''}
         </div>`;
       }).join('');
     }
