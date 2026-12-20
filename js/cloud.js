@@ -459,7 +459,7 @@ async function pushToCloud(showMessage = false) {
     syncStatusText = '동기화 중...';
     updateAuthUI();
     const payload = window.exportStatePayload(false);
-    await setDoc(getUserDocRef(currentUser.uid), payload, { merge: true });
+    await setDoc(getUserDocRef(currentUser.uid), payload);
     try {
       const providerId = currentUser.providerData?.[0]?.providerId || '';
       const isKakao = providerId.includes('kakao') || String(currentUser.uid || '').startsWith('kakao');
