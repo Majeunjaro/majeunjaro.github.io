@@ -263,6 +263,16 @@
       }
       body.mj-printing-clinic #clinic-report-modal button { display: none !important; }
     }
+
+    /* --- 모바일 가로 넘침 및 입력칸 자동 확대 방지 --- */
+    html, body { overflow-x: hidden; max-width: 100%; }
+    @media (max-width: 767px) {
+      input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+      select,
+      textarea {
+        font-size: 16px !important;
+      }
+    }
   </style>
   <meta name="naver-site-verification" content="d300d90081d747ee65e6bd2ee38e54060e7cd913" />
 </head>
@@ -270,7 +280,7 @@
 
   <!-- 상단 네비게이션 헤더 -->
   <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80">
-    <div class="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+    <div class="max-w-6xl mx-auto px-2.5 sm:px-6 h-16 flex items-center justify-between gap-1.5 sm:gap-2">
       <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
         <div id="header-logo-bg" class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center shadow-sm shrink-0 transition-colors" style="background:#111827;">
           <svg class="w-7 h-7 sm:w-8 sm:h-8" viewBox="0 0 512 512">
@@ -286,7 +296,7 @@
         </div>
         <div class="flex items-center gap-2 sm:gap-2.5">
           <h1 class="text-[17px] sm:text-xl font-black tracking-tight text-slate-900 leading-none whitespace-nowrap shrink-0">마즌자로</h1>
-          <div class="md:hidden xl:block border-l border-slate-200 pl-2 sm:pl-2.5 text-[10px] sm:text-[11px] text-slate-500 font-semibold leading-[1.25] whitespace-nowrap">
+          <div class="hidden sm:block md:hidden xl:block border-l border-slate-200 pl-2 sm:pl-2.5 text-[10px] sm:text-[11px] text-slate-500 font-semibold leading-[1.25] whitespace-nowrap">
             <div>마운자로 체내농도</div>
             <div>재고 · 체성분 트래커</div>
           </div>
