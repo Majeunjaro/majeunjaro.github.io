@@ -122,16 +122,31 @@ function onCostFxManualInput(type, val) {
   renderCostTracker(true);
 }
 
+function toggleCostDefaultPanel(forceOpen) {
+  const panel = document.getElementById('cost-default-panel');
+  const label = document.getElementById('cost-default-toggle-label');
+  if (!panel) return;
+  const open = typeof forceOpen === 'boolean' ? forceOpen : panel.classList.contains('hidden');
+  panel.classList.toggle('hidden', !open);
+  if (label) label.textContent = open ? '접기 ▴' : '펼쳐서 보기 ▾';
+}
+
 function onCostUnitChange(unit) {
   const cfg = getCostConfig();
-  cfg.unit = unit === 'box' ? 'box' : 'pen';
+  cfg.unit = (unit === 'box' || unit === 'kwikpen') ? unit : 'pen';
   saveCostConfig(cfg);
   renderCostTracker();
 }
 
 function onCostPriceInput(dose, val) {
   const cfg = getCostConfig();
-  cfg.prices[String(dose)] = Math.max(0, Number(String(val).replace(/[^0-9]/g, '')) || 0);
+  const num = Math.max(0, Number(String(val).replace(/[^0-9]/g, '')) || 0);
+  if (cfg.unit === 'kwikpen') {
+    if (!cfg.kwikpenPrices || typeof cfg.kwikpenPrices !== 'object') cfg.kwikpenPrices = {};
+    cfg.kwikpenPrices[String(dose)] = num;
+  } else {
+    cfg.prices[String(dose)] = num;
+  }
   saveCostConfig(cfg);
   renderCostTracker(true);
 }
@@ -306,21 +321,20 @@ function renderCostTracker(skipInputRebuild = false) {
   // Unit toggle buttons
   const penBtn = document.getElementById('cost-unit-pen-btn');
   const boxBtn = document.getElementById('cost-unit-box-btn');
-  if (penBtn && boxBtn) {
-    penBtn.className = cfg.unit === 'pen'
-      ? 'px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-extrabold shadow-xs'
-      : 'px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 text-xs font-bold hover:bg-slate-200';
-    boxBtn.className = cfg.unit === 'box'
-      ? 'px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-extrabold shadow-xs'
-      : 'px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 text-xs font-bold hover:bg-slate-200';
-  }
+  const kpBtn = document.getElementById('cost-unit-kwikpen-btn');
+  const actCls = 'px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-extrabold shadow-xs';
+  const idleCls = 'px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 text-xs font-bold hover:bg-slate-200';
+  if (penBtn) penBtn.className = cfg.unit === 'pen' ? actCls : idleCls;
+  if (boxBtn) boxBtn.className = cfg.unit === 'box' ? actCls : idleCls;
+  if (kpBtn) kpBtn.className = cfg.unit === 'kwikpen' ? actCls : idleCls;
 
   // Default price inputs grid
   const inputsEl = document.getElementById('cost-price-inputs');
   if (inputsEl && !skipInputRebuild) {
-    const unitLabel = cfg.unit === 'box' ? '1박스(4펜)' : '1펜';
+    const unitLabel = cfg.unit === 'box' ? '1박스(4펜)' : cfg.unit === 'kwikpen' ? '퀵펜 1펜' : '1펜';
+    const priceSrc = cfg.unit === 'kwikpen' ? (cfg.kwikpenPrices || {}) : (cfg.prices || {});
     inputsEl.innerHTML = COST_DOSES.map(d => {
-      const v = Number(cfg.prices[String(d)] || 0);
+      const v = Number(priceSrc[String(d)] || 0);
       return `
         <div class="rounded-xl bg-slate-50 border border-slate-200 p-2.5">
           <label for="cost-in-${d}" class="block text-[11px] font-extrabold text-slate-600 mb-1">${d}mg · ${unitLabel}</label>

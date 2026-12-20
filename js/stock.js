@@ -1,3 +1,102 @@
+let customRoadmapDraft = [];
+
+function toggleCustomRoadmapEditor(forceOpen) {
+  const ed = document.getElementById('custom-roadmap-editor');
+  if (!ed) return;
+  const open = typeof forceOpen === 'boolean' ? forceOpen : ed.classList.contains('hidden');
+  ed.classList.toggle('hidden', !open);
+  if (open) {
+    if (Array.isArray(state.aiCustomRoadmapStages) && state.aiCustomRoadmapStages.length > 0) {
+      customRoadmapDraft = state.aiCustomRoadmapStages.map(st => ({
+        dose: Number(st.dose || state.regimen?.dose || 5),
+        interval: Number(st.interval || state.regimen?.interval || 7),
+        count: Number(st.count || 4),
+        title: String(st.title || '')
+      }));
+    } else {
+      customRoadmapDraft = [{
+        dose: Number(state.regimen?.dose || 5),
+        interval: Number(state.regimen?.interval || 7),
+        count: 4,
+        title: ''
+      }];
+    }
+    renderCustomRoadmapRows();
+  }
+}
+
+function addCustomRoadmapRow() {
+  const last = customRoadmapDraft[customRoadmapDraft.length - 1];
+  customRoadmapDraft.push({
+    dose: last ? Number(last.dose) : Number(state.regimen?.dose || 5),
+    interval: last ? Number(last.interval) : 7,
+    count: 4,
+    title: ''
+  });
+  renderCustomRoadmapRows();
+}
+
+function removeCustomRoadmapRow(idx) {
+  if (customRoadmapDraft.length <= 1) {
+    showToast('최소 1개 단계는 남겨두어야 합니다.', 'error');
+    return;
+  }
+  customRoadmapDraft.splice(idx, 1);
+  renderCustomRoadmapRows();
+}
+
+function updateCustomRoadmapRow(idx, field, val) {
+  if (!customRoadmapDraft[idx]) return;
+  if (field === 'title') customRoadmapDraft[idx].title = String(val || '');
+  else customRoadmapDraft[idx][field] = Number(val);
+}
+
+function renderCustomRoadmapRows() {
+  const box = document.getElementById('custom-roadmap-rows');
+  if (!box) return;
+  box.innerHTML = customRoadmapDraft.map((r, i) => `
+    <div class="grid grid-cols-12 gap-1.5 items-center bg-white rounded-lg border border-slate-200 p-2">
+      <span class="col-span-1 text-[11px] font-extrabold text-indigo-700 text-center">${i + 1}</span>
+      <select onchange="updateCustomRoadmapRow(${i}, 'dose', this.value)" class="col-span-3 px-1.5 py-1 rounded border border-slate-300 bg-white font-bold text-slate-800">
+        ${DOSES.map(d => `<option value="${d}" ${Number(r.dose) === Number(d) ? 'selected' : ''}>${d}mg</option>`).join('')}
+      </select>
+      <div class="col-span-3 flex items-center gap-0.5">
+        <input type="number" step="0.5" min="3.5" max="21" value="${r.interval}" oninput="updateCustomRoadmapRow(${i}, 'interval', this.value)" class="w-full min-w-0 px-1.5 py-1 rounded border border-slate-300 font-bold text-slate-900 text-right" />
+        <span class="text-[10px] text-slate-500 shrink-0">일</span>
+      </div>
+      <div class="col-span-3 flex items-center gap-0.5">
+        <input type="number" min="1" max="99" value="${r.count}" oninput="updateCustomRoadmapRow(${i}, 'count', this.value)" class="w-full min-w-0 px-1.5 py-1 rounded border border-slate-300 font-bold text-slate-900 text-right" />
+        <span class="text-[10px] text-slate-500 shrink-0">개</span>
+      </div>
+      <button type="button" onclick="removeCustomRoadmapRow(${i})" class="col-span-2 text-center text-slate-400 hover:text-rose-600 font-bold text-xs">삭제</button>
+    </div>
+  `).join('');
+}
+
+function applyManualCustomRoadmap() {
+  const valid = customRoadmapDraft.filter(r => Number(r.dose) > 0 && Number(r.interval) >= 3.5 && Number(r.count) >= 1);
+  if (!valid.length) {
+    showToast('유효한 단계를 1개 이상 입력해 주세요.', 'error');
+    return;
+  }
+  state.aiCustomRoadmapStages = valid.map((r, i) => ({
+    dose: Number(r.dose),
+    interval: Number(r.interval),
+    count: Math.round(Number(r.count)),
+    title: r.title ? r.title.trim() : `${r.dose}mg ${r.interval}일 주기 (직접 ${i + 1}단계)`
+  }));
+  state.roadmapPreset = 'ai_custom';
+  state.regimen.dose = Number(state.aiCustomRoadmapStages[0].dose);
+  state.regimen.interval = Number(state.aiCustomRoadmapStages[0].interval);
+  state.activeRoadmapStage = 1;
+  state.icsExportedStages = [];
+  saveAll();
+  toggleCustomRoadmapEditor(false);
+  if (typeof renderAll === 'function') renderAll();
+  else renderStock();
+  showToast('직접 설정한 로드맵과 기본 투약 주기를 적용했습니다.');
+}
+
 function toggleKwikpenCalcTools(forceOpen) {
   const panel = document.getElementById('kp-calc-tools-panel');
   const label = document.getElementById('kp-calc-toggle-label');
@@ -239,7 +338,15 @@ function quickAddPenStock(qty) {
   const k = String(dose);
   const inDate = document.getElementById('stock-add-date')?.value || getTodayStr();
   const shId = `sh-${Date.now()}`;
-  state.penStock.byDose[k] = Math.min(999, Number(state.penStock.byDose[k] || 0) + qty);
+  let newCount = 0;
+  if (penType === 'kwikpen') {
+    state.kwikpen = normalizeKwikpen(state.kwikpen);
+    state.kwikpen.stockByDose[k] = Math.min(999, Number(state.kwikpen.stockByDose[k] || 0) + qty);
+    newCount = state.kwikpen.stockByDose[k];
+  } else {
+    state.penStock.byDose[k] = Math.min(999, Number(state.penStock.byDose[k] || 0) + qty);
+    newCount = state.penStock.byDose[k];
+  }
   state.stockHistory.unshift({ id: shId, date: inDate, dose, qty, penType });
   state.stockHistory.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || String(b.id || '').localeCompare(String(a.id || '')));
   if (state.stockHistory.length > 20) state.stockHistory = state.stockHistory.slice(0, 20);
@@ -253,14 +360,19 @@ function quickAddPenStock(qty) {
   const typeLabel = penType === 'kwikpen' ? '퀵펜' : '프리필드';
   showToast(purRec
     ? `${dose}mg ${typeLabel} +${qty}개 입고 & 구매가(${Number(purRec.krwTotal).toLocaleString()}원) 기록 완료!`
-    : `${dose}mg ${typeLabel} +${qty}개 입고 완료! (현재 ${state.penStock.byDose[k]}개 보유)`);
+    : `${dose}mg ${typeLabel} +${qty}개 입고 완료! (현재 ${newCount}개 보유)`);
 }
 
 function undoStockHistory(id) {
   const item = state.stockHistory.find(h => h.id === id);
   if (!item) return;
   const k = String(item.dose);
-  state.penStock.byDose[k] = Math.max(0, Number(state.penStock.byDose[k] || 0) - item.qty);
+  if (item.penType === 'kwikpen') {
+    state.kwikpen = normalizeKwikpen(state.kwikpen);
+    state.kwikpen.stockByDose[k] = Math.max(0, Number(state.kwikpen.stockByDose[k] || 0) - item.qty);
+  } else {
+    state.penStock.byDose[k] = Math.max(0, Number(state.penStock.byDose[k] || 0) - item.qty);
+  }
   state.stockHistory = state.stockHistory.filter(h => h.id !== id);
   if (typeof window.removePurchaseByStockId === 'function') window.removePurchaseByStockId(id);
   saveAll();
@@ -827,8 +939,7 @@ function renderStock() {
   });
   document.getElementById('stock-panel-prefilled')?.classList.remove('hidden');
   document.getElementById('stock-panel-kwikpen')?.classList.remove('hidden');
-  const ptSel = document.getElementById('stock-add-pentype');
-  if (ptSel) ptSel.value = isKwik ? 'kwikpen' : 'prefilled';
+
 
   const histWrap = document.getElementById('stock-history-wrap');
   const histList = document.getElementById('stock-history-list');
@@ -858,7 +969,7 @@ function renderStock() {
     }
   }
 
-  if (isKwik) { renderKwikpenPanel(); return; }
+  if (typeof renderKwikpenPanel === 'function') renderKwikpenPanel();
   const sorted = getSortedInjections();
 
   document.getElementById('pen-stock-grid').innerHTML = DOSES.map(d => {
