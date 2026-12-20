@@ -1217,18 +1217,33 @@
       listEl.innerHTML = syncDocs.map(u => {
         const isKakao = u.provider === '카카오';
         const badgeCls = isKakao ? 'bg-amber-300/90 text-slate-950' : 'bg-sky-500/20 text-sky-300 border border-sky-500/30';
+        const hasKey = u.hasApiKey === true;
+        const statChip = (label, val) =>
+          `<span class="px-2 py-1 rounded-lg bg-slate-900 border border-slate-800 text-[11px] font-bold text-slate-300">${label} <strong class="text-white ml-0.5">${val}</strong></span>`;
         return `
-          <div class="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs">
-            <div class="flex items-center gap-2 min-w-0">
-              <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold shrink-0 ${badgeCls}">${escapeHtml(u.provider || 'Google')}</span>
-              <span class="font-bold text-slate-100 truncate">${escapeHtml(u.maskedName || '사용자')}</span>
-              ${u.hasApiKey === true ? '<span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 shrink-0">🔑 API 등록</span>' : ''}
+          <details class="group rounded-xl bg-slate-950 border border-slate-800 overflow-hidden text-xs">
+            <summary class="flex items-center justify-between gap-2 px-3.5 py-2.5 cursor-pointer select-none list-none hover:bg-slate-900/70 transition-colors">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold shrink-0 ${badgeCls}">${escapeHtml(u.provider || 'Google')}</span>
+                <span class="font-bold text-slate-100 truncate">${escapeHtml(u.maskedName || '사용자')}</span>
+                ${hasKey ? '<span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 shrink-0">🔑 API 등록</span>' : ''}
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="font-extrabold text-white">${Number(u.totalRecords || 0)}건 <span class="text-indigo-300 font-bold">· 동기화 ${Number(u.syncCount || 0)}회</span></span>
+                <span class="text-[11px] text-slate-400 w-14 text-right">${formatRelativeKo(u.lastSyncMs)}</span>
+                <span class="text-[10px] text-slate-500 transition-transform group-open:rotate-180">▾</span>
+              </div>
+            </summary>
+            <div class="px-3.5 pb-3 pt-2 border-t border-slate-800/80 flex flex-wrap items-center gap-1.5 bg-slate-950/60">
+              ${statChip('💉 투약', `${Number(u.injCount || 0)}건`)}
+              ${statChip('⚖️ 체중', `${Number(u.bodyCount || 0)}건`)}
+              ${statChip('🍽️ 식단', `${Number(u.mealCount || 0)}건`)}
+              ${statChip('🏃 운동', `${Number(u.workoutCount || 0)}건`)}
+              ${statChip('📸 사진', `${Number(u.photoCount || 0)}장`)}
+              ${statChip('🔄 동기화', `${Number(u.syncCount || 0)}회`)}
+              ${statChip('🔑 API', hasKey ? '등록됨' : '미등록')}
             </div>
-            <div class="flex items-center gap-2.5 shrink-0">
-              <span class="font-extrabold text-white">${Number(u.totalRecords || 0)}건 <span class="text-indigo-300 font-bold">· 동기화 ${Number(u.syncCount || 0)}회</span></span>
-              <span class="text-[11px] text-slate-400 w-16 text-right">${formatRelativeKo(u.lastSyncMs)}</span>
-            </div>
-          </div>`;
+          </details>`;
       }).join('');
     }
 
