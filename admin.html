@@ -1154,17 +1154,18 @@
     }
 
     function renderSyncActivityUI() {
-      const todayKey = new Date().toISOString().slice(0, 10);
+      const _now = new Date();
+      const todayKey = `${_now.getFullYear()}-${String(_now.getMonth() + 1).padStart(2, '0')}-${String(_now.getDate()).padStart(2, '0')}`;
       const todayDoc = dailyDocs.find(d => d.id === todayKey) || {};
       const sumField = (k) => dailyDocs.reduce((s, d) => s + (Number(d[k]) || 0), 0);
 
       const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-      setTxt('ai-meal-today', `오늘 ${Number(todayDoc.mealAiCount || 0)}회`);
-      setTxt('ai-meal-total', `누적 ${sumField('mealAiCount')}회`);
-      setTxt('ai-inbody-today', `오늘 ${Number(todayDoc.inbodyAiCount || 0)}회`);
-      setTxt('ai-inbody-total', `누적 ${sumField('inbodyAiCount')}회`);
-      setTxt('ai-workout-today', `오늘 ${Number(todayDoc.workoutAiCount || 0)}회`);
-      setTxt('ai-workout-total', `누적 ${sumField('workoutAiCount')}회`);
+      setTxt('ai-meal-today', `오늘 ${Number(todayDoc.evt_meal_ai || 0)}회`);
+      setTxt('ai-meal-total', `누적 ${sumField('evt_meal_ai')}회`);
+      setTxt('ai-inbody-today', `오늘 ${Number(todayDoc.evt_body_ai || 0)}회`);
+      setTxt('ai-inbody-total', `누적 ${sumField('evt_body_ai')}회`);
+      setTxt('ai-workout-today', `오늘 ${Number(todayDoc.evt_workout_ai || 0)}회`);
+      setTxt('ai-workout-total', `누적 ${sumField('evt_workout_ai')}회`);
 
       const todayActive = syncDocs.filter(u => u.todayKey === todayKey).length;
       setTxt('sync-today-active-badge', `오늘 활성 ${todayActive}명`);

@@ -8,7 +8,7 @@ import {
   getRedirectResult, signInWithCustomToken, signInAnonymously, signOut, onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 import {
-  getFirestore, doc, getDoc, setDoc, collection, addDoc, onSnapshot, increment
+  getFirestore, doc, getDoc, setDoc, collection, addDoc, onSnapshot, increment, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
 const GITHUB_FIREBASE_CONFIG = {
