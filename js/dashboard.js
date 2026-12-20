@@ -1502,12 +1502,15 @@ async function shareWeeklyCard() {
 // ===== 대시보드 홈 순서 · 표시/숨김 커스터마이저 (localStorage 영구 저장) =====
 const DASH_LAYOUT_KEY = 'mj_dash_layout_v1';
 const DEFAULT_DASH_LAYOUT = [
+  { id: 'guide_bar', label: '핵심 가이드 바로가기 바', visible: true },
   { id: 'hero', label: '체내농도 히어로 · KPI · 빠른 버튼', visible: true },
   { id: 'chart', label: '농도 변화 그래프', visible: true },
   { id: 'meds', label: '투약 기록 · 컨디션 (식욕/부작용/퀵펜)', visible: true },
   { id: 'meals', label: '식단 · 운동 · 수분/단백질 루틴', visible: true },
   { id: 'next_dose', label: '다음 투약 예정일 상세', visible: true },
   { id: 'compare', label: '마운자로 vs 위고비 비교표', visible: true },
+  { id: 'pk_faq', label: '약동학 원리 · 의학적 안내 & FAQ', visible: true },
+  { id: 'column', label: '실전 심층 가이드 칼럼', visible: true },
   { id: 'calendar', label: '통합 월간 달력', visible: true },
 ];
 

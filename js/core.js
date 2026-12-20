@@ -956,7 +956,7 @@ function switchTab(tabId) {
   document.querySelectorAll('.subtab-btn').forEach(btn => {
     const active = btn.dataset.tab === tabId;
     btn.className = `subtab-btn py-2.5 sm:py-3 px-3 sm:px-4 rounded-xl text-[13px] sm:text-sm whitespace-nowrap transition-all text-center ${
-      active ? 'bg-white text-slate-900 shadow-xs border border-slate-200/80' : 'text-slate-500 hover:text-slate-800 border border-transparent'
+      active ? 'bg-white text-slate-900 font-extrabold shadow-sm border border-slate-200/80' : 'text-slate-500 font-bold hover:text-slate-800 border border-transparent'
     }`;
   });
 
