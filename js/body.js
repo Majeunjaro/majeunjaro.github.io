@@ -1946,9 +1946,9 @@ function switchBodySubtab(sub) {
 }
 
 // =========================================================================
-// 무료 Gemini API 키 9단계 1:1 위저드 컨트롤러
+// 무료 Gemini API 키 13단계 1:1 위저드 컨트롤러
 // =========================================================================
-const API_WIZARD_TOTAL = 9;
+const API_WIZARD_TOTAL = 13;
 let apiWizardStep = 1;
 let apiWizardShowAll = false;
 
