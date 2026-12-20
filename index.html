@@ -446,13 +446,13 @@
          ====================================================================== -->
     <section id="tab-dashboard" class="tab-panel space-y-5">
       <!-- 서비스 한 줄 소개 & 핵심 가이드 바로가기 (항상 최상단 고정 · SEO/애드센스 탐색 구조) -->
-      <div class="bg-white rounded-2xl border border-slate-200 px-4 py-3 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+      <div id="core-guide-card" class="bg-white rounded-2xl border border-slate-200 px-4 py-3 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div class="flex items-center justify-between sm:justify-start gap-2 shrink-0">
           <div class="flex items-center gap-2">
             <span class="text-[11px] font-extrabold text-slate-500 whitespace-nowrap">핵심 가이드</span>
             <button id="top-demo-toggle-btn" type="button" onclick="openDemoModal()" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-xs font-extrabold whitespace-nowrap shadow-xs transition-colors">👀 가상 데이터로 전 기능 체험하기</button>
           </div>
-          <span class="sm:hidden text-[10px] font-bold text-slate-400 whitespace-nowrap shrink-0">좌우로 밀기 →</span>
+          <div class="flex items-center gap-1.5 shrink-0"><span class="sm:hidden text-[10px] font-bold text-slate-400 whitespace-nowrap">좌우로 밀기 →</span><button type="button" onclick="toggleCoreGuideBar(true)" class="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-500 text-[10px] font-extrabold whitespace-nowrap">접기 ▴</button></div>
         </div>
         <div class="relative min-w-0 sm:max-w-[68%] lg:max-w-none">
           <nav aria-label="마운자로 핵심 가이드 모음" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pr-8 sm:pr-0">
@@ -479,6 +479,7 @@
         <button id="pc-width-toggle-btn" type="button" onclick="cyclePcWidthMode()" class="hidden lg:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[11px] font-bold text-slate-600 transition-colors" title="PC 화면 가로 폭 전환">
           <span>↔ 폭: 기본</span>
         </button>
+        <button id="core-guide-open-btn" type="button" onclick="toggleCoreGuideBar(false)" class="hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[11px] font-bold text-slate-700 transition-colors"><span>📖 가이드</span></button>
         <button type="button" onclick="handlePwaInstallClick()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-[11px] font-bold text-indigo-700 transition-colors">
           <span>📲 앱으로 설치</span>
         </button>
@@ -2506,7 +2507,7 @@
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-1.5">
                 <span class="text-[11px] font-extrabold text-slate-900">무료 API 키 1:1 따라하기</span>
-                <span id="api-wiz-step-label" class="px-1.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-[10px] font-extrabold">1 / 13 단계</span>
+                <span id="api-wiz-step-label" class="px-1.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-[10px] font-extrabold">1 / 14 단계</span>
               </div>
               <button id="api-wiz-all-btn" type="button" onclick="toggleApiWizardAll()" class="text-[10px] font-bold text-slate-400 hover:text-indigo-600 underline">전체 한눈에</button>
             </div>
@@ -2525,6 +2526,7 @@
                 <button type="button" data-api-wiz-pill="11" onclick="setApiWizardStep(11)" class="w-5 h-5 rounded-full bg-white text-slate-400 border border-slate-200 text-[9px] font-bold shrink-0">11</button>
                 <button type="button" data-api-wiz-pill="12" onclick="setApiWizardStep(12)" class="w-5 h-5 rounded-full bg-white text-slate-400 border border-slate-200 text-[9px] font-bold shrink-0">12</button>
                 <button type="button" data-api-wiz-pill="13" onclick="setApiWizardStep(13)" class="w-5 h-5 rounded-full bg-white text-slate-400 border border-slate-200 text-[9px] font-bold shrink-0">13</button>
+                <button type="button" data-api-wiz-pill="14" onclick="setApiWizardStep(14)" class="w-5 h-5 rounded-full bg-white text-slate-400 border border-slate-200 text-[9px] font-bold shrink-0">14</button>
               </div>
               <div class="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
                 <div id="api-wiz-progress" class="h-full bg-indigo-600 rounded-full transition-all" style="width:8%"></div>
@@ -2539,6 +2541,7 @@
                 <button type="button" onclick="openGuideExternalWithConfirm('https://console.cloud.google.com', 'Google Cloud 콘솔')" class="flex-1 text-center py-2 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-extrabold shadow-xs">🔗 Google Cloud 콘솔 열기 ↗</button>
                 <button type="button" onclick="copyCloudConsoleUrl()" class="py-2 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-[11px] font-bold shrink-0">📋 주소 복사</button>
               </div>
+              <div data-pwa-api-hint class="hidden rounded-lg bg-amber-50 border border-amber-300 px-2.5 py-1.5 text-[10px] font-extrabold text-amber-950 leading-snug">📱 지금 홈 화면 웹앱 상태라 새 창이 내부에서 열릴 수 있어요. 불편하면 오른쪽 <strong>📋 주소 복사</strong> 후 Safari·Chrome에 붙여넣어 열어주세요.</div>
               <img src="./assets/guide-api-c1.jpg" alt="Google Cloud 약관 2개 동의" loading="lazy" class="w-full max-h-[300px] object-contain rounded-lg border border-slate-200 bg-slate-50" />
               <div class="rounded-lg bg-indigo-50/90 border border-indigo-200/80 px-2.5 py-1.5 text-[10px] font-extrabold text-indigo-800 leading-snug">↩ 새 창에서 끝내면 다시 마즌자로로 돌아와 [다음 →]을 눌러주세요.</div>
               <div class="flex justify-end pt-0.5">
@@ -2590,7 +2593,7 @@
               <div class="rounded-lg bg-indigo-50/90 border border-indigo-200/80 px-2.5 py-1.5 text-[10px] font-extrabold text-indigo-800 leading-snug">↩ 새 창에서 끝내면 다시 마즌자로로 돌아와 [다음 →]을 눌러주세요.</div>
               <div class="flex items-center justify-between pt-0.5">
                 <button type="button" onclick="setApiWizardStep(4)" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-bold">← 이전</button>
-                <button type="button" onclick="setApiWizardStep(6)" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-extrabold shadow-xs">만들었어요 · 다음 →</button>
+                <button type="button" onclick="advanceWizardFromCloudToAiStudio()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-extrabold shadow-xs">만들었어요 · 다음 →</button>
               </div>
             </div>
 
@@ -2602,6 +2605,7 @@
                 <button type="button" onclick="openGuideExternalWithConfirm('https://aistudio.google.com/apikey', 'AI Studio')" class="flex-1 text-center py-2 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-extrabold shadow-xs">🔗 AI Studio 열기 ↗</button>
                 <button type="button" onclick="copyAiStudioUrl()" class="py-2 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-[11px] font-bold shrink-0">📋 주소 복사</button>
               </div>
+              <div data-pwa-api-hint class="hidden rounded-lg bg-amber-50 border border-amber-300 px-2.5 py-1.5 text-[10px] font-extrabold text-amber-950 leading-snug">📱 지금 홈 화면 웹앱 상태라 새 창이 내부에서 열릴 수 있어요. 불편하면 오른쪽 <strong>📋 주소 복사</strong> 후 Safari·Chrome에 붙여넣어 열어주세요.</div>
               <img src="./assets/guide-api-s3.jpg" alt="Google AI Studio 로그인" loading="lazy" class="w-full max-h-[260px] object-contain rounded-lg border border-slate-200 bg-slate-50" />
               <div class="rounded-lg bg-indigo-50/90 border border-indigo-200/80 px-2.5 py-1.5 text-[10px] font-extrabold text-indigo-800 leading-snug">↩ 새 창에서 끝내면 다시 마즌자로로 돌아와 [다음 →]을 눌러주세요.</div>
               <div class="flex items-center justify-between pt-0.5">
@@ -2682,14 +2686,25 @@
               </div>
             </div>
 
-            <!-- 13단계: API 키 복사 & 붙여넣기 -->
+            <!-- 13단계: API 키 복사 아이콘 확인 -->
             <div data-api-wiz-pane="13" class="hidden space-y-2 pt-1">
-              <div class="text-xs font-extrabold text-emerald-700">13단계. 복사 아이콘 눌러 아래 칸에 저장 🎉</div>
-              <p class="text-[11px] text-slate-600 leading-relaxed"><strong>API 키</strong> 줄 오른쪽 빨간 네모 <strong>복사 아이콘(겹친 네모)</strong>을 누른 뒤, 아래 칸에서 <strong>📋 붙여넣기 → 저장</strong>을 누르면 끝!</p>
+              <div class="text-xs font-extrabold text-slate-900">13단계. 복사 아이콘(겹친 네모) 누르기</div>
+              <p class="text-[11px] text-slate-600 leading-relaxed"><strong>API 키</strong> 줄 오른쪽 빨간 네모 <strong>복사 아이콘(겹친 네모)</strong>을 눌러 키를 복사하세요.</p>
               <img src="./assets/guide-api-s10.jpg" alt="API 키 복사 아이콘 위치" loading="lazy" class="w-full max-h-[290px] object-contain rounded-lg border border-slate-200 bg-slate-50" />
-              <div class="rounded-lg bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 text-[10px] font-extrabold text-emerald-800 leading-snug">↩ 키를 복사했으면 다시 마즌자로로 돌아와 아래 입력칸에 붙여넣고 [저장]을 눌러주세요.</div>
+              <div class="rounded-lg bg-indigo-50 border border-indigo-200/80 px-2.5 py-1.5 text-[10px] font-extrabold text-indigo-800 leading-snug">↩ 복사했으면 다시 마즌자로로 돌아와 [복사했어요 · 다음 →]을 눌러주세요.</div>
               <div class="flex items-center justify-between pt-0.5">
                 <button type="button" onclick="setApiWizardStep(12)" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-bold">← 이전</button>
+                <button type="button" onclick="setApiWizardStep(14)" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-extrabold shadow-xs">복사했어요 · 다음 →</button>
+              </div>
+            </div>
+
+            <!-- 14단계: 아래 입력칸에 붙여넣고 저장 -->
+            <div data-api-wiz-pane="14" class="hidden space-y-2 pt-1">
+              <div class="text-xs font-extrabold text-emerald-700">14단계. 아래 칸에 붙여넣고 [저장]하면 끝! 🎉</div>
+              <p class="text-[11px] text-slate-600 leading-relaxed">바로 아래 <strong>📋 붙여넣기</strong> 버튼을 누르고 오른쪽 <strong>저장</strong>을 누르면 모든 AI 기능이 바로 열립니다.</p>
+              <div class="rounded-lg bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 text-[10px] font-extrabold text-emerald-800 leading-snug">🔒 복사한 키는 마즌자로 서버로 전송되지 않으며 내 기기 브라우저에만 저장됩니다.</div>
+              <div class="flex items-center justify-between pt-0.5">
+                <button type="button" onclick="setApiWizardStep(13)" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-bold">← 이전</button>
                 <button type="button" onclick="setApiWizardStep(1)" class="text-[10px] font-bold text-slate-400 hover:text-indigo-600">처음부터 다시 보기</button>
               </div>
             </div>
@@ -2706,6 +2721,11 @@
                   <div class="font-extrabold">• “API 키를 만들 수 없음” 팝업</div>
                   <div class="mb-1"><strong>1~5단계(Google Cloud 콘솔)</strong>에서 먼저 프로젝트를 만든 뒤 다시 AI Studio에서 <strong>프로젝트 가져오기</strong>를 누르면 해결됩니다.</div>
                   <img src="./assets/guide-api-err2.jpg" alt="API 키를 만들 수 없음 오류" loading="lazy" class="w-full max-h-[160px] object-contain rounded-md border border-amber-200 bg-white" />
+                </div>
+                <div>
+                  <div class="font-extrabold">• “free tier is not available for this project” 오류</div>
+                  <div class="mb-1"><strong>카드(결제)를 등록하지 마세요!</strong> 새로 만든 구글 계정은 무료 등급이 막히는 경우가 많아요. AI Studio에서 기기 인증(QR)을 하거나 <strong>기존에 쓰던 @gmail.com 계정</strong>으로 다시 발급해 주세요.</div>
+                  <img src="./assets/guide-api-err3.jpg" alt="free tier is not available 오류" loading="lazy" class="w-full max-h-[170px] object-contain rounded-md border border-amber-200 bg-white" />
                 </div>
                 <div>• <strong>permission denied</strong> 오류: 구글 계정이 여러 개 로그인되어 있을 때 자주 발생합니다. <strong>시크릿 탭</strong>에서 개인 <code>@gmail.com</code> 1개만 로그인해 보세요.</div>
               </div>
@@ -3108,11 +3128,11 @@
        분리된 7개 자바스크립트 모듈 로드 (순서 유지 · 캐시 방지 버전 적용)
        ========================================================================= -->
   <script src="./js/core.js?v=20261221j"></script>
-  <script src="./js/dashboard.js?v=20261221h"></script>
+  <script src="./js/dashboard.js?v=20261221m"></script>
   <script src="./js/injections.js?v=20261221a"></script>
-  <script src="./js/stock.js?v=20261221f"></script>
+  <script src="./js/stock.js?v=20261221m"></script>
   <script src="./js/simulator.js?v=20261215"></script>
-  <script src="./js/body.js?v=20261221k"></script>
+  <script src="./js/body.js?v=20261221m"></script>
   <script src="./js/meals.js?v=20261221b"></script>
   <script src="./js/workouts.js?v=20261221d"></script>
   <script src="./js/demo.js?v=20261221j"></script>

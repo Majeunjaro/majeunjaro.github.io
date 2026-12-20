@@ -344,6 +344,68 @@ function renderDashboardKwikpenCard() {
 // =========================================================================
 // 초반 대시보드 🚀 빠른 시작 체크리스트 (미등록 항목이 있을 때만 표시)
 // =========================================================================
+
+// =========================================================================
+// 핵심 가이드 바 접기 / 펼치기 (접으면 앱으로 설치 왼쪽으로 이동)
+// =========================================================================
+const CORE_GUIDE_COLLAPSE_KEY = 'mj_core_guide_collapsed_v1';
+
+function applyCoreGuideState() {
+  let collapsed = false;
+  try { collapsed = localStorage.getItem(CORE_GUIDE_COLLAPSE_KEY) === '1'; } catch (_) {}
+  const card = document.getElementById('core-guide-card');
+  const openBtn = document.getElementById('core-guide-open-btn');
+  if (card) card.classList.toggle('hidden', collapsed);
+  if (openBtn) openBtn.classList.toggle('hidden', !collapsed);
+}
+
+function toggleCoreGuideBar(collapse) {
+  try { localStorage.setItem(CORE_GUIDE_COLLAPSE_KEY, collapse ? '1' : '0'); } catch (_) {}
+  applyCoreGuideState();
+}
+
+function getQuickStartStatus() {
+  const hasHeight = Number(state.profile?.height || 0) >= 100;
+  const hasGoal = Number(state.goalWeight || 0) > 0;
+  const hasBody = Array.isArray(state.bodyLogs) && state.bodyLogs.length > 0;
+  // 성별(기본값 존재) + 키 입력 + (현재 체중 또는 목표 체중 중 1개)만 해도 완료 처리
+  const profileDone = hasHeight && (hasGoal || hasBody);
+
+  const injDone = Array.isArray(state.injections) && state.injections.length > 0;
+
+  const prefilledSum = state.penStock?.byDose && typeof state.penStock.byDose === 'object'
+    ? Object.values(state.penStock.byDose).reduce((s, v) => s + (Number(v) || 0), 0) : 0;
+  const kpSum = state.kwikpen?.stock && typeof state.kwikpen.stock === 'object'
+    ? Object.values(state.kwikpen.stock).reduce((s, v) => s + (Number(v) || 0), 0) : 0;
+  const hasActiveKp = Boolean(state.kwikpen?.activePen && state.kwikpen.activePen.dose);
+  const stockDone = (prefilledSum > 0) || (kpSum > 0) || hasActiveKp;
+
+  const apiKeyDone = (typeof getStoredGeminiApiKey === 'function')
+    ? Boolean(getStoredGeminiApiKey())
+    : Boolean((() => { try { return String(localStorage.getItem('mj_custom_gemini_key_v1') || '').trim(); } catch { return ''; } })());
+
+  return { profileDone, injDone, stockDone, apiKeyDone };
+}
+
+function promptNextQuickStartStep(justFinishedKey) {
+  const isDemo = typeof isDemoModeActive === 'function' && isDemoModeActive();
+  if (isDemo || typeof openConfirm !== 'function') return;
+  const st = getQuickStartStatus();
+  const order = [
+    { key: 'profile', done: st.profileDone, title: '내 신체 정보 등록', go: () => switchTab('body') },
+    { key: 'inj', done: st.injDone, title: '첫 투약 기록 등록', go: () => switchTab('injections') },
+    { key: 'stock', done: st.stockDone, title: '보유 재고 · 퀵펜 등록', go: () => switchTab('stock') },
+    { key: 'api', done: st.apiKeyDone, title: '무료 AI API 키 등록', go: () => openAuthModalWithApiKey() }
+  ];
+  const next = order.find(it => !it.done && it.key !== justFinishedKey);
+  if (!next) return;
+  openConfirm(
+    '다음 단계로 바로 이동할까요? 🚀',
+    `방금 단계를 완료했어요!\n홈으로 돌아가지 않고 바로 [${next.title}] 단계로 넘어갈까요?`,
+    next.go
+  );
+}
+
 const QUICKSTART_DISMISS_KEY = 'mj_quickstart_dismissed_v1';
 
 function dismissQuickStartCard() {
@@ -363,23 +425,7 @@ function renderQuickStartChecklist() {
     return;
   }
 
-  const hasHeight = Number(state.profile?.height || 0) >= 100;
-  const hasGoal = Number(state.goalWeight || 0) > 0;
-  const hasBody = Array.isArray(state.bodyLogs) && state.bodyLogs.length > 0;
-  const profileDone = hasHeight && hasGoal && hasBody;
-
-  const injDone = Array.isArray(state.injections) && state.injections.length > 0;
-
-  const prefilledSum = state.penStock?.byDose && typeof state.penStock.byDose === 'object'
-    ? Object.values(state.penStock.byDose).reduce((s, v) => s + (Number(v) || 0), 0) : 0;
-  const kpSum = state.kwikpen?.stock && typeof state.kwikpen.stock === 'object'
-    ? Object.values(state.kwikpen.stock).reduce((s, v) => s + (Number(v) || 0), 0) : 0;
-  const hasActiveKp = Boolean(state.kwikpen?.activePen && state.kwikpen.activePen.dose);
-  const stockDone = (prefilledSum > 0) || (kpSum > 0) || hasActiveKp;
-
-  const apiKeyDone = (typeof getStoredGeminiApiKey === 'function')
-    ? Boolean(getStoredGeminiApiKey())
-    : Boolean((() => { try { return String(localStorage.getItem('mj_custom_gemini_key_v1') || '').trim(); } catch { return ''; } })());
+  const { profileDone, injDone, stockDone, apiKeyDone } = getQuickStartStatus();
 
   const doneCount = [profileDone, injDone, stockDone, apiKeyDone].filter(Boolean).length;
   if (doneCount === 4) {
@@ -460,6 +506,7 @@ function renderQuickStartChecklist() {
 }
 
 function renderDashboard() {
+  applyCoreGuideState();
   renderQuickStartChecklist();
   if (typeof renderDashboardWorkoutCard === 'function') renderDashboardWorkoutCard();
   const today = getTodayStr();

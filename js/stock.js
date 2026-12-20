@@ -139,8 +139,23 @@ function computePenRoadmap(sortedInj) {
     }
   } else if (ownedDoses.length === 1) {
     const { dose, count } = ownedDoses[0];
+    const _latestW = (typeof getSortedBodyLogs === 'function' ? getSortedBodyLogs().slice(-1)[0]?.weight : null) || null;
+    const _hCm = Number(state.profile?.height || 0);
+    const _bmi = (_latestW && _hCm >= 100) ? (_latestW / Math.pow(_hCm / 100, 2)) : null;
+    const _atGoal = Boolean(state.goalWeight > 0 && _latestW && _latestW <= state.goalWeight + 0.5);
+    const _shouldMaintainTaper = (_bmi !== null && _bmi < 23) || _atGoal;
     if (count === 1) {
       stages.push({ title: `${dose}mg (${state.regimen.interval}일 주기)`, dose, interval: Number(state.regimen.interval || 7), count: 1 });
+    } else if (_shouldMaintainTaper && count >= 3) {
+      const c1 = Math.max(1, Math.round(count * 0.45));
+      const c2 = Math.max(1, Math.round(count * 0.35));
+      const c3 = Math.max(0, count - c1 - c2);
+      stages.push({ title: `${dose}mg 유지 · 안정화 (7일 주기 · 저BMI 보호)`, dose, interval: 7, count: c1 });
+      stages.push({ title: `${dose}mg 테이퍼링 1차 (10일 주기 · 간격 늘리기)`, dose, interval: 10, count: c2 });
+      if (c3 > 0) stages.push({ title: `${dose}mg 테이퍼링 마무리 (14일 주기 · 격주 유지)`, dose, interval: 14, count: c3 });
+    } else if (_shouldMaintainTaper && count === 2) {
+      stages.push({ title: `${dose}mg 유지 (7일 주기 · 저BMI 보호)`, dose, interval: 7, count: 1 });
+      stages.push({ title: `${dose}mg 테이퍼링 (10일 주기)`, dose, interval: 10, count: 1 });
     } else if (dose >= 15) {
       stages.push({ title: `15mg 최대 용량 유지 (7일 주기)`, dose: 15, interval: 7, count });
     } else {
@@ -878,7 +893,7 @@ async function runRoadmapAiRecommend() {
 [설계 규칙]
 1. 각 용량별 count의 합계는 반드시 위 보유 재고 개수와 정확히 일치해야 합니다. (없는 용량 사용 금지)
 2. interval은 5, 6, 7, 10, 14일 위주로 무리 없는 간격을 우선 사용하고, 꼭 필요한 경우에만 4~4.5일을 고려하세요. (3.5일 같은 과도한 주2회 고정은 지양)
-3. title은 한국어로 간결하게(예: "5mg 5일 주기 · 집중 감량기").
+3. title은 한국어로 간결하게(예: "5mg 7일 유지 · 10일 테이퍼링"). 단, 현재 BMI가 23 미만이거나 목표 체중 도달/근접 시 절대 5일 주기 이하로 증량을 추천하지 말고 7일→10일→14일 유지·테이퍼링을 추천하세요.
 
 반드시 순수 JSON으로만 응답하세요:
 {
@@ -980,7 +995,7 @@ async function runRoadmapAiRecommend() {
     }
   } catch (err) {
     if (box) {
-      box.innerHTML = `<span class="text-rose-600 font-bold">AI 추천을 불러오지 못했습니다. (${escapeHtml(err?.message || '오류')})</span>`;
+      box.innerHTML = (typeof formatGeminiErrorHtml === 'function') ? formatGeminiErrorHtml(err, 'AI 추천을 불러오지 못했습니다.') : `<span class="text-rose-600 font-bold">AI 추천을 불러오지 못했습니다. (${escapeHtml(err?.message || '오류')})</span>`;
     }
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = '✨ AI 로드맵 추천'; }
@@ -1224,7 +1239,7 @@ async function runKwikpenRoadmapAiRecommend() {
     }
   } catch (err) {
     if (box) {
-      box.innerHTML = `<span class="text-rose-600 font-bold">퀵펜 AI 추천을 불러오지 못했습니다. (${escapeHtml(err?.message || '오류')})</span>`;
+      box.innerHTML = (typeof formatGeminiErrorHtml === 'function') ? formatGeminiErrorHtml(err, '퀵펜 AI 추천을 불러오지 못했습니다.') : `<span class="text-rose-600 font-bold">퀵펜 AI 추천을 불러오지 못했습니다. (${escapeHtml(err?.message || '오류')})</span>`;
     }
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = '✨ AI 로드맵 추천'; }

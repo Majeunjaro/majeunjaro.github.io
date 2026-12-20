@@ -84,10 +84,31 @@ function saveCustomApiKey() {
   }
   if (typeof updateMealApiBadge === 'function') updateMealApiBadge();
   if (typeof window.CloudSync?.refreshSyncActivity === 'function') window.CloudSync.refreshSyncActivity();
+  if (val && typeof promptNextQuickStartStep === 'function') {
+    setTimeout(() => promptNextQuickStartStep('api'), 250);
+  }
   const box = document.getElementById('api-key-box');
   const icon = document.getElementById('api-key-toggle-icon');
   if (box) box.classList.add('hidden');
   if (icon) icon.textContent = '▼';
+}
+
+function isFreeTierUnavailableError(err) {
+  const msg = String(err?.message || err || '').toLowerCase();
+  return msg.includes('free tier is not available') || msg.includes('project-unavailable') || msg.includes('set up billing');
+}
+
+function formatGeminiErrorHtml(err, prefix = 'AI 요청을 불러오지 못했습니다.') {
+  if (isFreeTierUnavailableError(err)) {
+    return `<div class="space-y-1.5 text-[11px] leading-relaxed text-rose-700">
+      <div class="font-extrabold">이 API 키는 Google에서 무료 등급이 제한된 프로젝트입니다.</div>
+      <div class="text-slate-700">카드(결제)를 등록하지 마세요! 무료 할당량이 열리지 않습니다.</div>
+      <div class="text-slate-700"><strong>해결 방법:</strong><br>1. AI Studio의 <code>API 키</code> 화면에서 <strong>기기 인증(QR)</strong> 안내가 있는지 확인하거나,<br>2. <strong>평소 오래 쓰던 기존 @gmail.com 계정</strong>으로 새 키를 다시 발급해 주세요. <span class="text-slate-500">(새로 만든 구글 계정은 무료 등급이 막히는 경우가 많아요)</span></div>
+      <button type="button" onclick="openAuthModalWithApiKey()" class="mt-1 px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-extrabold">🔑 API 키 다시 등록하기</button>
+    </div>`;
+  }
+  const msg = String(err?.message || '오류').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return `<span class="text-rose-600 font-bold">${prefix} (${msg})</span>`;
 }
 
 async function callGeminiAPI(payload) {
@@ -1948,7 +1969,7 @@ function switchBodySubtab(sub) {
 // =========================================================================
 // 무료 Gemini API 키 13단계 1:1 위저드 컨트롤러
 // =========================================================================
-const API_WIZARD_TOTAL = 13;
+const API_WIZARD_TOTAL = 14;
 let apiWizardStep = 1;
 let apiWizardShowAll = false;
 
@@ -1956,8 +1977,26 @@ function setApiWizardStep(step) {
   apiWizardShowAll = false;
   apiWizardStep = Math.max(1, Math.min(API_WIZARD_TOTAL, Number(step) || 1));
   renderApiWizardState();
-  if (apiWizardStep === API_WIZARD_TOTAL) {
-    setTimeout(() => { document.getElementById('custom-api-key-input')?.focus(); }, 60);
+  if (apiWizardStep === 14) {
+    setTimeout(() => {
+      const inp = document.getElementById('custom-api-key-input');
+      if (inp) {
+        inp.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        inp.focus();
+      }
+    }, 80);
+  }
+}
+
+function advanceWizardFromCloudToAiStudio() {
+  if (typeof openConfirm === 'function') {
+    openConfirm(
+      '이제 새 창에서 AI Studio를 열어야 해요',
+      'Google Cloud 프로젝트 만들기가 끝났어요!\n다음(6단계)은 다른 사이트(AI Studio)이므로 새 창을 열어 진행해 주세요.',
+      () => setApiWizardStep(6)
+    );
+  } else {
+    setApiWizardStep(6);
   }
 }
 
@@ -1977,10 +2016,12 @@ function copyGuideUrl(url, labelText) {
 
 function openGuideExternalWithConfirm(url, labelText) {
   const openNow = () => { window.open(url, '_blank', 'noopener,noreferrer'); };
+  const isPwa = (typeof isStandaloneMode === 'function') && isStandaloneMode();
+  const pwaNote = isPwa ? '\n\n📱 홈 화면 웹앱에서는 내부 창으로 열릴 수 있어 불편하면 [주소 복사] 후 Safari·Chrome에 붙여넣어 열어주세요.' : '';
   if (typeof openConfirm === 'function') {
     openConfirm(
       `${labelText} 열기`,
-      '새 창으로 이동해요!\n이 단계를 마친 뒤 꼭 다시 마즌자로로 돌아와 [다음 →]을 눌러주세요.',
+      `새 창으로 이동해요! 이 단계를 마친 뒤 꼭 다시 마즌자로로 돌아와 [다음 →]을 눌러주세요.\n\n※ 안내: 새로 만든 구글 계정은 무료 등급이 막히는 경우가 많아 기존에 쓰던 @gmail.com 계정을 권장해요.\n🔒 안심하세요: 마즌자로는 비밀번호나 API 키를 서버로 전송·수집하지 않으며, 복사한 키는 내 기기 브라우저에만 저장됩니다.${pwaNote}`,
       openNow
     );
   } else {
@@ -2017,5 +2058,9 @@ function renderApiWizardState() {
   document.querySelectorAll('[data-api-wiz-pane]').forEach(pane => {
     const s = Number(pane.getAttribute('data-api-wiz-pane'));
     pane.classList.toggle('hidden', !apiWizardShowAll && s !== apiWizardStep);
+  });
+  const isPwa = (typeof isStandaloneMode === 'function') && isStandaloneMode();
+  document.querySelectorAll('[data-pwa-api-hint]').forEach(el => {
+    el.classList.toggle('hidden', !isPwa);
   });
 }
