@@ -738,7 +738,22 @@ function openInExternalBrowser(targetUrl) {
     if (!isKakaoInApp()) return;
     if (sessionStorage.getItem('mj_kakao_escape_v1')) return;
     sessionStorage.setItem('mj_kakao_escape_v1', '1');
-    window.location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(window.location.href);
+    const promptKakao = () => {
+      if (typeof openConfirm === 'function') {
+        openConfirm(
+          '외부 브라우저로 여시겠어요?',
+          '카카오톡 안에서는 구글 로그인과 홈 화면 앱 추가가 제한돼요. 지금 Safari·Chrome 외부 브라우저로 열어 웹앱으로 추가해 볼까요?',
+          () => openInExternalBrowser()
+        );
+      } else {
+        window.location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(window.location.href);
+      }
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', () => setTimeout(promptKakao, 350));
+    } else {
+      setTimeout(promptKakao, 350);
+    }
   } catch (_) {}
 })();
 

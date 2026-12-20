@@ -245,6 +245,8 @@
     html.dark .bg-amber-50, html.dark .bg-amber-50\/60, html.dark .bg-amber-50\/70, html.dark .bg-amber-50\/80, html.dark .bg-amber-50\/35 { background-color: rgba(245, 158, 11, 0.14) !important; }
     html.dark .border-amber-100, html.dark .border-amber-200, html.dark .border-amber-200\/70, html.dark .border-amber-200\/80, html.dark .border-amber-200\/90 { border-color: rgba(251, 191, 36, 0.3) !important; }
     html.dark .text-amber-700, html.dark .text-amber-800, html.dark .text-amber-900, html.dark .text-amber-950 { color: #fde68a !important; }
+    html.dark #demo-tour-hint { color: #f1f5f9 !important; }
+    html.dark #demo-mode-banner .text-indigo-900 { color: #e0e7ff !important; }
     html.dark #api-wiz-err-details { background-color: rgba(245, 158, 11, 0.14) !important; border-color: rgba(251, 191, 36, 0.35) !important; color: #fde68a !important; }
     html.dark .bg-violet-50, html.dark .bg-violet-50\/70 { background-color: rgba(139, 92, 246, 0.15) !important; }
     html.dark .border-violet-100 { border-color: rgba(167, 139, 250, 0.3) !important; }
@@ -422,13 +424,13 @@
           <span id="demo-mode-label">가상 30일 데이터로 둘러보는 중입니다</span>
         </div>
         <div class="flex items-center gap-1.5">
-          <button type="button" onclick="openDemoModal()" class="px-2.5 py-1 rounded-lg bg-white border border-indigo-200 text-indigo-700 font-bold hover:bg-indigo-100">예시 변경</button>
-          <button type="button" onclick="exitDemoMode()" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white font-bold hover:bg-slate-800">체험 끝내기</button>
+          <button type="button" onclick="openDemoModal()" class="px-3 py-2 rounded-xl bg-white border border-indigo-200 text-indigo-700 text-xs font-bold hover:bg-indigo-100 shrink-0">예시 변경</button>
+          <button type="button" onclick="exitDemoMode()" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-sm ring-2 ring-rose-300/70 shrink-0">■ 체험 종료</button>
         </div>
       </div>
       <div class="pt-2 border-t border-indigo-200/70 space-y-1.5">
         <div id="demo-tour-bar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
-        <p id="demo-tour-hint" class="text-[11px] font-semibold text-indigo-900/90 leading-snug"></p>
+        <p id="demo-tour-hint" class="text-xs font-bold text-indigo-950 leading-snug"></p>
       </div>
     </div>
 
@@ -2534,7 +2536,7 @@
               <div class="text-xs font-extrabold text-slate-900">1단계. Google Cloud 열기 &amp; 약관 2개 동의</div>
               <p class="text-[11px] text-slate-600 leading-relaxed">먼저 아래 버튼으로 <strong>Google Cloud 콘솔</strong>에 들어가 개인 <code>@gmail.com</code>으로 로그인하세요. 빨간 네모 <strong>체크박스 2개를 모두 체크 → 동의 및 계속하기</strong>를 누르면 됩니다. <span class="text-slate-400">(상단 $300 체험판 배너는 무시하세요)</span></p>
               <div class="flex flex-wrap items-center gap-1.5">
-                <a href="https://console.cloud.google.com" target="_blank" rel="noopener noreferrer" class="flex-1 text-center py-2 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-extrabold no-underline shadow-xs">🔗 Google Cloud 콘솔 열기 ↗</a>
+                <button type="button" onclick="openGuideExternalWithConfirm('https://console.cloud.google.com', 'Google Cloud 콘솔')" class="flex-1 text-center py-2 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-extrabold shadow-xs">🔗 Google Cloud 콘솔 열기 ↗</button>
                 <button type="button" onclick="copyCloudConsoleUrl()" class="py-2 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-[11px] font-bold shrink-0">📋 주소 복사</button>
               </div>
               <img src="./assets/guide-api-c1.jpg" alt="Google Cloud 약관 2개 동의" loading="lazy" class="w-full max-h-[300px] object-contain rounded-lg border border-slate-200 bg-slate-50" />
@@ -2597,7 +2599,7 @@
               <div class="text-xs font-extrabold text-slate-900">6단계. Google AI Studio 열기 &amp; 로그인</div>
               <p class="text-[11px] text-slate-600 leading-relaxed">이제 아래 버튼으로 <strong>AI Studio</strong>를 열고, 1단계와 <strong>똑같은 개인 <code>@gmail.com</code></strong>으로 로그인하세요.</p>
               <div class="flex flex-wrap items-center gap-1.5">
-                <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="flex-1 text-center py-2 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-extrabold no-underline shadow-xs">🔗 AI Studio 열기 ↗</a>
+                <button type="button" onclick="openGuideExternalWithConfirm('https://aistudio.google.com/apikey', 'AI Studio')" class="flex-1 text-center py-2 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-extrabold shadow-xs">🔗 AI Studio 열기 ↗</button>
                 <button type="button" onclick="copyAiStudioUrl()" class="py-2 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-[11px] font-bold shrink-0">📋 주소 복사</button>
               </div>
               <img src="./assets/guide-api-s3.jpg" alt="Google AI Studio 로그인" loading="lazy" class="w-full max-h-[260px] object-contain rounded-lg border border-slate-200 bg-slate-50" />
@@ -3105,15 +3107,15 @@
   <!-- =========================================================================
        분리된 7개 자바스크립트 모듈 로드 (순서 유지 · 캐시 방지 버전 적용)
        ========================================================================= -->
-  <script src="./js/core.js?v=20261221g"></script>
+  <script src="./js/core.js?v=20261221j"></script>
   <script src="./js/dashboard.js?v=20261221h"></script>
   <script src="./js/injections.js?v=20261221a"></script>
   <script src="./js/stock.js?v=20261221f"></script>
   <script src="./js/simulator.js?v=20261215"></script>
-  <script src="./js/body.js?v=20261221i"></script>
+  <script src="./js/body.js?v=20261221k"></script>
   <script src="./js/meals.js?v=20261221b"></script>
   <script src="./js/workouts.js?v=20261221d"></script>
-  <script src="./js/demo.js?v=20261221g"></script>
+  <script src="./js/demo.js?v=20261221j"></script>
   <script type="module" src="./js/cloud.js?v=20261221h"></script>
   <script>
     if (typeof renderCurrentTab === 'function') renderCurrentTab();

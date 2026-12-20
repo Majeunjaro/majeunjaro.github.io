@@ -1974,6 +1974,20 @@ function copyGuideUrl(url, labelText) {
   }
 }
 
+
+function openGuideExternalWithConfirm(url, labelText) {
+  const openNow = () => { window.open(url, '_blank', 'noopener,noreferrer'); };
+  if (typeof openConfirm === 'function') {
+    openConfirm(
+      `${labelText} 열기`,
+      '새 창으로 이동해요!\n이 단계를 마친 뒤 꼭 다시 마즌자로로 돌아와 [다음 →]을 눌러주세요.',
+      openNow
+    );
+  } else {
+    openNow();
+  }
+}
+
 function copyCloudConsoleUrl() {
   copyGuideUrl('https://console.cloud.google.com', 'Google Cloud 콘솔');
 }

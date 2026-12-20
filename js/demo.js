@@ -406,6 +406,22 @@ function startDemoMode(scenarioId) {
   renderDemoBanner();
   const meta = DEMO_SCENARIOS.find(s => s.id === scenarioId);
   showToast(`👀 '${meta?.title || '체험'}' 30일 가상 데이터를 불러왔습니다. (실제 기록 보호 중)`);
+  if (typeof showAppAlert === 'function') {
+    setTimeout(() => {
+      showAppAlert(
+        '체험 모드로 둘러보기 👀',
+        `'${meta?.title || '체험'}' 가상 30일 데이터입니다. 실제 기록은 안전하게 보호돼요.\n\n다 둘러보셨으면 상단의 빨간 [■ 체험 종료] 버튼을 눌러 내 기록으로 돌아가세요!`
+      );
+    }, 180);
+  } else if (typeof openConfirm === 'function') {
+    setTimeout(() => {
+      openConfirm(
+        '체험 모드로 둘러보기 👀',
+        `'${meta?.title || '체험'}' 가상 30일 데이터입니다. 다 둘러보셨으면 상단의 빨간 [■ 체험 종료] 버튼을 눌러 내 기록으로 돌아가세요!`,
+        null
+      );
+    }, 180);
+  }
 }
 
 function exitDemoMode() {
