@@ -379,10 +379,14 @@ async function analyzeWorkoutScreenshotWithAI() {
     noteEl.className = 'text-[11px] font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-lg px-3 py-2';
   }
 
+  const todayRef = getTodayStr();
+  const curYear = todayRef.slice(0, 4);
   const prompt = [
     '이 이미지는 삼성 헬스, 애플 건강/피트니스, 갤럭시워치, 애플워치 등의 운동 요약 스크린샷입니다.',
-    '화면에 보이는 운동 데이터를 읽어 아래 JSON 형식으로만 응답하세요. 보이지 않는 항목은 0 또는 빈 문자열로 두세요:',
-    '{"date":"YYYY-MM-DD (화면에 날짜가 보이면 변환, 안 보이면 빈 문자열)","name":"운동 요약명 (예: 일일 활동 요약 또는 걷기)","type":"cardio 또는 strength 중 하나","minutes":30,"calories":370,"steps":2210,"distanceKm":4.46,"note":"인식한 핵심 수치 1문장 요약"}'
+    `기준 오늘 날짜는 ${todayRef} (연도: ${curYear})입니다.`,
+    '화면 상단·헤더·그래프 축·기록 제목 등에 날짜(예: "12월 14일", "12. 14.", "12/14", "2026.12.14", "어제", "Mon Dec 14")가 보이면 반드시 YYYY-MM-DD 형식으로 변환해 date 필드에 넣으세요. 연도가 생략되어 있으면 기준 연도(${curYear})를 사용하세요. 날짜가 전혀 안 보일 때만 빈 문자열("")을 넣으세요.',
+    '반드시 아래 JSON 형식으로만 응답하세요:',
+    '{"date":"YYYY-MM-DD","name":"운동 요약명 (예: 일일 활동 요약 또는 걷기)","type":"cardio 또는 strength 중 하나","minutes":30,"calories":370,"steps":2210,"distanceKm":4.46,"note":"인식한 날짜와 핵심 수치 1문장 요약"}'
   ].join('\n');
 
   try {
@@ -399,8 +403,22 @@ async function analyzeWorkoutScreenshotWithAI() {
     if (!parsed) throw new Error('응답 해석 실패');
 
     const dateEl = document.getElementById('workout-date-input');
-    if (dateEl && parsed.date && /^\d{4}-\d{2}-\d{2}$/.test(String(parsed.date).trim())) {
-      dateEl.value = String(parsed.date).trim();
+    let normalizedDate = '';
+    if (parsed.date) {
+      const rawD = String(parsed.date).trim();
+      let m = rawD.match(/(\d{4})[-./년\s]+(\d{1,2})[-./월\s]+(\d{1,2})/);
+      if (m) {
+        normalizedDate = `${m[1]}-${String(m[2]).padStart(2, '0')}-${String(m[3]).padStart(2, '0')}`;
+      } else {
+        m = rawD.match(/(\d{1,2})[-./월\s]+(\d{1,2})/);
+        if (m) {
+          normalizedDate = `${curYear}-${String(m[1]).padStart(2, '0')}-${String(m[2]).padStart(2, '0')}`;
+        }
+      }
+    }
+    if (dateEl && normalizedDate) {
+      dateEl.value = normalizedDate;
+      dateEl.dispatchEvent(new Event('change', { bubbles: true }));
     }
     const nameEl = document.getElementById('workout-name-input');
     const typeEl = document.getElementById('workout-type-select');
@@ -417,7 +435,7 @@ async function analyzeWorkoutScreenshotWithAI() {
     if (distEl && Number(parsed.distanceKm) > 0) distEl.value = Number(Number(parsed.distanceKm).toFixed(2));
 
     if (noteEl) {
-      noteEl.textContent = `✨ 인식 완료 (${modelName}): ${parsed.note || '수치를 확인 후 [운동 추가]를 눌러 주세요.'}`;
+      noteEl.textContent = `✨ 인식 완료 (${modelName})${normalizedDate ? ` · 날짜 ${normalizedDate}` : ' · 날짜 미인식(직접 확인)'}: ${parsed.note || '수치를 확인 후 [운동 추가]를 눌러 주세요.'}`;
       noteEl.className = 'text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2';
     }
     toggleWorkoutDbList(false);

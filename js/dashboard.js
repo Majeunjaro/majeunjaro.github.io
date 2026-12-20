@@ -1497,3 +1497,128 @@ async function shareWeeklyCard() {
     showToast('공유에 실패했습니다. PNG 저장을 이용해 주세요.');
   }
 }
+
+
+// ===== 대시보드 홈 순서 · 표시/숨김 커스터마이저 (localStorage 영구 저장) =====
+const DASH_LAYOUT_KEY = 'mj_dash_layout_v1';
+const DEFAULT_DASH_LAYOUT = [
+  { id: 'hero', label: '체내농도 히어로 · KPI · 빠른 버튼', visible: true },
+  { id: 'chart', label: '농도 변화 그래프', visible: true },
+  { id: 'meds', label: '투약 기록 · 컨디션 (식욕/부작용/퀵펜)', visible: true },
+  { id: 'meals', label: '식단 · 운동 · 수분/단백질 루틴', visible: true },
+  { id: 'next_dose', label: '다음 투약 예정일 상세', visible: true },
+  { id: 'compare', label: '마운자로 vs 위고비 비교표', visible: true },
+  { id: 'calendar', label: '통합 월간 달력', visible: true },
+];
+
+function loadDashLayout() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(DASH_LAYOUT_KEY) || 'null');
+    if (Array.isArray(saved) && saved.length > 0) {
+      const map = new Map(DEFAULT_DASH_LAYOUT.map(d => [d.id, d]));
+      const seen = new Set();
+      const merged = [];
+      saved.forEach(s => {
+        if (s && map.has(s.id) && !seen.has(s.id)) {
+          seen.add(s.id);
+          merged.push({ ...map.get(s.id), visible: s.visible !== false });
+        }
+      });
+      DEFAULT_DASH_LAYOUT.forEach(d => {
+        if (!seen.has(d.id)) merged.push({ ...d });
+      });
+      return merged;
+    }
+  } catch (_) {}
+  return DEFAULT_DASH_LAYOUT.map(d => ({ ...d }));
+}
+
+function saveDashLayout(layout) {
+  try { localStorage.setItem(DASH_LAYOUT_KEY, JSON.stringify(layout.map(({ id, visible }) => ({ id, visible })))); } catch (_) {}
+}
+
+function applyDashLayout() {
+  const container = document.getElementById('tab-dashboard');
+  if (!container) return;
+  const layout = loadDashLayout();
+  // Anchor: insert ordered blocks right after the first child containing openDashLayoutModal
+  let anchor = null;
+  for (const child of container.children) {
+    if (child.querySelector?.('button[onclick*="openDashLayoutModal"]')) { anchor = child; break; }
+  }
+  const parent = container;
+  let ref = anchor ? anchor.nextSibling : parent.firstChild;
+  // Move blocks in exact configured order right after the top config bar
+  const orderedEls = [];
+  layout.forEach(item => {
+    const el = container.querySelector(`[data-dash-block="${item.id}"]`);
+    if (!el) return;
+    el.classList.toggle('hidden', !item.visible);
+    orderedEls.push(el);
+  });
+  orderedEls.forEach(el => {
+    parent.insertBefore(el, ref);
+  });
+  if (typeof renderUnifiedCalendars === 'function') renderUnifiedCalendars();
+}
+
+function renderDashLayoutModalList() {
+  const box = document.getElementById('dash-layout-list');
+  if (!box) return;
+  const layout = loadDashLayout();
+  box.innerHTML = layout.map((item, i) => `
+    <div class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+      <label class="flex items-center gap-2 min-w-0 flex-1 cursor-pointer">
+        <input type="checkbox" ${item.visible ? 'checked' : ''} onchange="toggleDashLayoutItem('${item.id}', this.checked)" class="w-4 h-4 accent-indigo-600 rounded shrink-0" />
+        <span class="font-bold text-slate-800 truncate">${item.label}</span>
+      </label>
+      <div class="flex items-center gap-1 shrink-0">
+        <button type="button" onclick="moveDashLayoutItem(${i}, -1)" ${i === 0 ? 'disabled' : ''} class="px-2 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 disabled:opacity-35 font-bold">↑</button>
+        <button type="button" onclick="moveDashLayoutItem(${i}, 1)" ${i === layout.length - 1 ? 'disabled' : ''} class="px-2 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 disabled:opacity-35 font-bold">↓</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function openDashLayoutModal() {
+  renderDashLayoutModalList();
+  document.getElementById('dash-layout-modal')?.classList.remove('hidden');
+}
+
+function closeDashLayoutModal() {
+  document.getElementById('dash-layout-modal')?.classList.add('hidden');
+}
+
+function moveDashLayoutItem(idx, dir) {
+  const layout = loadDashLayout();
+  const ni = idx + dir;
+  if (ni < 0 || ni >= layout.length) return;
+  const tmp = layout[idx];
+  layout[idx] = layout[ni];
+  layout[ni] = tmp;
+  saveDashLayout(layout);
+  applyDashLayout();
+  renderDashLayoutModalList();
+}
+
+function toggleDashLayoutItem(id, visible) {
+  const layout = loadDashLayout();
+  const it = layout.find(x => x.id === id);
+  if (it) it.visible = Boolean(visible);
+  saveDashLayout(layout);
+  applyDashLayout();
+}
+
+function resetDashLayout() {
+  saveDashLayout(DEFAULT_DASH_LAYOUT);
+  applyDashLayout();
+  renderDashLayoutModalList();
+  showToast('홈 화면 구성을 기본 순서로 복원했습니다.');
+}
+
+// 초기 로드 시 저장된 홈 구성 자동 적용
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => setTimeout(applyDashLayout, 0));
+} else {
+  setTimeout(applyDashLayout, 0);
+}
