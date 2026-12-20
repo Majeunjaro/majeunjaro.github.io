@@ -1806,8 +1806,8 @@ function switchBodySubtab(sub) {
   const repBtn = document.getElementById('body-subtab-btn-report');
   if (recPanel) recPanel.classList.toggle('hidden', isReport);
   if (repPanel) repPanel.classList.toggle('hidden', !isReport);
-  const activeCls = 'flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-extrabold whitespace-nowrap transition-all bg-white text-slate-900 shadow-xs';
-  const idleCls = 'flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-all text-slate-500 hover:text-slate-800';
+  const activeCls = 'py-2.5 sm:py-3 px-4 rounded-xl text-[13px] sm:text-sm font-extrabold whitespace-nowrap transition-all bg-white text-slate-900 shadow-sm text-center';
+  const idleCls = 'py-2.5 sm:py-3 px-4 rounded-xl text-[13px] sm:text-sm font-bold whitespace-nowrap transition-all text-slate-500 hover:text-slate-800 text-center';
   if (recBtn) recBtn.className = isReport ? idleCls : activeCls;
   if (repBtn) repBtn.className = isReport ? activeCls : idleCls;
   if (isReport) {

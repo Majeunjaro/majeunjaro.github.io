@@ -375,10 +375,10 @@
     </div>
 
     <!-- 통합 탭 서브 내비게이션 (투약·계획 / 건강·식단) -->
-    <div id="subnav-meds" class="hidden flex items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200/70 w-full sm:w-fit">
-      <button type="button" data-tab="injections" onclick="switchTab('injections')" class="subtab-btn flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-all">투약 기록</button>
-      <button type="button" data-tab="stock" onclick="switchTab('stock')" class="subtab-btn flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-all">재고 · 퀵펜</button>
-      <button type="button" data-tab="simulator" onclick="switchTab('simulator')" class="subtab-btn flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-all">시뮬레이터</button>
+    <div id="subnav-meds" class="hidden grid grid-cols-3 gap-1.5 p-1.5 rounded-2xl bg-slate-100/90 border border-slate-200 w-full">
+      <button type="button" data-tab="injections" onclick="switchTab('injections')" class="subtab-btn py-2.5 sm:py-3 px-3 sm:px-4 rounded-xl text-[13px] sm:text-sm font-bold whitespace-nowrap transition-all text-center">투약 기록</button>
+      <button type="button" data-tab="stock" onclick="switchTab('stock')" class="subtab-btn py-2.5 sm:py-3 px-3 sm:px-4 rounded-xl text-[13px] sm:text-sm font-bold whitespace-nowrap transition-all text-center">재고 · 퀵펜</button>
+      <button type="button" data-tab="simulator" onclick="switchTab('simulator')" class="subtab-btn py-2.5 sm:py-3 px-3 sm:px-4 rounded-xl text-[13px] sm:text-sm font-bold whitespace-nowrap transition-all text-center">시뮬레이터</button>
     </div>
 
     <!-- ======================================================================
@@ -1393,9 +1393,9 @@
          ====================================================================== -->
     <section id="tab-body" data-clarity-mask="true" class="tab-panel hidden space-y-4">
       <!-- 체성분 내부 서브탭 (기록 · 앨범 / 리포트 · 그래프) -->
-      <div class="flex items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200/70 w-full sm:w-fit">
-        <button id="body-subtab-btn-records" type="button" onclick="switchBodySubtab('records')" class="flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-extrabold whitespace-nowrap transition-all bg-white text-slate-900 shadow-xs">기록 · 앨범</button>
-        <button id="body-subtab-btn-report" type="button" onclick="switchBodySubtab('report')" class="flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-all text-slate-500 hover:text-slate-800">리포트 · 그래프</button>
+      <div class="grid grid-cols-2 gap-1.5 p-1.5 rounded-2xl bg-slate-100/90 border border-slate-200 w-full">
+        <button id="body-subtab-btn-records" type="button" onclick="switchBodySubtab('records')" class="py-2.5 sm:py-3 px-4 rounded-xl text-[13px] sm:text-sm font-extrabold whitespace-nowrap transition-all bg-white text-slate-900 shadow-sm text-center">기록 · 앨범</button>
+        <button id="body-subtab-btn-report" type="button" onclick="switchBodySubtab('report')" class="py-2.5 sm:py-3 px-4 rounded-xl text-[13px] sm:text-sm font-bold whitespace-nowrap transition-all text-slate-500 hover:text-slate-800 text-center">리포트 · 그래프</button>
       </div>
 
       <div id="body-subtab-records" class="space-y-4">
@@ -1724,9 +1724,9 @@
          ====================================================================== -->
     <section id="tab-meals" data-clarity-mask="true" class="tab-panel hidden space-y-5">
       <!-- 식단 · 운동 내부 서브탭 -->
-      <div class="flex items-center gap-1 bg-slate-100/90 border border-slate-200/70 p-1 rounded-xl w-full sm:w-fit">
-        <button id="meals-subtab-btn-meals" type="button" onclick="switchMealsSubtab('meals')" class="flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-extrabold whitespace-nowrap transition-all bg-white text-slate-900 shadow-xs">🍽️ 식단</button>
-        <button id="meals-subtab-btn-workouts" type="button" onclick="switchMealsSubtab('workouts')" class="flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-all text-slate-500 hover:text-slate-800">🏃 운동</button>
+      <div class="grid grid-cols-2 gap-1.5 p-1.5 rounded-2xl bg-slate-100/90 border border-slate-200 w-full">
+        <button id="meals-subtab-btn-meals" type="button" onclick="switchMealsSubtab('meals')" class="py-2.5 sm:py-3 px-4 rounded-xl text-[13px] sm:text-sm font-extrabold whitespace-nowrap transition-all bg-white text-slate-900 shadow-sm text-center">🍽️ 식단</button>
+        <button id="meals-subtab-btn-workouts" type="button" onclick="switchMealsSubtab('workouts')" class="py-2.5 sm:py-3 px-4 rounded-xl text-[13px] sm:text-sm font-bold whitespace-nowrap transition-all text-slate-500 hover:text-slate-800 text-center">🏃 운동</button>
       </div>
 
       <div id="meals-subtab-meals" class="space-y-5">
@@ -2767,14 +2767,14 @@
   <!-- =========================================================================
        분리된 7개 자바스크립트 모듈 로드 (순서 유지 · 캐시 방지 버전 적용)
        ========================================================================= -->
-  <script src="./js/core.js?v=20261220a"></script>
+  <script src="./js/core.js?v=20261220b"></script>
   <script src="./js/dashboard.js?v=20261220a"></script>
   <script src="./js/injections.js?v=20261219p"></script>
   <script src="./js/stock.js?v=20261215"></script>
   <script src="./js/simulator.js?v=20261215"></script>
-  <script src="./js/body.js?v=20261219t"></script>
+  <script src="./js/body.js?v=20261220b"></script>
   <script src="./js/meals.js?v=20261219s"></script>
-  <script src="./js/workouts.js?v=20261220a"></script>
+  <script src="./js/workouts.js?v=20261220b"></script>
   <script src="./js/demo.js?v=20261219q"></script>
   <script type="module" src="./js/cloud.js?v=20261220a"></script>
   <script>

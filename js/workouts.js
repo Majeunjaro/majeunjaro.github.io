@@ -128,8 +128,8 @@ function switchMealsSubtab(subtab) {
   if (mealsPane) mealsPane.classList.toggle('hidden', activeMealsSubtab !== 'meals');
   if (workoutsPane) workoutsPane.classList.toggle('hidden', activeMealsSubtab !== 'workouts');
 
-  const activeCls = 'flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-extrabold whitespace-nowrap transition-all bg-white text-slate-900 shadow-xs';
-  const idleCls = 'flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-all text-slate-500 hover:text-slate-800';
+  const activeCls = 'py-2.5 sm:py-3 px-4 rounded-xl text-[13px] sm:text-sm font-extrabold whitespace-nowrap transition-all bg-white text-slate-900 shadow-sm text-center';
+  const idleCls = 'py-2.5 sm:py-3 px-4 rounded-xl text-[13px] sm:text-sm font-bold whitespace-nowrap transition-all text-slate-500 hover:text-slate-800 text-center';
   if (mealsBtn) mealsBtn.className = activeMealsSubtab === 'meals' ? activeCls : idleCls;
   if (workoutsBtn) workoutsBtn.className = activeMealsSubtab === 'workouts' ? activeCls : idleCls;
 
