@@ -325,6 +325,195 @@
     }
   </style>
   <meta name="naver-site-verification" content="d300d90081d747ee65e6bd2ee38e54060e7cd913" />
+
+  <!-- Toss-Style Minimal Design Layer (Supports THEME_PRESETS + Light/Dark Mode) -->
+  <style id="mj-toss-skin">
+    :root {
+      --mj-bg: #f2f4f6;
+      --mj-surface: #ffffff;
+      --mj-surface-sub: #f2f4f6;
+      --mj-ink: #191f28;
+      --mj-ink-sub: #4e5968;
+      --mj-ink-muted: #8b95a1;
+      --mj-line: #e5e8eb;
+      --mj-accent: var(--accent-600, #3182f6);
+      --mj-accent-hover: var(--accent-700, #1b64da);
+    }
+    html.dark {
+      --mj-bg: #101012;
+      --mj-surface: #1b1b1f;
+      --mj-surface-sub: #26262c;
+      --mj-ink: #f2f4f6;
+      --mj-ink-sub: #b0b8c1;
+      --mj-ink-muted: #6b7684;
+      --mj-line: #2c2c34;
+    }
+
+    /* Calm neutral canvas */
+    body {
+      background-color: var(--mj-bg) !important;
+      color: var(--mj-ink) !important;
+      letter-spacing: -0.015em;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Header & mobile bottom bar */
+    header {
+      background: rgba(255, 255, 255, 0.92) !important;
+      backdrop-filter: saturate(180%) blur(16px);
+      -webkit-backdrop-filter: saturate(180%) blur(16px);
+      border-bottom: 1px solid var(--mj-line) !important;
+      box-shadow: none !important;
+    }
+    html.dark header {
+      background: rgba(27, 27, 31, 0.90) !important;
+    }
+
+    nav.md\:hidden,
+    .mobile-bottom-nav {
+      background: rgba(255, 255, 255, 0.96) !important;
+      border-top: 1px solid var(--mj-line) !important;
+      box-shadow: none !important;
+    }
+    html.dark nav.md\:hidden,
+    html.dark .mobile-bottom-nav {
+      background: rgba(27, 27, 31, 0.96) !important;
+    }
+
+    /* Neutralize rainbow mj-tint-* pastel cards into crisp Toss surfaces */
+    .mj-tint-indigo,
+    .mj-tint-violet,
+    .mj-tint-emerald,
+    .mj-tint-sky,
+    .mj-tint-amber,
+    .mj-tint-rose,
+    .mj-tint-slate {
+      background: var(--mj-surface) !important;
+      border: 0 !important;
+      box-shadow: none !important;
+      border-radius: 20px !important;
+    }
+
+    /* Main content cards across ALL tabs: borderless, shadowless, generous radius */
+    main section .bg-white.rounded-2xl,
+    main section .rounded-2xl.shadow-sm,
+    main section .rounded-2xl.border,
+    .tab-panel > .rounded-2xl,
+    .tab-panel .bg-gradient-to-r.rounded-2xl {
+      background: var(--mj-surface) !important;
+      border: 1px solid transparent !important;
+      box-shadow: none !important;
+      border-radius: 20px !important;
+    }
+    html.dark main section .bg-white.rounded-2xl,
+    html.dark main section .rounded-2xl.shadow-sm,
+    html.dark main section .rounded-2xl.border,
+    html.dark .tab-panel > .rounded-2xl,
+    html.dark .tab-panel .bg-gradient-to-r.rounded-2xl {
+      background: var(--mj-surface) !important;
+      border-color: var(--mj-line) !important;
+    }
+
+    /* Inner secondary cards / pills inside cards */
+    main .rounded-xl.border.border-slate-200,
+    main .rounded-xl.border.border-indigo-100,
+    main .rounded-xl.border.border-indigo-200,
+    main .rounded-xl.border.border-amber-200,
+    main .rounded-xl.border.border-emerald-200,
+    main .rounded-xl.border.border-sky-200,
+    main .rounded-xl.border.border-violet-200 {
+      border-color: var(--mj-line) !important;
+      box-shadow: none !important;
+      border-radius: 14px !important;
+    }
+
+    /* Keep inputs crisp & soft */
+    main input[type="text"],
+    main input[type="number"],
+    main input[type="date"],
+    main input[type="time"],
+    main input[type="password"],
+    main select,
+    main textarea {
+      background-color: var(--mj-surface-sub) !important;
+      border: 1px solid transparent !important;
+      border-radius: 12px !important;
+      color: var(--mj-ink) !important;
+      transition: background-color .15s, border-color .15s;
+    }
+    main input:focus,
+    main select:focus,
+    main textarea:focus {
+      background-color: var(--mj-surface) !important;
+      border-color: var(--mj-accent) !important;
+      outline: none !important;
+      box-shadow: none !important;
+    }
+
+    /* Clean headings & numeric emphasis */
+    main h2, main h3, main h4 {
+      color: var(--mj-ink) !important;
+      letter-spacing: -0.025em;
+      font-weight: 800;
+    }
+    main p {
+      color: var(--mj-ink-sub);
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+
+    /* Primary buttons follow active THEME_PRESETS accent color cleanly */
+    main button.bg-indigo-600,
+    main button.bg-slate-900:not(.rm-src-btn),
+    div[id$="-modal"] button.bg-indigo-600 {
+      background-color: var(--mj-accent) !important;
+      border-color: var(--mj-accent) !important;
+      color: #ffffff !important;
+      box-shadow: none !important;
+      border-radius: 12px !important;
+    }
+    main button.bg-indigo-600:hover,
+    main button.bg-slate-900:not(.rm-src-btn):hover,
+    div[id$="-modal"] button.bg-indigo-600:hover {
+      background-color: var(--mj-accent-hover) !important;
+    }
+
+    /* Clean Toss-style modals */
+    div[id$="-modal"] > div {
+      background: var(--mj-surface) !important;
+      border-radius: 24px !important;
+      border: 1px solid var(--mj-line) !important;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.18) !important;
+    }
+    html.dark div[id$="-modal"] > div {
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55) !important;
+    }
+
+    /* Subtle hairline dividers */
+    main .border-t.border-slate-100,
+    main .border-b.border-slate-100,
+    main .border-t.border-indigo-100 {
+      border-color: var(--mj-line) !important;
+    }
+
+    /* Sub-tab bar pill polish */
+    .subtab-btn {
+      border-radius: 12px !important;
+      letter-spacing: -0.02em;
+    }
+    .desktop-tab {
+      border-radius: 10px !important;
+      letter-spacing: -0.02em;
+    }
+
+    /* Remove harsh drop shadows on non-modal UI */
+    main .shadow-sm,
+    main .shadow-xs {
+      box-shadow: none !important;
+    }
+  </style>
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen pb-28 md:pb-12">
 
