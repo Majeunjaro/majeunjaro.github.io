@@ -695,6 +695,50 @@ function buildClinicReportData(rangeDays) {
   };
 }
 
+function buildClinicDailyMealWorkoutTableHtml(cutoffDate, todayStr) {
+  const dateSet = new Set();
+  Object.keys(state.mealLogs || {}).forEach(d => {
+    if ((!cutoffDate || d >= cutoffDate) && d <= todayStr && Array.isArray(state.mealLogs[d]) && state.mealLogs[d].length > 0) dateSet.add(d);
+  });
+  Object.keys(state.workoutLogs || {}).forEach(d => {
+    if ((!cutoffDate || d >= cutoffDate) && d <= todayStr && Array.isArray(state.workoutLogs[d]) && state.workoutLogs[d].length > 0) dateSet.add(d);
+  });
+  const dates = Array.from(dateSet).sort((a, b) => b.localeCompare(a)).slice(0, 14);
+  if (dates.length === 0) return '';
+  const rows = dates.map(d => {
+    const meals = Array.isArray(state.mealLogs?.[d]) ? state.mealLogs[d] : [];
+    const intake = meals.reduce((s, m) => s + (Number(m.calories) || 0), 0);
+    const works = Array.isArray(state.workoutLogs?.[d]) ? state.workoutLogs[d] : [];
+    const wMin = works.reduce((s, w) => s + (Number(w.minutes) || 0), 0);
+    const wKcal = works.reduce((s, w) => s + (Number(w.calories) || 0), 0);
+    const net = intake - wKcal;
+    return `
+      <tr class="border-t border-slate-100">
+        <td class="py-1.5 px-2 font-semibold text-slate-700">${d.slice(5)}</td>
+        <td class="py-1.5 px-2 text-right font-bold text-amber-700">${intake > 0 ? intake.toLocaleString() : '-'}</td>
+        <td class="py-1.5 px-2 text-right font-bold text-emerald-700">${wMin > 0 || wKcal > 0 ? `${wMin}분 / ${wKcal}` : '-'}</td>
+        <td class="py-1.5 px-2 text-right font-extrabold text-slate-900">${intake > 0 || wKcal > 0 ? net.toLocaleString() : '-'}</td>
+      </tr>`;
+  }).join('');
+  return `
+    <div class="rounded-xl border border-slate-200 p-3 space-y-2">
+      <div class="font-extrabold text-slate-900 text-xs">🍽️·🏃 일별 섭취 · 운동 칼로리 요약 (최근 최대 14일)</div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-[11px] border-collapse">
+          <thead>
+            <tr class="bg-slate-50 text-slate-500">
+              <th class="py-1.5 px-2 text-left font-bold">날짜</th>
+              <th class="py-1.5 px-2 text-right font-bold">섭취(kcal)</th>
+              <th class="py-1.5 px-2 text-right font-bold">운동(분/kcal)</th>
+              <th class="py-1.5 px-2 text-right font-bold">순(kcal)</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
 function renderClinicReportContent() {
   const bodyEl = document.getElementById('clinic-report-body');
   const metaEl = document.getElementById('clinic-report-meta');
@@ -828,6 +872,8 @@ function renderClinicReportContent() {
       </div>
       ${seHtml}
     </div>`;
+  const dailyMwHtml = buildClinicDailyMealWorkoutTableHtml(d.cutoffDate, d.today);
+  if (dailyMwHtml) bodyEl.insertAdjacentHTML('beforeend', dailyMwHtml);
 }
 
 function drawClinicRoundedRect(ctx, x, y, w, h, r) {
@@ -1128,26 +1174,26 @@ function copyClinicReportText() {
 
 function printClinicReport() {
   try {
-    const contentEl = document.getElementById('clinic-report-body');
-    const metaText = document.getElementById('clinic-report-meta')?.textContent || '';
-    if (!contentEl) return;
-    const win = window.open('', '_blank', 'width=860,height=960');
-    if (!win) {
-      showToast('팝업이 차단되어 인쇄 창을 열 수 없습니다. 팝업 허용 후 다시 시도해 주세요.', 'error');
-      return;
-    }
-    win.document.write(`<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><title>마운자로 진료용 요약 리포트</title><script src="https://cdn.tailwindcss.com"><\/script><style>body{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;padding:24px;color:#0f172a;}@media print{body{padding:0;}}</style></head><body><div class="max-w-2xl mx-auto space-y-4"><div class="border-b pb-3"><h1 class="text-xl font-black">🩺 마운자로 투약 · 경과 요약 리포트</h1><p class="text-xs text-slate-500 mt-1">${escapeHtml(metaText)}</p></div><div class="space-y-4 text-xs">${contentEl.innerHTML}</div><p class="text-[10px] text-slate-400 pt-3 border-t">* 환자 자가 기록(마즌자로) 기준이며, 체내 농도는 평균 반감기 5일 참고 추정치입니다.</p></div><script>setTimeout(function(){window.print();}, 500);<\/script></body></html>`);
-    win.document.close();
+    document.body.classList.add('mj-printing-clinic');
+    const cleanup = () => {
+      document.body.classList.remove('mj-printing-clinic');
+      window.removeEventListener('afterprint', cleanup);
+    };
+    window.addEventListener('afterprint', cleanup);
+    setTimeout(() => {
+      try {
+        window.print();
+      } catch (e) {
+        cleanup();
+        showToast('이 브라우저에서는 직접 인쇄가 지원되지 않습니다. PNG 저장을 이용해 주세요.', 'error');
+      }
+      setTimeout(cleanup, 1800);
+    }, 80);
   } catch (err) {
-    console.error('printClinicReport error:', err);
-    showToast('인쇄 창을 여는 중 오류가 발생했습니다.', 'error');
+    document.body.classList.remove('mj-printing-clinic');
+    showToast('인쇄에 실패했습니다. [💾 PNG 저장]을 이용해 주세요.', 'error');
   }
-    }
-
-
-// ===== 최근 7일 주간 요약 PNG 카드 (체성분 인증 카드 디자인 통일) =====
-let weeklyCardStyle = 'black';
-let weeklyCardHideWeight = false;
+}
 
 function updateWeeklyCardStyleButtons() {
   document.querySelectorAll('.wc-style-btn').forEach(btn => {

@@ -277,6 +277,54 @@ async function loadRemoteChangelog() {
 // =========================================================================
 // 원격 긴급 공지 배너 불러오기 및 렌더링
 // =========================================================================
+let siteNoticeItems = [];
+let siteNoticeIdx = 0;
+let siteNoticeTimer = null;
+let siteNoticeVersion = '';
+
+function renderSiteNoticeItem() {
+  const banner = document.getElementById('site-notice-banner');
+  if (!banner || siteNoticeItems.length === 0) return;
+  const item = siteNoticeItems[siteNoticeIdx % siteNoticeItems.length];
+  const toneStyles = {
+    indigo: 'bg-indigo-600 text-white border-indigo-500',
+    emerald: 'bg-emerald-600 text-white border-emerald-500',
+    amber: 'bg-amber-500 text-slate-950 border-amber-400',
+    rose: 'bg-rose-600 text-white border-rose-500'
+  };
+  const cls = toneStyles[item.tone] || toneStyles.indigo;
+  const rawLink = String(item.linkUrl || '').trim();
+  const isChangelogLink = rawLink === '#changelog' || rawLink === 'changelog';
+  const isApiKeyLink = rawLink === '#apikey' || rawLink === 'apikey' || rawLink === '#api-key';
+  const linkHtml = rawLink
+    ? (isChangelogLink
+        ? `<button type="button" onclick="window.openChangelogModal?.()" class="underline font-extrabold whitespace-nowrap ml-1.5 cursor-pointer">${safeEscape(item.linkLabel || '업데이트 내역 보기 →')}</button>`
+        : isApiKeyLink
+          ? `<button type="button" onclick="(window.openAuthModalWithApiKey || window.openAuthModal)?.()" class="underline font-extrabold whitespace-nowrap ml-1.5 cursor-pointer">${safeEscape(item.linkLabel || 'API 키 등록하기 →')}</button>`
+          : `<a href="${safeEscape(rawLink)}" class="underline font-extrabold whitespace-nowrap ml-1.5">${safeEscape(item.linkLabel || '자세히 보기 →')}</a>`)
+    : '';
+
+  const navHtml = siteNoticeItems.length > 1
+    ? `<div class="flex items-center gap-1 shrink-0 text-[10px] font-extrabold">
+         <button type="button" onclick="window.stepSiteNotice(-1)" aria-label="이전 공지" class="px-1.5 py-0.5 rounded bg-black/15 hover:bg-black/25">◀</button>
+         <span class="opacity-90">${siteNoticeIdx + 1}/${siteNoticeItems.length}</span>
+         <button type="button" onclick="window.stepSiteNotice(1)" aria-label="다음 공지" class="px-1.5 py-0.5 rounded bg-black/15 hover:bg-black/25">▶</button>
+       </div>`
+    : '';
+
+  banner.className = `rounded-2xl border px-4 py-2.5 shadow-sm flex items-center justify-between gap-2.5 text-xs font-bold ${cls}`;
+  banner.innerHTML = `
+    <div class="leading-snug flex-1 min-w-0">${safeEscape(item.text)}${linkHtml}</div>
+    ${navHtml}
+    <button type="button" onclick="window.dismissSiteNotice('${safeEscape(siteNoticeVersion)}')" aria-label="공지 닫기" class="px-1.5 py-0.5 rounded-lg bg-black/15 hover:bg-black/25 text-xs font-extrabold shrink-0">✕</button>`;
+}
+
+window.stepSiteNotice = function (delta) {
+  if (siteNoticeItems.length <= 1) return;
+  siteNoticeIdx = (siteNoticeIdx + delta + siteNoticeItems.length) % siteNoticeItems.length;
+  renderSiteNoticeItem();
+};
+
 async function loadSiteNoticeBanner() {
   const banner = document.getElementById('site-notice-banner');
   if (!db || !banner) return;
@@ -284,44 +332,47 @@ async function loadSiteNoticeBanner() {
     const snap = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'site_config', 'notice'));
     if (!snap.exists()) { banner.classList.add('hidden'); return; }
     const data = snap.data();
-    if (!data?.enabled || !data?.text) { banner.classList.add('hidden'); return; }
+    siteNoticeVersion = String(data?.updatedAt || '');
 
-    // 사용자가 이 버전의 공지를 이미 닫았는지 확인
+    // 다중 공지(items 배열) 우선, 없으면 기존 단일 공지 호환
+    let list = [];
+    if (Array.isArray(data?.items) && data.items.length > 0) {
+      list = data.items.filter(it => it && it.enabled !== false && String(it.text || '').trim());
+    } else if (data?.enabled && String(data?.text || '').trim()) {
+      list = [{ text: data.text, linkUrl: data.linkUrl || '', linkLabel: data.linkLabel || '', tone: data.tone || 'indigo', enabled: true }];
+    }
+
+    if (data?.enabled === false || list.length === 0) {
+      banner.classList.add('hidden');
+      if (siteNoticeTimer) { clearInterval(siteNoticeTimer); siteNoticeTimer = null; }
+      return;
+    }
+
     try {
       const dismissedTs = localStorage.getItem(NOTICE_DISMISSED_KEY);
-      if (dismissedTs && String(dismissedTs) === String(data.updatedAt || '')) {
+      if (dismissedTs && String(dismissedTs) === siteNoticeVersion) {
         banner.classList.add('hidden');
         return;
       }
     } catch (_) {}
 
-    const toneStyles = {
-      indigo: 'bg-indigo-600 text-white border-indigo-500',
-      emerald: 'bg-emerald-600 text-white border-emerald-500',
-      amber: 'bg-amber-500 text-slate-950 border-amber-400',
-      rose: 'bg-rose-600 text-white border-rose-500'
-    };
-    const cls = toneStyles[data.tone] || toneStyles.indigo;
-    const rawLink = String(data.linkUrl || '').trim();
-    const isChangelogLink = rawLink === '#changelog' || rawLink === 'changelog';
-    const isApiKeyLink = rawLink === '#apikey' || rawLink === 'apikey' || rawLink === '#api-key';
-    const linkHtml = data.linkUrl
-      ? (isChangelogLink
-          ? `<button type="button" onclick="window.openChangelogModal?.()" class="underline font-extrabold whitespace-nowrap ml-1.5 cursor-pointer">${safeEscape(data.linkLabel || '업데이트 내역 보기 →')}</button>`
-          : isApiKeyLink
-            ? `<button type="button" onclick="(window.openAuthModalWithApiKey || window.openAuthModal)?.()" class="underline font-extrabold whitespace-nowrap ml-1.5 cursor-pointer">${safeEscape(data.linkLabel || 'API 키 등록하기 →')}</button>`
-            : `<a href="${safeEscape(data.linkUrl)}" class="underline font-extrabold whitespace-nowrap ml-1.5">${safeEscape(data.linkLabel || '자세히 보기 →')}</a>`)
-      : '';
+    siteNoticeItems = list;
+    siteNoticeIdx = 0;
+    renderSiteNoticeItem();
 
-    banner.className = `rounded-2xl border px-4 py-2.5 shadow-sm flex items-center justify-between gap-3 text-xs font-bold ${cls}`;
-    banner.innerHTML = `
-      <div class="leading-snug flex-1">${safeEscape(data.text)}${linkHtml}</div>
-      <button type="button" onclick="window.dismissSiteNotice('${safeEscape(data.updatedAt || '')}')" aria-label="공지 닫기" class="px-1.5 py-0.5 rounded-lg bg-black/15 hover:bg-black/25 text-xs font-extrabold shrink-0">✕</button>`;
+    if (siteNoticeTimer) { clearInterval(siteNoticeTimer); siteNoticeTimer = null; }
+    if (siteNoticeItems.length > 1) {
+      siteNoticeTimer = setInterval(() => {
+        siteNoticeIdx = (siteNoticeIdx + 1) % siteNoticeItems.length;
+        renderSiteNoticeItem();
+      }, 5000);
+    }
   } catch (_) {}
 }
 
 window.dismissSiteNotice = function (ts) {
   try { localStorage.setItem(NOTICE_DISMISSED_KEY, String(ts)); } catch (_) {}
+  if (siteNoticeTimer) { clearInterval(siteNoticeTimer); siteNoticeTimer = null; }
   document.getElementById('site-notice-banner')?.classList.add('hidden');
 };
 
@@ -407,7 +458,39 @@ async function pushToCloud(showMessage = false) {
   try {
     syncStatusText = '동기화 중...';
     updateAuthUI();
-    await setDoc(getUserDocRef(currentUser.uid), window.exportStatePayload(false), { merge: true });
+    const payload = window.exportStatePayload(false);
+    await setDoc(getUserDocRef(currentUser.uid), payload, { merge: true });
+    try {
+      const providerId = currentUser.providerData?.[0]?.providerId || '';
+      const isKakao = providerId.includes('kakao') || String(currentUser.uid || '').startsWith('kakao');
+      const provider = isKakao ? '카카오' : 'Google';
+      const rawName = String(currentUser.displayName || currentUser.email?.split('@')?.[0] || (isKakao ? '카카오회원' : '사용자')).trim();
+      const maskedName = rawName.length <= 2 ? (rawName.slice(0, 1) + '*') : (rawName.slice(0, 2) + '*'.repeat(Math.min(4, Math.max(1, rawName.length - 2))));
+      const injCount = Array.isArray(payload.injections) ? payload.injections.length : 0;
+      const bodyCount = Array.isArray(payload.bodyLogs) ? payload.bodyLogs.length : 0;
+      const mealCount = payload.mealLogs && typeof payload.mealLogs === 'object'
+        ? Object.values(payload.mealLogs).reduce((s, arr) => s + (Array.isArray(arr) ? arr.length : 0), 0) : 0;
+      const workoutCount = payload.workoutLogs && typeof payload.workoutLogs === 'object'
+        ? Object.values(payload.workoutLogs).reduce((s, arr) => s + (Array.isArray(arr) ? arr.length : 0), 0) : 0;
+      const photoCount = Array.isArray(payload.bodyLogs)
+        ? payload.bodyLogs.filter(b => b && (b.photoDataUrl || b.photoUrl)).length : 0;
+      const totalRecords = injCount + bodyCount + mealCount + workoutCount;
+      await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'sync_activity', currentUser.uid), {
+        uid: currentUser.uid,
+        provider,
+        maskedName,
+        injCount,
+        bodyCount,
+        mealCount,
+        workoutCount,
+        photoCount,
+        totalRecords,
+        syncCount: increment(1),
+        lastSyncMs: Date.now(),
+        todayKey: (typeof getTodayStr === 'function' ? getTodayStr() : new Date().toISOString().slice(0, 10)),
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+    } catch (_) {}
     lastSyncAt = Date.now();
     syncStatusText = '클라우드 자동 동기화 완료';
     updateAuthUI();

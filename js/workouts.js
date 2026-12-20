@@ -357,6 +357,7 @@ function clearWorkoutPhotoDraft() {
 }
 
 async function analyzeWorkoutScreenshotWithAI() {
+  window.CloudSync?.trackEvent?.('workout_ai');
   if (isAnalyzingWorkoutImg) return;
   if (!hasSharedGeminiKey()) {
     if (typeof openMealApiSettings === 'function') openMealApiSettings();
@@ -381,7 +382,7 @@ async function analyzeWorkoutScreenshotWithAI() {
   const prompt = [
     '이 이미지는 삼성 헬스, 애플 건강/피트니스, 갤럭시워치, 애플워치 등의 운동 요약 스크린샷입니다.',
     '화면에 보이는 운동 데이터를 읽어 아래 JSON 형식으로만 응답하세요. 보이지 않는 항목은 0 또는 빈 문자열로 두세요:',
-    '{"name":"운동 요약명 (예: 일일 활동 요약 또는 걷기)","type":"cardio 또는 strength 중 하나","minutes":30,"calories":370,"steps":2210,"distanceKm":4.46,"note":"인식한 핵심 수치 1문장 요약"}'
+    '{"date":"YYYY-MM-DD (화면에 날짜가 보이면 변환, 안 보이면 빈 문자열)","name":"운동 요약명 (예: 일일 활동 요약 또는 걷기)","type":"cardio 또는 strength 중 하나","minutes":30,"calories":370,"steps":2210,"distanceKm":4.46,"note":"인식한 핵심 수치 1문장 요약"}'
   ].join('\n');
 
   try {
@@ -397,6 +398,10 @@ async function analyzeWorkoutScreenshotWithAI() {
     const parsed = typeof parseJsonFromGeminiText === 'function' ? parseJsonFromGeminiText(text) : JSON.parse(text);
     if (!parsed) throw new Error('응답 해석 실패');
 
+    const dateEl = document.getElementById('workout-date-input');
+    if (dateEl && parsed.date && /^\d{4}-\d{2}-\d{2}$/.test(String(parsed.date).trim())) {
+      dateEl.value = String(parsed.date).trim();
+    }
     const nameEl = document.getElementById('workout-name-input');
     const typeEl = document.getElementById('workout-type-select');
     const minEl = document.getElementById('workout-min-input');
@@ -461,7 +466,7 @@ function saveWorkoutEntry() {
     id: 'w_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
     date, name, type, minutes, calories, steps, distanceKm, memo
   });
-  saveState();
+  saveAll();
 
   if (nameEl) nameEl.value = '';
   if (minEl) minEl.value = '';
@@ -475,6 +480,7 @@ function saveWorkoutEntry() {
 
   renderWorkoutsSection();
   if (typeof renderDashboard === 'function') renderDashboard();
+  if (typeof renderUnifiedCalendars === 'function') renderUnifiedCalendars();
   showToast('운동 기록을 저장했습니다!');
 }
 
@@ -483,9 +489,10 @@ function deleteWorkoutEntry(dateStr, id) {
   if (!Array.isArray(map[dateStr])) return;
   map[dateStr] = map[dateStr].filter(w => w.id !== id);
   if (map[dateStr].length === 0) delete map[dateStr];
-  saveState();
+  saveAll();
   renderWorkoutsSection();
   if (typeof renderDashboard === 'function') renderDashboard();
+  if (typeof renderUnifiedCalendars === 'function') renderUnifiedCalendars();
   showToast('운동 기록을 삭제했습니다.');
 }
 

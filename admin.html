@@ -354,10 +354,47 @@
 
         <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
           <span id="notice-status-meta" class="text-[11px] text-slate-400">현재 상태 불러오는 중...</span>
-          <button id="btn-save-notice" type="button" onclick="saveNoticeConfig()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm transition-colors">
-            💾 공지 설정 즉시 반영
-          </button>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="addNoticeItemToList()" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 text-xs font-bold transition-colors">
+              + 목록에 추가
+            </button>
+            <button id="btn-save-notice" type="button" onclick="saveNoticeConfig()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm transition-colors">
+              💾 공지 설정 즉시 반영
+            </button>
+          </div>
         </div>
+      </section>
+
+      <!-- 8.5 사용자별 동기화 활동 & AI 사용 현황 -->
+      <section class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-black text-white">🔄 최근 동기화 활동 · AI 사용량</h2>
+            <p class="text-xs text-slate-400 mt-0.5">로그인 사용자의 마스킹 이름, 기록 건수, 누적 동기화 횟수와 AI 기능 사용량을 확인합니다.</p>
+          </div>
+          <span id="sync-today-active-badge" class="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-extrabold">오늘 활성 0명</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="rounded-xl bg-slate-950 border border-slate-800 p-3.5">
+            <div class="text-[11px] font-bold text-slate-400">식단 AI 분석</div>
+            <div id="ai-meal-today" class="text-xl font-black text-white mt-0.5">오늘 0회</div>
+            <div id="ai-meal-total" class="text-[11px] text-slate-400 mt-0.5">누적 0회</div>
+          </div>
+          <div class="rounded-xl bg-slate-950 border border-slate-800 p-3.5">
+            <div class="text-[11px] font-bold text-slate-400">인바디 AI 인식</div>
+            <div id="ai-inbody-today" class="text-xl font-black text-white mt-0.5">오늘 0회</div>
+            <div id="ai-inbody-total" class="text-[11px] text-slate-400 mt-0.5">누적 0회</div>
+          </div>
+          <div class="rounded-xl bg-slate-950 border border-slate-800 p-3.5">
+            <div class="text-[11px] font-bold text-slate-400">운동 캡처 인식</div>
+            <div id="ai-workout-today" class="text-xl font-black text-white mt-0.5">오늘 0회</div>
+            <div id="ai-workout-total" class="text-[11px] text-slate-400 mt-0.5">누적 0회</div>
+          </div>
+        </div>
+
+        <div id="sync-total-chips" class="flex flex-wrap items-center gap-2 text-xs"></div>
+        <div id="sync-activity-list" class="space-y-2 max-h-96 overflow-y-auto pr-1"></div>
       </section>
 
       <!-- 9. 문의 · 개선의견 함 (Inbox) -->
@@ -422,6 +459,8 @@
     let dailyDocs = [];
     let feedbackDocs = [];
     let changelogItems = [];
+    let noticeItems = [];
+    let syncDocs = [];
     let globalRange = 30; // 7 | 30 | 90 | 'all'
     let chartDays = 14;
     let fbFilter = 'all';
@@ -541,6 +580,7 @@
         });
       }
       renderAnalyticsUI();
+        renderSyncActivityUI();
     };
 
     window.setChartDays = function (days) {
@@ -565,12 +605,13 @@
       if (!currentAdmin) return;
       showAdminError('');
       try {
-        const [dailySnap, fbSnap, noticeSnap, clSnap, analyticsCfgSnap] = await Promise.all([
+        const [dailySnap, fbSnap, noticeSnap, clSnap, analyticsCfgSnap, syncSnap] = await Promise.all([
           getDocs(collection(db, 'artifacts', APP_ID, 'public', 'data', 'analytics_daily')),
           getDocs(collection(db, 'artifacts', APP_ID, 'feedback')),
           getDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'site_config', 'notice')),
           getDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'site_config', 'changelog')),
-          getDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'site_config', 'analytics'))
+          getDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'site_config', 'analytics')),
+          getDocs(collection(db, 'artifacts', APP_ID, 'public', 'data', 'sync_activity')).catch(err => ({ docs: [], _err: err }))
         ]);
 
         dailyDocs = dailySnap.docs.map(d => ({ ...d.data(), id: d.id }));
@@ -578,6 +619,10 @@
           .map(d => ({ ...d.data(), id: d.id }))
           .sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
         changelogItems = clSnap.exists() && Array.isArray(clSnap.data()?.items) ? clSnap.data().items : [];
+        syncDocs = (syncSnap.docs || [])
+          .map(d => ({ ...d.data(), id: d.id }))
+          .sort((a, b) => Number(b.lastSyncMs || 0) - Number(a.lastSyncMs || 0));
+        window.__mjSyncErr = syncSnap._err || null;
 
         renderAnalyticsUI();
         renderFeedbackInbox();
@@ -1032,19 +1077,161 @@
     };
 
     // Notice banner form
-    function renderNoticeForm(data) {
-      document.getElementById('notice-enabled').checked = Boolean(data?.enabled);
-      document.getElementById('notice-text').value = data?.text || '';
-      document.getElementById('notice-tone').value = data?.tone || 'indigo';
-      document.getElementById('notice-link-url').value = data?.linkUrl || '';
-      document.getElementById('notice-link-label').value = data?.linkLabel || '';
-      const metaEl = document.getElementById('notice-status-meta');
-      if (data?.updatedAt) {
-        metaEl.textContent = `마지막 수정: ${new Date(Number(data.updatedAt)).toLocaleString('ko-KR')} · 상태: ${data.enabled ? '노출 중' : '꺼짐'}`;
-      } else {
-        metaEl.textContent = '아직 설정된 공지 배너가 없습니다.';
+    function renderNoticeItemsList() {
+      const box = document.getElementById('notice-items-list');
+      const cnt = document.getElementById('notice-items-count');
+      if (cnt) cnt.textContent = `${noticeItems.length}건`;
+      if (!box) return;
+      if (noticeItems.length === 0) {
+        box.innerHTML = '<div class="text-slate-500 text-[11px] px-2 py-2 rounded-lg bg-slate-950 border border-slate-800">아직 추가된 다중 공지가 없습니다. 위 입력칸에 적고 [+ 목록에 추가]를 누르세요.</div>';
+        return;
       }
+      const toneLabel = { indigo: '보라', emerald: '초록', amber: '노랑', rose: '빨강' };
+      box.innerHTML = noticeItems.map((it, i) => `
+        <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800">
+          <div class="flex items-center gap-2 min-w-0 flex-1">
+            <input type="checkbox" ${it.enabled !== false ? 'checked' : ''} onchange="toggleNoticeItem(${i}, this.checked)" class="accent-indigo-500 w-3.5 h-3.5 shrink-0" />
+            <span class="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] font-bold text-slate-300 shrink-0">${toneLabel[it.tone] || '보라'}</span>
+            <span class="text-slate-100 font-semibold truncate">${escapeHtml(it.text || '')}</span>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" onclick="moveNoticeItem(${i}, -1)" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px]">↑</button>
+            <button type="button" onclick="moveNoticeItem(${i}, 1)" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px]">↓</button>
+            <button type="button" onclick="removeNoticeItem(${i})" class="px-1.5 py-0.5 rounded bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 text-[10px] font-bold">삭제</button>
+          </div>
+        </div>
+      `).join('');
     }
+
+    window.addNoticeItemToList = function () {
+      const text = document.getElementById('notice-text').value.trim();
+      const tone = document.getElementById('notice-tone').value || 'indigo';
+      const linkUrl = document.getElementById('notice-link-url').value.trim();
+      const linkLabel = document.getElementById('notice-link-label').value.trim();
+      if (!text) { showToast('추가할 공지 문구를 먼저 입력해 주세요.', true); return; }
+      noticeItems.push({ text, tone, linkUrl, linkLabel, enabled: true });
+      document.getElementById('notice-text').value = '';
+      document.getElementById('notice-link-url').value = '';
+      document.getElementById('notice-link-label').value = '';
+      renderNoticeItemsList();
+      showToast('목록에 추가되었습니다. [💾 공지 설정 즉시 반영]을 눌러 저장하세요.');
+    };
+
+    window.toggleNoticeItem = function (idx, checked) {
+      if (noticeItems[idx]) noticeItems[idx].enabled = Boolean(checked);
+    };
+
+    window.moveNoticeItem = function (idx, dir) {
+      const ni = idx + dir;
+      if (ni < 0 || ni >= noticeItems.length) return;
+      const tmp = noticeItems[idx];
+      noticeItems[idx] = noticeItems[ni];
+      noticeItems[ni] = tmp;
+      renderNoticeItemsList();
+    };
+
+    window.removeNoticeItem = function (idx) {
+      noticeItems.splice(idx, 1);
+      renderNoticeItemsList();
+    };
+
+    function formatRelativeKo(ms) {
+      if (!ms) return '-';
+      const diffSec = Math.max(0, Math.floor((Date.now() - Number(ms)) / 1000));
+      if (diffSec < 60) return '방금 전';
+      if (diffSec < 3600) return `${Math.floor(diffSec / 60)}분 전`;
+      if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}시간 전`;
+      return `${Math.floor(diffSec / 86400)}일 전`;
+    }
+
+    function renderSyncActivityUI() {
+      const todayKey = new Date().toISOString().slice(0, 10);
+      const todayDoc = dailyDocs.find(d => d.id === todayKey) || {};
+      const sumField = (k) => dailyDocs.reduce((s, d) => s + (Number(d[k]) || 0), 0);
+
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      setTxt('ai-meal-today', `오늘 ${Number(todayDoc.mealAiCount || 0)}회`);
+      setTxt('ai-meal-total', `누적 ${sumField('mealAiCount')}회`);
+      setTxt('ai-inbody-today', `오늘 ${Number(todayDoc.inbodyAiCount || 0)}회`);
+      setTxt('ai-inbody-total', `누적 ${sumField('inbodyAiCount')}회`);
+      setTxt('ai-workout-today', `오늘 ${Number(todayDoc.workoutAiCount || 0)}회`);
+      setTxt('ai-workout-total', `누적 ${sumField('workoutAiCount')}회`);
+
+      const todayActive = syncDocs.filter(u => u.todayKey === todayKey).length;
+      setTxt('sync-today-active-badge', `오늘 활성 ${todayActive}명`);
+
+      const tot = syncDocs.reduce((acc, u) => {
+        acc.total += Number(u.totalRecords || 0);
+        acc.inj += Number(u.injCount || 0);
+        acc.body += Number(u.bodyCount || 0);
+        acc.meal += Number(u.mealCount || 0);
+        acc.workout += Number(u.workoutCount || 0);
+        acc.photo += Number(u.photoCount || 0);
+        return acc;
+      }, { total: 0, inj: 0, body: 0, meal: 0, workout: 0, photo: 0 });
+
+      const chipsEl = document.getElementById('sync-total-chips');
+      if (chipsEl) {
+        const chip = (txt) => `<span class="px-2.5 py-1 rounded-full bg-slate-950 border border-slate-800 text-slate-200 font-bold">${txt}</span>`;
+        chipsEl.innerHTML = [
+          chip(`총 기록 ${tot.total.toLocaleString()}건`),
+          chip(`투약 ${tot.inj}`),
+          chip(`체중 ${tot.body}`),
+          chip(`식단 ${tot.meal}`),
+          chip(`운동 ${tot.workout}`),
+          chip(`사진 ${tot.photo}장`)
+        ].join('');
+      }
+
+      const listEl = document.getElementById('sync-activity-list');
+      if (!listEl) return;
+      if (window.__mjSyncErr) {
+        listEl.innerHTML = `<div class="rounded-xl bg-amber-500/10 border border-amber-500/30 p-3 text-xs text-amber-200">동기화 활동 조회 권한이 필요합니다. Firestore 규칙에 <code>sync_activity</code> 규칙을 추가해 주세요.</div>`;
+        return;
+      }
+      if (syncDocs.length === 0) {
+        listEl.innerHTML = '<div class="rounded-xl bg-slate-950 border border-slate-800 p-4 text-center text-xs text-slate-500">아직 집계된 동기화 활동이 없습니다.</div>';
+        return;
+      }
+      listEl.innerHTML = syncDocs.map(u => {
+        const isKakao = u.provider === '카카오';
+        const badgeCls = isKakao ? 'bg-amber-300/90 text-slate-950' : 'bg-sky-500/20 text-sky-300 border border-sky-500/30';
+        return `
+          <div class="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold shrink-0 ${badgeCls}">${escapeHtml(u.provider || 'Google')}</span>
+              <span class="font-bold text-slate-100 truncate">${escapeHtml(u.maskedName || '사용자')}</span>
+            </div>
+            <div class="flex items-center gap-2.5 shrink-0">
+              <span class="font-extrabold text-white">${Number(u.totalRecords || 0)}건 <span class="text-indigo-300 font-bold">· 동기화 ${Number(u.syncCount || 0)}회</span></span>
+              <span class="text-[11px] text-slate-400 w-16 text-right">${formatRelativeKo(u.lastSyncMs)}</span>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function renderNoticeForm(data) {
+      const enabled = Boolean(data?.enabled);
+      document.getElementById('notice-enabled').checked = enabled;
+      if (Array.isArray(data?.items) && data.items.length > 0) {
+        noticeItems = data.items.map(it => ({ ...it }));
+      } else if (String(data?.text || '').trim()) {
+        noticeItems = [{ text: data.text, tone: data.tone || 'indigo', linkUrl: data.linkUrl || '', linkLabel: data.linkLabel || '', enabled: true }];
+      } else {
+        noticeItems = [];
+      }
+      renderNoticeItemsList();
+      const lbl = document.getElementById('notice-status-label');
+      if (lbl) lbl.textContent = enabled ? `현재 노출 중 (활성 ${noticeItems.filter(x => x.enabled !== false).length}건)` : '현재 숨김 상태';
+    }
+
+        window.setNoticeChangelogLink = function () {
+      const urlEl = document.getElementById('notice-link-url');
+      const labelEl = document.getElementById('notice-link-label');
+      if (urlEl) urlEl.value = '#changelog';
+      if (labelEl && !labelEl.value.trim()) labelEl.value = '업데이트 내역 보기 →';
+      showToast('업데이트 내역 창 열기 링크(#changelog)가 입력되었습니다. 저장 버튼을 눌러 반영해 주세요.');
+    };
 
     window.setNoticeApiKeyLink = function () {
       const urlEl = document.getElementById('notice-link-url');
@@ -1054,29 +1241,32 @@
       showToast('API 키 설정 창 열기 링크(#apikey)가 입력되었습니다. 저장 버튼을 눌러 반영해 주세요.');
     };
 
-    window.setNoticeChangelogLink = function () {
-      const urlEl = document.getElementById('notice-link-url');
-      const labelEl = document.getElementById('notice-link-label');
-      if (urlEl) urlEl.value = '#changelog';
-      if (labelEl && !labelEl.value.trim()) labelEl.value = '업데이트 내역 보기 →';
-      showToast('업데이트 내역 창 열기 링크(#changelog)가 입력되었습니다. 저장 버튼을 눌러 반영해 주세요.');
-    };
-
-    window.saveNoticeConfig = async function () {
+window.saveNoticeConfig = async function () {
       const enabled = document.getElementById('notice-enabled').checked;
-      const text = document.getElementById('notice-text').value.trim();
-      const tone = document.getElementById('notice-tone').value || 'indigo';
-      const linkUrl = document.getElementById('notice-link-url').value.trim();
-      const linkLabel = document.getElementById('notice-link-label').value.trim();
+      const draftText = document.getElementById('notice-text').value.trim();
+      const draftTone = document.getElementById('notice-tone').value || 'indigo';
+      const draftLinkUrl = document.getElementById('notice-link-url').value.trim();
+      const draftLinkLabel = document.getElementById('notice-link-label').value.trim();
+      if (draftText) {
+        noticeItems.push({ text: draftText, tone: draftTone, linkUrl: draftLinkUrl, linkLabel: draftLinkLabel, enabled: true });
+        document.getElementById('notice-text').value = '';
+        document.getElementById('notice-link-url').value = '';
+        document.getElementById('notice-link-label').value = '';
+      }
+      const firstActive = noticeItems.find(it => it.enabled !== false && String(it.text || '').trim()) || noticeItems[0] || { text: '', tone: 'indigo', linkUrl: '', linkLabel: '' };
+      const text = firstActive.text || '';
+      const tone = firstActive.tone || 'indigo';
+      const linkUrl = firstActive.linkUrl || '';
+      const linkLabel = firstActive.linkLabel || '';
       if (enabled && !text) {
-        showToast('공지 배너를 켜려면 공지 문구를 입력해 주세요.', true);
+        showToast('공지 배너를 켜려면 공지 문구를 1개 이상 추가해 주세요.', true);
         return;
       }
       const btn = document.getElementById('btn-save-notice');
       btn.disabled = true;
       btn.textContent = '저장 중...';
       try {
-        const payload = { enabled, text, tone, linkUrl, linkLabel, updatedAt: Date.now(), updatedBy: currentAdmin.email };
+        const payload = { enabled, items: noticeItems, text, tone, linkUrl, linkLabel, updatedAt: Date.now(), updatedBy: currentAdmin.email };
         await setDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'site_config', 'notice'), payload);
         renderNoticeForm(payload);
         showToast(enabled ? '공지 배너가 메인 화면에 반영되었습니다!' : '공지 배너가 숨겨졌습니다.');
@@ -1117,7 +1307,15 @@
             </div>
           </div>
           <p class="text-xs text-slate-200 whitespace-pre-wrap leading-relaxed">${escapeHtml(f.message || f.text || '')}</p>
-          ${(f.contact || f.email) ? `<div class="text-[11px] text-indigo-300">연락처: ${escapeHtml(f.contact || f.email)}</div>` : ''}
+          ${(f.contact || f.email) ? `        <div class="space-y-2 pt-2 border-t border-slate-800">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-bold text-slate-300">등록된 공지 목록 (2개 이상이면 5초마다 자동 순환)</span>
+            <span id="notice-items-count" class="text-[11px] font-bold text-indigo-400">0건</span>
+          </div>
+          <div id="notice-items-list" class="space-y-2 text-xs"></div>
+        </div>
+
+        <div class="text-[11px] text-indigo-300">연락처: ${escapeHtml(f.contact || f.email)}</div>` : ''}
         </div>`;
       }).join('');
     }

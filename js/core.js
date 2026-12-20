@@ -977,6 +977,7 @@ function renderCurrentTab() {
   if (state.activeTab === 'body' && typeof renderBody === 'function') renderBody();
   if (state.activeTab === 'meals' && typeof renderMealsSection === 'function') renderMealsSection();
   if (state.activeTab === 'meals' && typeof renderWorkoutsSection === 'function') renderWorkoutsSection();
+  if (typeof renderUnifiedCalendars === 'function') renderUnifiedCalendars();
 }
 function renderAll() {
   renderHeader();
@@ -987,6 +988,7 @@ function renderAll() {
   if (typeof renderBody === 'function') renderBody();
   if (typeof renderMealsSection === 'function') renderMealsSection();
   if (typeof renderWorkoutsSection === 'function') renderWorkoutsSection();
+  if (typeof renderUnifiedCalendars === 'function') renderUnifiedCalendars();
 }
 
 let appInitialized = false;

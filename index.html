@@ -246,6 +246,23 @@
     html.dark .hover\:bg-rose-50:hover, html.dark .hover\:bg-rose-50\/70:hover, html.dark .hover\:bg-rose-100:hover { background-color: rgba(244, 63, 94, 0.26) !important; }
     html.dark .bg-gradient-to-r.from-indigo-50, html.dark .bg-gradient-to-br.from-indigo-50 { background: linear-gradient(to right, rgba(79,70,229,0.18), #111827, rgba(109,40,217,0.18)) !important; }
     html.dark .desktop-tab:not(.bg-white) { color: #cbd5e1 !important; }
+
+    @media print {
+      body.mj-printing-clinic > *:not(#clinic-report-modal) { display: none !important; }
+      body.mj-printing-clinic #clinic-report-modal {
+        position: static !important;
+        display: block !important;
+        background: #fff !important;
+        padding: 0 !important;
+      }
+      body.mj-printing-clinic #clinic-report-modal > div {
+        max-height: none !important;
+        max-width: 100% !important;
+        box-shadow: none !important;
+        border: none !important;
+      }
+      body.mj-printing-clinic #clinic-report-modal button { display: none !important; }
+    }
   </style>
   <meta name="naver-site-verification" content="d300d90081d747ee65e6bd2ee38e54060e7cd913" />
 </head>
@@ -852,6 +869,7 @@
           </details>
         </div>
       </article>
+      <div class="mj-unified-calendar-slot"></div>
     </section>
 
     <!-- ======================================================================
@@ -994,6 +1012,7 @@
           </div>
         </div>
       </div>
+      <div class="mj-unified-calendar-slot"></div>
     </section>
 
     <!-- ======================================================================
@@ -1366,6 +1385,7 @@
           </table>
         </div>
       </div>
+      <div class="mj-unified-calendar-slot"></div>
     </section>
 
     <!-- ======================================================================
@@ -1692,6 +1712,7 @@
 
 
       </div>
+      <div class="mj-unified-calendar-slot"></div>
     </section>
 
     <!-- 반응형 광고 배너 슬롯 #2 -->
@@ -2099,7 +2120,7 @@
     </button>
     <button type="button" data-nav="meals" data-tab="meals" onclick="switchTab('meals')" class="mobile-tab flex flex-col items-center justify-center min-h-[54px] py-1.5 px-1 gap-1 rounded-xl text-[11px] font-semibold leading-tight transition-all active:scale-95">
       <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-      <span class="whitespace-nowrap">식단</span>
+      <span class="whitespace-nowrap">식단·운동</span>
     </button>
   </nav>
 
@@ -2746,19 +2767,65 @@
   <!-- =========================================================================
        분리된 7개 자바스크립트 모듈 로드 (순서 유지 · 캐시 방지 버전 적용)
        ========================================================================= -->
-  <script src="./js/core.js?v=20261219u"></script>
-  <script src="./js/dashboard.js?v=20261219z"></script>
+  <script src="./js/core.js?v=20261220a"></script>
+  <script src="./js/dashboard.js?v=20261220a"></script>
   <script src="./js/injections.js?v=20261219p"></script>
   <script src="./js/stock.js?v=20261215"></script>
   <script src="./js/simulator.js?v=20261215"></script>
   <script src="./js/body.js?v=20261219t"></script>
   <script src="./js/meals.js?v=20261219s"></script>
-  <script src="./js/workouts.js?v=20261219c"></script>
+  <script src="./js/workouts.js?v=20261220a"></script>
   <script src="./js/demo.js?v=20261219q"></script>
-  <script type="module" src="./js/cloud.js?v=20261219s"></script>
+  <script type="module" src="./js/cloud.js?v=20261220a"></script>
   <script>
     if (typeof renderCurrentTab === 'function') renderCurrentTab();
     if (typeof renderSimAiOpinionBox === 'function') renderSimAiOpinionBox();
   </script>
+
+  <!-- 통합 달력 날짜별 기록 요약 모달 -->
+  <div id="mj-cal-day-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-3" onclick="closeUnifiedCalendarDayModal()">
+    <div class="bg-white rounded-2xl max-w-md w-full max-h-[85vh] flex flex-col overflow-hidden shadow-2xl" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-slate-200 bg-slate-50">
+        <h4 id="mj-cal-day-title" class="font-extrabold text-slate-900 text-sm">📅 기록 요약</h4>
+        <button type="button" onclick="closeUnifiedCalendarDayModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-200/70 font-bold">✕</button>
+      </div>
+      <div id="mj-cal-day-body" class="p-4 overflow-y-auto space-y-2.5"></div>
+    </div>
+  </div>
+
+  <!-- 좌측 하단 플로팅 AI 질문 버튼 -->
+  <button id="mj-ai-chat-fab" type="button" onclick="toggleAiChatPopup()" aria-label="AI에게 질문하기"
+    class="fixed bottom-20 left-3 md:bottom-5 md:left-5 z-40 inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-lg shadow-indigo-500/30 transition-transform active:scale-95">
+    <span>✨</span>
+    <span>AI 질문</span>
+  </button>
+
+  <!-- 좌측 하단 플로팅 AI 질문 팝업 -->
+  <div id="mj-ai-chat-popup" class="hidden fixed bottom-32 left-3 right-3 sm:right-auto sm:w-[360px] md:bottom-16 md:left-5 z-50 bg-white rounded-2xl border border-slate-200 shadow-2xl flex flex-col max-h-[70vh] overflow-hidden">
+    <div class="flex items-center justify-between px-3.5 py-2.5 bg-indigo-600 text-white">
+      <div>
+        <div class="text-xs font-extrabold">✨ 마즌자로 AI 도우미</div>
+        <div class="text-[10px] text-indigo-100">마운자로·내 기록부터 일상 질문까지 자유롭게!</div>
+      </div>
+      <div class="flex items-center gap-1">
+        <button type="button" onclick="clearAiChatHistory()" title="대화 지우기" class="px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-[10px] font-bold">지우기</button>
+        <button type="button" onclick="toggleAiChatPopup(false)" class="px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-bold">✕</button>
+      </div>
+    </div>
+    <div class="px-3 py-2 bg-slate-50 border-b border-slate-200 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+      <button type="button" onclick="sendAiQuickPrompt('오늘 내 농도와 컨디션 어떨까?')" class="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-[10px] font-bold text-slate-700 whitespace-nowrap hover:border-indigo-300">오늘 내 농도?</button>
+      <button type="button" onclick="sendAiQuickPrompt('마운자로 맞을 때 먹기 좋은 저녁 메뉴 추천해줘')" class="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-[10px] font-bold text-slate-700 whitespace-nowrap hover:border-indigo-300">저녁 메뉴 추천</button>
+      <button type="button" onclick="sendAiQuickPrompt('메스꺼울 때 바로 해볼 수 있는 팁 알려줘')" class="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-[10px] font-bold text-slate-700 whitespace-nowrap hover:border-indigo-300">메스꺼울 때 팁</button>
+      <button type="button" onclick="sendAiQuickPrompt('오늘 가볍게 하기 좋은 운동 추천해줘')" class="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-[10px] font-bold text-slate-700 whitespace-nowrap hover:border-indigo-300">오늘 운동 추천</button>
+    </div>
+    <div id="mj-ai-chat-messages" class="p-3 overflow-y-auto flex-1 space-y-2 min-h-[160px] max-h-[320px]"></div>
+    <form onsubmit="event.preventDefault(); sendAiChatMessage();" class="p-2.5 border-t border-slate-200 bg-white flex items-center gap-1.5">
+      <input id="mj-ai-chat-input" type="text" placeholder="무엇이든 물어보세요..." class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+      <button id="mj-ai-chat-send" type="submit" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-extrabold whitespace-nowrap">전송</button>
+    </form>
+  </div>
+
+  <script src="./js/calendar-mini.js?v=20261220a"></script>
+  <script src="./js/ai-chat.js?v=20261220a"></script>
 </body>
 </html>
