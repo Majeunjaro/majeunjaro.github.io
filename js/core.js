@@ -181,6 +181,7 @@ const STORAGE_KEYS = {
   FEEDBACK: 'mj_apk_feedback_v1',
   DAILY_HABITS: 'mj_apk_habits_v1',
   FASTING: 'mj_apk_fasting_v1',
+  COST_CONFIG: 'mj_cost_config_v1',
   MEAL_LOGS: 'mj_apk_meals_v1',
   WORKOUT_LOGS: 'mj_apk_workouts_v1'
 };
@@ -310,6 +311,7 @@ const state = {
   mealLogs: loadStorage(STORAGE_KEYS.MEAL_LOGS, {}),
   workoutLogs: loadStorage(STORAGE_KEYS.WORKOUT_LOGS, {}),
   fasting: loadStorage(STORAGE_KEYS.FASTING, { active: false, startTs: null, goalHours: 16 }),
+  costConfig: loadStorage(STORAGE_KEYS.COST_CONFIG, { unit: 'pen', consultFee: 0, prices: { '2.5': 0, '5': 0, '7.5': 0, '10': 0, '12.5': 0, '15': 0 } }),
   roadmapPreset: 'balanced',
   inspectDate: getTodayStr(),
   sim: { doseA: 5, intervalA: 5, compare: true, doseB: 7.5, intervalB: 7 },
@@ -360,6 +362,7 @@ function exportStatePayload(includePhotos = false) {
     mealLogs: state.mealLogs,
     workoutLogs: state.workoutLogs,
     fasting: state.fasting,
+    costConfig: state.costConfig,
     updatedAt: Date.now()
   };
 }
@@ -422,6 +425,7 @@ function saveAll(skipCloudSync = false) {
     localStorage.setItem(STORAGE_KEYS.MEAL_LOGS, JSON.stringify(state.mealLogs));
     localStorage.setItem(STORAGE_KEYS.WORKOUT_LOGS, JSON.stringify(state.workoutLogs || {}));
     localStorage.setItem(STORAGE_KEYS.FASTING, JSON.stringify(state.fasting));
+    if (state.costConfig) localStorage.setItem(STORAGE_KEYS.COST_CONFIG, JSON.stringify(state.costConfig));
   } catch (e) {
     showToast('저장 공간이 부족합니다. 오래된 사진을 정리해 주세요.', 'error');
   }
@@ -968,7 +972,7 @@ function downloadNextShotIcs() { openIcsModal('next'); }
 // 탭 전환 · 공통 렌더링 · 앱 초기화
 // =========================================================================
 function getNavGroupForTab(tabId) {
-  if (tabId === 'injections' || tabId === 'stock' || tabId === 'simulator') return 'meds';
+  if (tabId === 'injections' || tabId === 'stock' || tabId === 'simulator' || tabId === 'cost') return 'meds';
   if (tabId === 'body') return 'body';
   if (tabId === 'meals') return 'meals';
   return 'dashboard';
@@ -984,6 +988,7 @@ function switchTab(tabId) {
 
   document.querySelectorAll('.tab-panel').forEach(el => el.classList.add('hidden'));
   document.getElementById(`tab-${tabId}`)?.classList.remove('hidden');
+  if (typeof window.refreshAllExtensionFeatures === 'function' && (tabId === 'cost' || tabId === 'body' || tabId === 'simulator')) { try { window.refreshAllExtensionFeatures(); } catch (_) {} }
 
   // 상단/하단 3개 통합 네비게이션 활성화
   document.querySelectorAll('.desktop-tab').forEach(btn => {

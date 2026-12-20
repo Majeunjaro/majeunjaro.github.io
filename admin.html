@@ -19,6 +19,20 @@
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
     }
   </style>
+  <style>
+    html.admin-light body { background: #f1f5f9 !important; color: #0f172a !important; }
+    html.admin-light header { background: rgba(255,255,255,0.95) !important; border-color: #e2e8f0 !important; }
+    html.admin-light section, html.admin-light .bg-slate-900 { background-color: #ffffff !important; border-color: #e2e8f0 !important; }
+    html.admin-light .bg-slate-950, html.admin-light .bg-slate-950\/60 { background-color: #f8fafc !important; border-color: #e2e8f0 !important; }
+    html.admin-light .bg-slate-800 { background-color: #e2e8f0 !important; border-color: #cbd5e1 !important; color: #1e293b !important; }
+    html.admin-light .text-white { color: #0f172a !important; }
+    html.admin-light .text-slate-100, html.admin-light .text-slate-200 { color: #1e293b !important; }
+    html.admin-light .text-slate-300, html.admin-light .text-slate-400 { color: #475569 !important; }
+    html.admin-light .border-slate-800, html.admin-light .border-slate-700 { border-color: #cbd5e1 !important; }
+    html.admin-light input, html.admin-light select, html.admin-light textarea { background-color: #ffffff !important; color: #0f172a !important; border-color: #cbd5e1 !important; }
+    html.admin-light .bg-indigo-950\/60 { background-color: #eef2ff !important; border-color: #c7d2fe !important; }
+    html.admin-light .text-indigo-200\/80, html.admin-light .text-indigo-300 { color: #4338ca !important; }
+  </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen">
 
@@ -97,8 +111,11 @@
           <button type="button" onclick="loadAllAdminData()" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-colors">
             ↻ 새로고침
           </button>
-          <a href="./" class="hidden sm:inline-flex px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition-colors">
-            사이트 보기
+          <button id="admin-theme-btn" type="button" onclick="toggleAdminTheme()" title="라이트/다크 모드 전환" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition-colors">
+            ☀️
+          </button>
+          <a href="./" class="inline-flex px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition-colors whitespace-nowrap">
+            ← 마즌자로
           </a>
           <button type="button" onclick="adminLogout()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-rose-600/80 text-slate-300 hover:text-white text-xs font-bold transition-colors">
             로그아웃
@@ -109,6 +126,14 @@
 
     <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
       <div id="admin-error-box" class="hidden rounded-2xl bg-rose-500/15 border border-rose-500/30 p-4 text-xs text-rose-200 space-y-1.5"></div>
+      <nav aria-label="빠른 이동" class="flex items-center gap-1.5 overflow-x-auto pb-1 text-[11px] font-extrabold">
+        <a href="#sec-sync" class="px-3 py-1.5 rounded-full bg-slate-900 border border-slate-800 text-slate-300 hover:text-white whitespace-nowrap">🔄 동기화</a>
+        <a href="#sec-trend" class="px-3 py-1.5 rounded-full bg-slate-900 border border-slate-800 text-slate-300 hover:text-white whitespace-nowrap">📈 추이</a>
+        <a href="#sec-traffic" class="px-3 py-1.5 rounded-full bg-slate-900 border border-slate-800 text-slate-300 hover:text-white whitespace-nowrap">🌐 유입</a>
+        <a href="#sec-analytics" class="px-3 py-1.5 rounded-full bg-slate-900 border border-slate-800 text-slate-300 hover:text-white whitespace-nowrap">🛰️ 분석도구</a>
+        <a href="#sec-notice" class="px-3 py-1.5 rounded-full bg-slate-900 border border-slate-800 text-slate-300 hover:text-white whitespace-nowrap">📢 공지</a>
+        <a href="#sec-inbox" class="px-3 py-1.5 rounded-full bg-slate-900 border border-slate-800 text-slate-300 hover:text-white whitespace-nowrap inline-flex items-center gap-1">✉️ 문의 <span id="fb-open-badge" class="hidden px-1.5 rounded-full bg-rose-600 text-white text-[10px]">0</span></a>
+      </nav>
 
       <!-- 전역 기간 필터 -->
       <div class="flex flex-wrap items-center justify-between gap-3">
@@ -129,6 +154,7 @@
           <div class="text-[11px] font-bold text-indigo-300">오늘 UV</div>
           <div id="kpi-today-uv" class="text-2xl sm:text-3xl font-black text-white mt-1">-</div>
           <div id="kpi-today-pv" class="text-[11px] text-indigo-200/80 mt-1">조회수 -회</div>
+          <div id="kpi-today-uv-delta" class="text-[10px] font-bold text-indigo-300 mt-0.5">어제 대비 -</div>
         </div>
         <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4">
           <div class="text-[11px] font-bold text-slate-400">어제 UV</div>
@@ -158,7 +184,7 @@
       </section>
 
       <!-- 8.5 사용자별 동기화 활동 & AI 사용 현황 -->
-      <section class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
+      <section id="sec-sync" class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-base font-black text-white">🔄 최근 동기화 활동 · AI 사용량</h2>
@@ -188,12 +214,30 @@
           </div>
         </div>
 
+        <div id="sync-funnel-bar" class="flex flex-wrap items-center gap-1.5 text-[11px]"></div>
         <div id="sync-total-chips" class="flex flex-wrap items-center gap-2 text-xs"></div>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <div class="flex flex-wrap items-center gap-1 text-[11px] font-bold">
+            <button type="button" data-sync-filter="all" onclick="setSyncFilter('all')" class="sync-filter-btn px-2.5 py-1 rounded-lg bg-indigo-600 text-white">전체</button>
+            <button type="button" data-sync-filter="api" onclick="setSyncFilter('api')" class="sync-filter-btn px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700">🔑 API 등록</button>
+            <button type="button" data-sync-filter="noapi" onclick="setSyncFilter('noapi')" class="sync-filter-btn px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700">미등록</button>
+            <button type="button" data-sync-filter="Google" onclick="setSyncFilter('Google')" class="sync-filter-btn px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700">Google</button>
+            <button type="button" data-sync-filter="카카오" onclick="setSyncFilter('카카오')" class="sync-filter-btn px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700">카카오</button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <select id="sync-sort-select" onchange="renderSyncActivityUI()" class="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-700 text-slate-200 text-[11px] font-bold">
+              <option value="recent">최근 동기화순</option>
+              <option value="records">기록 많은순</option>
+              <option value="syncs">동기화 많은순</option>
+            </select>
+            <button type="button" onclick="exportSyncActivityCsv()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 text-[11px] font-bold whitespace-nowrap">⬇ 활동 CSV</button>
+          </div>
+        </div>
         <div id="sync-activity-list" class="space-y-2 max-h-96 overflow-y-auto pr-1"></div>
       </section>
 
       <!-- 2. 일별 순방문자 추이 그래프 -->
-      <section class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
+      <section id="sec-trend" class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-base font-extrabold text-white">📈 일별 순방문자(UV) & 조회수(PV) 추이</h2>
@@ -234,7 +278,7 @@
       </section>
 
       <!-- 4. 유입 경로 · UTM · 기기/PWA 비율 · 인기 페이지(전체) · 인기 탭(식단 포함) -->
-      <section class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <section id="sec-traffic" class="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <div class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-5">
           <div>
             <h2 class="text-base font-extrabold text-white">🌐 유입 경로 분석 (<span class="range-label">최근 30일</span> UV)</h2>
@@ -294,7 +338,7 @@
       </section>
 
       <!-- 6. 외부 분석 도구 (GA4 / Microsoft Clarity) 원격 연결 -->
-      <section class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
+      <section id="sec-analytics" class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
         <div>
           <h2 class="text-base font-extrabold text-white">🛰️ 외부 상세 분석 도구 연결 (GA4 · Microsoft Clarity)</h2>
           <p class="text-xs text-slate-400 mt-0.5">코드 수정 없이 ID만 입력하면 메인 앱에서 자동으로 로드됩니다. 건강 입력 영역은 Clarity 마스킹(<code>data-clarity-mask</code>) 처리되어 안전합니다.</p>
@@ -311,9 +355,13 @@
         </div>
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span id="analytics-cfg-meta" class="text-[11px] text-slate-400">저장된 외부 분석 도구 없음</span>
-          <button id="btn-save-analytics-cfg" type="button" onclick="saveExternalAnalyticsConfig()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition-colors">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <a href="https://analytics.google.com/" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 text-xs font-bold transition-colors whitespace-nowrap">GA4 열기 ↗</a>
+            <a href="https://clarity.microsoft.com/" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-violet-300 text-xs font-bold transition-colors whitespace-nowrap">Clarity 열기 ↗</a>
+            <button id="btn-save-analytics-cfg" type="button" onclick="saveExternalAnalyticsConfig()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition-colors">
             💾 외부 분석 ID 저장
-          </button>
+            </button>
+          </div>
         </div>
       </section>
 
@@ -342,7 +390,7 @@
       </section>
 
       <!-- 8. 긴급 공지 배너 원격 제어 -->
-      <section class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
+      <section id="sec-notice" class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-base font-extrabold text-white">📢 메인 상단 공지 배너 원격 제어</h2>
@@ -367,6 +415,16 @@
               <option value="amber">💛 앰버 (주의·점검 안내)</option>
               <option value="rose">❤️ 로즈 (긴급 공지)</option>
             </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs items-end">
+          <div class="space-y-1.5">
+            <label for="notice-expire-input" class="block font-bold text-slate-400">자동 종료 일시 (선택)</label>
+            <input id="notice-expire-input" type="datetime-local" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="space-y-1">
+            <div class="text-[10px] font-bold text-slate-400">배너 미리보기</div>
+            <div id="notice-live-preview" class="rounded-xl border px-3 py-2 text-[11px] font-bold bg-indigo-600 text-white border-indigo-500 truncate">공지 문구를 입력하면 여기에 미리보기가 표시됩니다.</div>
           </div>
         </div>
 
@@ -409,7 +467,7 @@
       </section>
 
       <!-- 9. 문의 · 개선의견 함 (Inbox) -->
-      <section class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
+      <section id="sec-inbox" class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-base font-extrabold text-white">📬 문의 · 개선의견 함 (<span id="fb-total-count">0</span>건)</h2>
@@ -1214,10 +1272,55 @@
         listEl.innerHTML = '<div class="rounded-xl bg-slate-950 border border-slate-800 p-4 text-center text-xs text-slate-500">아직 집계된 동기화 활동이 없습니다.</div>';
         return;
       }
-      listEl.innerHTML = syncDocs.map(u => {
+      const funnelEl = document.getElementById('sync-funnel-bar');
+      if (funnelEl) {
+        const totalUsers = syncDocs.length;
+        const activeRecUsers = syncDocs.filter(u => Number(u.totalRecords || 0) >= 1).length;
+        const apiRate = totalUsers > 0 ? Math.round((apiKeyUsers / totalUsers) * 100) : 0;
+        const recRate = totalUsers > 0 ? Math.round((activeRecUsers / totalUsers) * 100) : 0;
+        const apiErrToday = Number(todayDoc.evt_api_error_free_tier || 0);
+        const syncErrToday = Number(todayDoc.evt_sync_error || 0);
+        funnelEl.innerHTML = [
+          `<span class="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 text-slate-300 font-bold">로그인 <strong class="text-white">${totalUsers}명</strong></span>`,
+          `<span class="text-slate-500">→</span>`,
+          `<span class="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 text-slate-300 font-bold">기록 1건+ <strong class="text-emerald-300">${activeRecUsers}명 (${recRate}%)</strong></span>`,
+          `<span class="text-slate-500">→</span>`,
+          `<span class="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 text-slate-300 font-bold">API 등록 <strong class="text-indigo-300">${apiKeyUsers}명 (${apiRate}%)</strong></span>`,
+          (apiErrToday > 0 ? `<span class="px-2 py-1 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-300 font-extrabold">오늘 API제한 ${apiErrToday}건</span>` : ''),
+          (syncErrToday > 0 ? `<span class="px-2 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300 font-extrabold">오늘 동기화오류 ${syncErrToday}건</span>` : '')
+        ].filter(Boolean).join('');
+      }
+
+      const fMode = window.__mjSyncFilter || 'all';
+      const sMode = document.getElementById('sync-sort-select')?.value || 'recent';
+      let rows = syncDocs.filter(u => {
+        if (fMode === 'api') return u.hasApiKey === true;
+        if (fMode === 'noapi') return u.hasApiKey !== true;
+        if (fMode === 'Google') return (u.provider || 'Google') === 'Google';
+        if (fMode === '카카오') return u.provider === '카카오';
+        return true;
+      });
+      if (sMode === 'records') rows.sort((a, b) => Number(b.totalRecords || 0) - Number(a.totalRecords || 0));
+      else if (sMode === 'syncs') rows.sort((a, b) => Number(b.syncCount || 0) - Number(a.syncCount || 0));
+      else rows.sort((a, b) => Number(b.lastSyncMs || 0) - Number(a.lastSyncMs || 0));
+
+      const fmtAbs = (ms) => {
+        if (!ms) return '-';
+        const d = new Date(Number(ms));
+        const p = (n) => String(n).padStart(2, '0');
+        return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+      };
+
+      if (rows.length === 0) {
+        listEl.innerHTML = '<div class="rounded-xl bg-slate-950 border border-slate-800 p-4 text-center text-xs text-slate-500">조건에 맞는 사용자가 없습니다.</div>';
+        return;
+      }
+
+      listEl.innerHTML = rows.map(u => {
         const isKakao = u.provider === '카카오';
         const badgeCls = isKakao ? 'bg-amber-300/90 text-slate-950' : 'bg-sky-500/20 text-sky-300 border border-sky-500/30';
         const hasKey = u.hasApiKey === true;
+        const absTime = fmtAbs(u.lastSyncMs);
         const statChip = (label, val) =>
           `<span class="px-2 py-1 rounded-lg bg-slate-900 border border-slate-800 text-[11px] font-bold text-slate-300">${label} <strong class="text-white ml-0.5">${val}</strong></span>`;
         return `
@@ -1230,7 +1333,7 @@
               </div>
               <div class="flex items-center gap-2 shrink-0">
                 <span class="font-extrabold text-white">${Number(u.totalRecords || 0)}건 <span class="text-indigo-300 font-bold">· 동기화 ${Number(u.syncCount || 0)}회</span></span>
-                <span class="text-[11px] text-slate-400 w-14 text-right">${formatRelativeKo(u.lastSyncMs)}</span>
+                <span title="${absTime}" class="text-[11px] text-slate-400 w-14 text-right">${formatRelativeKo(u.lastSyncMs)}</span>
                 <span class="text-[10px] text-slate-500 transition-transform group-open:rotate-180">▾</span>
               </div>
             </summary>
@@ -1242,6 +1345,7 @@
               ${statChip('📸 사진', `${Number(u.photoCount || 0)}장`)}
               ${statChip('🔄 동기화', `${Number(u.syncCount || 0)}회`)}
               ${statChip('🔑 API', hasKey ? '등록됨' : '미등록')}
+              ${statChip('🕒 마지막 동기화', absTime)}
             </div>
           </details>`;
       }).join('');
@@ -1250,6 +1354,13 @@
     function renderNoticeForm(data) {
       const enabled = Boolean(data?.enabled);
       document.getElementById('notice-enabled').checked = enabled;
+      const expEl = document.getElementById('notice-expire-input');
+      if (expEl && data?.expiresAt) {
+        const dt = new Date(Number(data.expiresAt));
+        const p = (n) => String(n).padStart(2, '0');
+        expEl.value = `${dt.getFullYear()}-${p(dt.getMonth()+1)}-${p(dt.getDate())}T${p(dt.getHours())}:${p(dt.getMinutes())}`;
+      } else if (expEl) { expEl.value = ''; }
+      if (typeof updateNoticePreview === 'function') updateNoticePreview();
       if (Array.isArray(data?.items) && data.items.length > 0) {
         noticeItems = data.items.map(it => ({ ...it }));
       } else if (String(data?.text || '').trim()) {
@@ -1303,7 +1414,8 @@ window.saveNoticeConfig = async function () {
       btn.disabled = true;
       btn.textContent = '저장 중...';
       try {
-        const payload = { enabled, items: noticeItems, text, tone, linkUrl, linkLabel, updatedAt: Date.now(), updatedBy: currentAdmin.email };
+        const payload = { enabled, items: noticeItems,
+          expiresAt: (document.getElementById('notice-expire-input')?.value ? new Date(document.getElementById('notice-expire-input').value).getTime() : null), text, tone, linkUrl, linkLabel, updatedAt: Date.now(), updatedBy: currentAdmin.email };
         await setDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'site_config', 'notice'), payload);
         renderNoticeForm(payload);
         showToast(enabled ? '공지 배너가 메인 화면에 반영되었습니다!' : '공지 배너가 숨겨졌습니다.');
@@ -1319,6 +1431,12 @@ window.saveNoticeConfig = async function () {
     function renderFeedbackInbox() {
       const listEl = document.getElementById('feedback-inbox-list');
       document.getElementById('fb-total-count').textContent = feedbackDocs.length;
+      const openCnt = feedbackDocs.filter(f => f.status !== 'done').length;
+      const openBadge = document.getElementById('fb-open-badge');
+      if (openBadge) {
+        openBadge.textContent = openCnt;
+        openBadge.classList.toggle('hidden', openCnt === 0);
+      }
       const filtered = feedbackDocs.filter(f => {
         if (fbFilter === 'open') return f.status !== 'done';
         if (fbFilter === 'done') return f.status === 'done';
@@ -1410,6 +1528,84 @@ window.saveNoticeConfig = async function () {
       document.getElementById('admin-user-email').textContent = email;
       loadAllAdminData();
     });
+  
+    // === Admin Theme / Sync Filter / Activity CSV / Notice Preview ===
+    window.__mjSyncFilter = 'all';
+    window.setSyncFilter = function (mode) {
+      window.__mjSyncFilter = mode;
+      document.querySelectorAll('.sync-filter-btn').forEach(btn => {
+        const active = btn.getAttribute('data-sync-filter') === mode;
+        btn.className = active
+          ? 'sync-filter-btn px-2.5 py-1 rounded-lg bg-indigo-600 text-white'
+          : 'sync-filter-btn px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700';
+      });
+      renderSyncActivityUI();
+    };
+
+    window.exportSyncActivityCsv = function () {
+      if (!syncDocs.length) { showToast('내보낼 활동 데이터가 없습니다.', true); return; }
+      const header = ['제공자', '마스킹이름', '총기록', '투약', '체중', '식단', '운동', '사진', '동기화횟수', 'API등록', '마지막동기화'];
+      const p = (n) => String(n).padStart(2, '0');
+      const fmt = (ms) => { if (!ms) return ''; const d = new Date(Number(ms)); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; };
+      const rows = syncDocs.map(u => [
+        u.provider || 'Google', u.maskedName || '', u.totalRecords || 0,
+        u.injCount || 0, u.bodyCount || 0, u.mealCount || 0, u.workoutCount || 0, u.photoCount || 0,
+        u.syncCount || 0, u.hasApiKey ? 'Y' : 'N', fmt(u.lastSyncMs)
+      ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
+      const csv = '\uFEFF' + [header.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `마즌자로_활동요약_${new Date().toISOString().slice(0,10)}.csv`;
+      a.click();
+    };
+
+    window.toggleAdminTheme = function () {
+      const root = document.documentElement;
+      const isLight = root.classList.toggle('admin-light');
+      try { localStorage.setItem('mj_admin_theme_v1', isLight ? 'light' : 'dark'); } catch (_) {}
+      const btn = document.getElementById('admin-theme-btn');
+      if (btn) btn.textContent = isLight ? '🌙' : '☀️';
+    };
+
+    window.updateNoticePreview = function () {
+      const txt = document.getElementById('notice-text')?.value.trim() || '공지 문구를 입력하면 여기에 미리보기가 표시됩니다.';
+      const tone = document.getElementById('notice-tone')?.value || 'indigo';
+      const el = document.getElementById('notice-live-preview');
+      if (!el) return;
+      const cls = {
+        indigo: 'bg-indigo-600 text-white border-indigo-500',
+        emerald: 'bg-emerald-600 text-white border-emerald-500',
+        amber: 'bg-amber-500 text-slate-950 border-amber-400',
+        rose: 'bg-rose-600 text-white border-rose-500'
+      }[tone] || 'bg-indigo-600 text-white border-indigo-500';
+      el.className = `rounded-xl border px-3 py-2 text-[11px] font-bold truncate ${cls}`;
+      el.textContent = txt;
+    };
+
+    (function initAdminExtras() {
+      try {
+        if (localStorage.getItem('mj_admin_theme_v1') === 'light') {
+          document.documentElement.classList.add('admin-light');
+          const btn = document.getElementById('admin-theme-btn');
+          if (btn) btn.textContent = '🌙';
+        }
+      } catch (_) {}
+      document.getElementById('notice-text')?.addEventListener('input', updateNoticePreview);
+      document.getElementById('notice-tone')?.addEventListener('change', updateNoticePreview);
+      const obs = new MutationObserver(() => {
+        const t = parseInt((document.getElementById('kpi-today-uv')?.textContent || '').replace(/[^0-9]/g, ''), 10);
+        const y = parseInt((document.getElementById('kpi-yest-uv')?.textContent || '').replace(/[^0-9]/g, ''), 10);
+        const dEl = document.getElementById('kpi-today-uv-delta');
+        if (dEl && !isNaN(t) && !isNaN(y)) {
+          const diff = t - y;
+          dEl.textContent = diff > 0 ? `어제 대비 ▲ +${diff}명` : diff < 0 ? `어제 대비 ▼ ${diff}명` : '어제와 동일';
+        }
+      });
+      const kpiNode = document.getElementById('kpi-today-uv');
+      if (kpiNode) obs.observe(kpiNode, { childList: true, characterData: true, subtree: true });
+    })();
+
   </script>
 </body>
 </html>

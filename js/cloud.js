@@ -333,6 +333,7 @@ async function loadSiteNoticeBanner() {
     const snap = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'site_config', 'notice'));
     if (!snap.exists()) { banner.classList.add('hidden'); return; }
     const data = snap.data();
+    if (data?.expiresAt && Date.now() > Number(data.expiresAt)) { banner.classList.add('hidden'); if (siteNoticeTimer) { clearInterval(siteNoticeTimer); siteNoticeTimer = null; } return; }
     siteNoticeVersion = String(data?.updatedAt || '');
 
     // 다중 공지(items 배열) 우선, 없으면 기존 단일 공지 호환
@@ -516,6 +517,7 @@ async function pushToCloud(showMessage = false) {
     updateAuthUI();
     if (showMessage && typeof window.showToast === 'function') window.showToast('클라우드에 저장되었습니다!');
   } catch (_) {
+    try { trackCustomEvent('sync_error'); } catch (__) {}
     syncStatusText = '동기화 오류';
     updateAuthUI();
     if (showMessage && typeof window.showToast === 'function') window.showToast('클라우드 저장 오류', 'error');
@@ -629,7 +631,7 @@ window.CloudSync = {
   schedulePush() {
     if (window.__MJ_DEMO_MODE__ || isRemoteUpdating || !db || !currentUser || (configSource !== 'env' && currentUser.isAnonymous)) return;
     clearTimeout(pushTimer);
-    pushTimer = setTimeout(() => pushToCloud(false), 700);
+    pushTimer = setTimeout(() => pushToCloud(false), 3500);
   },
   async signInWithGoogle() {
     if (!auth) return;

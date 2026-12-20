@@ -100,6 +100,7 @@ function isFreeTierUnavailableError(err) {
 
 function formatGeminiErrorHtml(err, prefix = 'AI 요청을 불러오지 못했습니다.') {
   if (isFreeTierUnavailableError(err)) {
+    try { window.CloudSync?.trackEvent?.('api_error_free_tier'); } catch (_) {}
     return `<div class="space-y-1.5 text-[11px] leading-relaxed text-rose-700">
       <div class="font-extrabold">이 API 키는 Google에서 무료 등급이 제한된 프로젝트입니다.</div>
       <div class="text-slate-700">카드(결제)를 등록하지 마세요! 무료 할당량이 열리지 않습니다.</div>

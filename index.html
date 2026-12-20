@@ -435,10 +435,11 @@
     </div>
 
     <!-- 통합 탭 서브 내비게이션 (투약·계획 / 건강·식단) -->
-    <div id="subnav-meds" class="hidden grid grid-cols-3 gap-1.5 p-1.5 rounded-2xl bg-slate-100/90 border border-slate-200 w-full">
-      <button type="button" data-tab="injections" onclick="switchTab('injections')" class="subtab-btn py-2.5 sm:py-3 px-3 sm:px-4 rounded-xl text-[13px] sm:text-sm font-bold whitespace-nowrap transition-all text-center">💉 투약 기록</button>
-      <button type="button" data-tab="stock" onclick="switchTab('stock')" class="subtab-btn py-2.5 sm:py-3 px-3 sm:px-4 rounded-xl text-[13px] sm:text-sm font-bold whitespace-nowrap transition-all text-center">📦 재고 · 퀵펜</button>
-      <button type="button" data-tab="simulator" onclick="switchTab('simulator')" class="subtab-btn py-2.5 sm:py-3 px-3 sm:px-4 rounded-xl text-[13px] sm:text-sm font-bold whitespace-nowrap transition-all text-center">📈 시뮬레이터</button>
+    <div id="subnav-meds" class="hidden grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1.5 rounded-2xl bg-slate-100/90 border border-slate-200 w-full">
+      <button type="button" data-tab="injections" onclick="switchTab('injections')" class="subtab-btn py-2.5 sm:py-3 px-2.5 sm:px-3 rounded-xl text-[13px] sm:text-sm font-bold whitespace-nowrap transition-all text-center">💉 투약 기록</button>
+      <button type="button" data-tab="stock" onclick="switchTab('stock')" class="subtab-btn py-2.5 sm:py-3 px-2.5 sm:px-3 rounded-xl text-[13px] sm:text-sm font-bold whitespace-nowrap transition-all text-center">📦 재고 · 퀵펜</button>
+      <button type="button" data-tab="simulator" onclick="switchTab('simulator')" class="subtab-btn py-2.5 sm:py-3 px-2.5 sm:px-3 rounded-xl text-[13px] sm:text-sm font-bold whitespace-nowrap transition-all text-center">📈 시뮬레이터</button>
+      <button type="button" data-tab="cost" onclick="switchTab('cost')" class="subtab-btn py-2.5 sm:py-3 px-2.5 sm:px-3 rounded-xl text-[13px] sm:text-sm font-bold whitespace-nowrap transition-all text-center">💰 약값 · 비용</button>
     </div>
 
     <!-- ======================================================================
@@ -1065,7 +1066,7 @@
           <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 class="text-base font-bold text-slate-900">📅 투약 예정 캘린더 & 알람 일정</h3>
+                <div class="flex flex-wrap items-center gap-2"><h3 class="text-base font-bold text-slate-900">📅 투약 예정 캘린더 & 알람 일정</h3><button type="button" onclick="openClinicSummaryModal()" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-[11px] font-extrabold whitespace-nowrap">🏥 진료용 요약</button></div>
                 <p id="inj-cal-sub" class="text-xs text-slate-500 mt-0.5">기본 투약 주기 기준으로 향후 투약 예정일을 자동 계산합니다.</p>
               </div>
               <button type="button" onclick="downloadNextShotIcs()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition-colors">
@@ -1494,6 +1495,68 @@
         </div>
       </div>
       <div class="mj-unified-calendar-slot"></div>
+          <div id="feat-washout-card" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm"></div>
+    </section>
+
+    <!-- ======================================================================
+         TAB: 개인 약값 · 비용 트래커 (투약·계획 내부 탭)
+         ====================================================================== -->
+    <section id="tab-cost" data-clarity-mask="true" class="tab-panel hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h2 class="text-base sm:text-lg font-black text-slate-900">💰 내 약값 · 비용 트래커</h2>
+            <p class="text-xs text-slate-500 mt-0.5">용량별 단가를 입력하면 투약 기록과 재고를 기준으로 자동 합산됩니다. (금액은 어드민으로 전송되지 않습니다.)</p>
+          </div>
+          <a href="./cost-insurance.html" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-[11px] font-extrabold whitespace-nowrap">📘 비용 계산 가이드 ↗</a>
+        </div>
+
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="rounded-2xl bg-indigo-50/70 border border-indigo-200 p-3.5">
+            <div class="text-[11px] font-bold text-indigo-700">누적 총 지출</div>
+            <div id="cost-kpi-total" class="text-lg sm:text-xl font-black text-indigo-950 mt-1">단가 입력 필요</div>
+            <div id="cost-kpi-total-sub" class="text-[10px] font-semibold text-indigo-700/80 mt-0.5">단가를 입력하면 자동 합산됩니다</div>
+          </div>
+          <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3.5">
+            <div class="text-[11px] font-bold text-slate-500">월 평균 예상 (30일)</div>
+            <div id="cost-kpi-monthly" class="text-lg sm:text-xl font-black text-slate-900 mt-1">-</div>
+            <div id="cost-kpi-monthly-sub" class="text-[10px] font-semibold text-slate-500 mt-0.5">현재 주기 환산</div>
+          </div>
+          <div class="rounded-2xl bg-emerald-50/70 border border-emerald-200 p-3.5">
+            <div class="text-[11px] font-bold text-emerald-700">1kg 감량당 비용</div>
+            <div id="cost-kpi-perkg" class="text-lg sm:text-xl font-black text-emerald-950 mt-1">-</div>
+            <div id="cost-kpi-perkg-sub" class="text-[10px] font-semibold text-emerald-700/80 mt-0.5">체중 감량 기록 2건+ 필요</div>
+          </div>
+          <div class="rounded-2xl bg-amber-50/70 border border-amber-200 p-3.5">
+            <div class="text-[11px] font-bold text-amber-800">보유 재고 가치</div>
+            <div id="cost-kpi-stock" class="text-lg sm:text-xl font-black text-amber-950 mt-1">-</div>
+            <div id="cost-kpi-stock-sub" class="text-[10px] font-semibold text-amber-800/80 mt-0.5">등록된 재고 기준</div>
+          </div>
+        </div>
+
+        <div id="cost-kwikpen-preview" class="hidden rounded-xl bg-indigo-50 border border-indigo-200 p-3 text-xs"></div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <div class="text-xs font-extrabold text-slate-800">용량별 단가 입력</div>
+          <div class="flex items-center gap-1.5">
+            <button id="cost-unit-pen-btn" type="button" onclick="onCostUnitChange('pen')" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-extrabold shadow-xs">1펜 기준</button>
+            <button id="cost-unit-box-btn" type="button" onclick="onCostUnitChange('box')" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 text-xs font-bold hover:bg-slate-200">1박스(4펜) 기준</button>
+          </div>
+        </div>
+
+        <div id="cost-price-inputs" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 flex flex-wrap items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="text-xs font-extrabold text-slate-800">진료 · 처방 부대비용 (선택, 회당)</div>
+            <div class="text-[10px] text-slate-500 mt-0.5">매 투약 또는 방문 시 평균적으로 드는 진료비를 함께 합산합니다.</div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <input id="cost-consult-input" type="number" inputmode="numeric" min="0" step="1000" placeholder="0" oninput="onCostConsultInput(this.value)" class="w-28 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-extrabold text-slate-900 text-right focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <span class="text-xs font-bold text-slate-500">원</span>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- ======================================================================
@@ -1684,6 +1747,8 @@
       </div>
 
       <div id="body-subtab-report" class="hidden space-y-4">
+        <div id="feat-milestone-card" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm"></div>
+        <div id="feat-overlay-card" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm"></div>
       <!-- 누적 감량 리포트 + AI 체성분 의견 분석 -->
       <div id="body-report-card" class="hidden bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -3158,16 +3223,16 @@
   <!-- =========================================================================
        분리된 7개 자바스크립트 모듈 로드 (순서 유지 · 캐시 방지 버전 적용)
        ========================================================================= -->
-  <script src="./js/core.js?v=20261221j"></script>
+  <script src="./js/core.js?v=20261221r"></script>
   <script src="./js/dashboard.js?v=20261221m"></script>
   <script src="./js/injections.js?v=20261221a"></script>
   <script src="./js/stock.js?v=20261221m"></script>
   <script src="./js/simulator.js?v=20261215"></script>
-  <script src="./js/body.js?v=20261221r"></script>
+  <script src="./js/body.js?v=20261221s"></script>
   <script src="./js/meals.js?v=20261221b"></script>
   <script src="./js/workouts.js?v=20261221d"></script>
   <script src="./js/demo.js?v=20261221j"></script>
-  <script type="module" src="./js/cloud.js?v=20261221h"></script>
+  <script type="module" src="./js/cloud.js?v=20261221r"></script>
   <script>
     if (typeof renderCurrentTab === 'function') renderCurrentTab();
     if (typeof renderSimAiOpinionBox === 'function') renderSimAiOpinionBox();
@@ -3218,6 +3283,7 @@
 
   <script src="./js/calendar-mini.js?v=20261221c"></script>
   <script src="./js/ai-chat.js?v=20261220a"></script>
+  <script src="./js/features.js?v=20261221a"></script>
   <!-- 대시보드 홈 구성(순서 변경 · 표시/숨김) 모달 -->
   <div id="dash-layout-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-3" onclick="closeDashLayoutModal()">
     <div class="bg-white rounded-2xl max-w-md w-full max-h-[88vh] flex flex-col overflow-hidden shadow-2xl" onclick="event.stopPropagation()">
@@ -3233,6 +3299,21 @@
         <button type="button" onclick="resetDashLayout()" class="px-3 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-xs font-bold text-slate-600">기본 순서 복원</button>
         <button type="button" onclick="closeDashLayoutModal()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold">완료</button>
       </div>
+    </div>
+  </div>
+
+
+  <!-- 병원 진료용 1장 요약 모달 -->
+  <div id="clinic-summary-modal" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeClinicSummaryModal()">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-xl max-h-[88vh] flex flex-col overflow-hidden" onclick="event.stopPropagation()">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
+        <h3 class="text-sm sm:text-base font-black text-slate-900">🏥 병원 진료용 1장 요약</h3>
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="window.print()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold">🖨️ 인쇄 / PDF</button>
+          <button type="button" onclick="closeClinicSummaryModal()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">닫기</button>
+        </div>
+      </div>
+      <div id="clinic-summary-body" class="p-5 overflow-y-auto flex-1"></div>
     </div>
   </div>
 
