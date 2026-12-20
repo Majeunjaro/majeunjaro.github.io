@@ -736,7 +736,7 @@ async function runRoadmapAiRecommend() {
 
     const answer = (typeof resText === 'string'
       ? resText
-      : (resText?.candidates?.[0]?.content?.parts?.[0]?.text || '')).trim();
+      : (resText?.text || resText?.candidates?.[0]?.content?.parts?.[0]?.text || '')).trim();
 
     if (!answer) throw new Error('응답이 비어 있습니다.');
     const safeHtml = escapeHtml(answer).replace(/\n/g, '<br/>');
