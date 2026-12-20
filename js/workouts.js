@@ -701,7 +701,7 @@ function renderWorkoutsSection() {
                   </div>
                   <div class="text-[11px] text-slate-500 mt-0.5">${w.minutes ? `${w.minutes}분 · ` : ''}${w.calories ? `${w.calories}kcal · ` : ''}${w.steps ? `${w.steps.toLocaleString()}보 · ` : ''}${w.distanceKm ? `${w.distanceKm}km` : ''}${w.memo ? ` · ${escapeHtml(w.memo)}` : ''}</div>
                 </div>
-                <button type="button" onclick="deleteWorkoutEntry('${d}', '${w.id}')" class="text-[11px] font-bold text-rose-600 hover:underline shrink-0">삭제</button>
+                <button type="button" onclick="deleteWorkoutEntry('${d}', '${w.id}')" class="mj-btn-delete">삭제</button>
               </div>`).join('')}
           </div>
         </div>`;

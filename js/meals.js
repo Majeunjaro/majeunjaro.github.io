@@ -93,6 +93,8 @@ async function handleMealPhotoSelected(input) {
 }
 
 function clearMealPhotoDraft() {
+  lastMealAiItems = [];
+  lastMealAiOpinion = '';
   mealImageDraft = null;
   const wrap = document.getElementById('meal-photo-preview-wrap');
   const imgEl = document.getElementById('meal-photo-preview-img');
@@ -439,7 +441,7 @@ function renderMealsSection() {
             </details>` : ''}
           ${m.aiOpinion ? `<div class="mt-2 rounded-lg bg-indigo-50/70 border border-indigo-100 px-2.5 py-1.5 text-[11px] text-indigo-900 leading-relaxed">🤖 ${escapeHtml(m.aiOpinion)}</div>` : ''}
         </div>
-        <button type="button" onclick="deleteMealEntry('${escapeHtml(m.id)}')" class="px-2 py-1 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-rose-600 transition-colors shrink-0 text-[11px] font-semibold" title="삭제">삭제</button>
+        <button type="button" onclick="deleteMealEntry('${escapeHtml(m.id)}')" class="mj-btn-delete" title="삭제">삭제</button>
       </div>`;
   }).join('');
 }
@@ -511,7 +513,7 @@ function renderMealHistoryByDate() {
                 <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-bold shrink-0">${meta.label}</span>
                 <span class="font-bold text-slate-900 truncate">${escapeHtml(m.name)}</span>
               </div>
-              <button type="button" onclick="deleteMealEntryOnDate('${escapeHtml(ds)}','${escapeHtml(m.id)}')" class="text-[10px] font-bold text-slate-400 hover:text-rose-600 shrink-0">삭제</button>
+              <button type="button" onclick="deleteMealEntryOnDate('${escapeHtml(ds)}','${escapeHtml(m.id)}')" class="mj-btn-delete">삭제</button>
             </div>
             <div class="text-[11px] text-slate-500 tabular-nums"><strong class="text-slate-800">${(Number(m.calories) || 0).toLocaleString()} kcal</strong> · 단 ${m.protein || 0}g · 탄 ${m.carbs || 0}g · 지 ${m.fat || 0}g</div>
             ${m.aiOpinion ? `<div class="rounded bg-indigo-50/70 border border-indigo-100 px-2 py-1 text-[11px] text-indigo-900 leading-relaxed">🤖 ${escapeHtml(m.aiOpinion)}</div>` : ''}

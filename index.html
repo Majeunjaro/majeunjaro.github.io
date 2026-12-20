@@ -75,6 +75,29 @@
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .mj-guide-fade { background: linear-gradient(to left, #ffffff 15%, rgba(255,255,255,0)); }
+    .mj-btn-delete {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.25rem 0.625rem;
+      border-radius: 0.5rem;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.25;
+      white-space: nowrap;
+      flex-shrink: 0;
+      color: #e11d48;
+      background-color: #fff1f2;
+      border: 1px solid #fecdd3;
+      transition: background-color 150ms, border-color 150ms, color 150ms;
+    }
+    .mj-btn-delete:hover { background-color: #ffe4e6; border-color: #fda4af; }
+    html.dark .mj-btn-delete {
+      color: #fda4af;
+      background-color: rgba(244, 63, 94, 0.14);
+      border-color: rgba(244, 63, 94, 0.35);
+    }
+    html.dark .mj-btn-delete:hover { background-color: rgba(244, 63, 94, 0.24); }
     html.dark .mj-guide-fade { background: linear-gradient(to left, #0f172a 15%, rgba(15,23,42,0)); }
     @media (min-width: 1024px) {
       html[data-pc-width="wide"] { font-size: 110%; }
@@ -1148,6 +1171,13 @@
               <button type="button" onclick="setRoadmapPreset('balanced')" data-rm="balanced" class="roadmap-preset-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border">밸런스형</button>
               <button type="button" onclick="setRoadmapPreset('fast')" data-rm="fast" class="roadmap-preset-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border">빠른 증량</button>
               <button type="button" onclick="setRoadmapPreset('long')" data-rm="long" class="roadmap-preset-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border">테이퍼링</button>
+              <select id="roadmap-ai-goal-select" class="px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50/70 text-indigo-800 text-xs font-bold focus:outline-none">
+                <option value="balanced" selected>희망: 균형 감량</option>
+                <option value="fast">희망: 빠른 감량</option>
+                <option value="gentle">희망: 부작용 최소화·완만</option>
+                <option value="save">희망: 재고 장기 절약</option>
+                <option value="maintain">희망: 유지·테이퍼링</option>
+              </select>
               <button id="btn-roadmap-ai" type="button" onclick="runRoadmapAiRecommend()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-xs transition-colors disabled:opacity-60">✨ AI 로드맵 추천</button>
             </div>
           </div>
@@ -2849,12 +2879,12 @@
        ========================================================================= -->
   <script src="./js/core.js?v=20261220c"></script>
   <script src="./js/dashboard.js?v=20261221a"></script>
-  <script src="./js/injections.js?v=20261219p"></script>
-  <script src="./js/stock.js?v=20261221b"></script>
+  <script src="./js/injections.js?v=20261221a"></script>
+  <script src="./js/stock.js?v=20261221c"></script>
   <script src="./js/simulator.js?v=20261215"></script>
-  <script src="./js/body.js?v=20261220c"></script>
-  <script src="./js/meals.js?v=20261221a"></script>
-  <script src="./js/workouts.js?v=20261220c"></script>
+  <script src="./js/body.js?v=20261221a"></script>
+  <script src="./js/meals.js?v=20261221b"></script>
+  <script src="./js/workouts.js?v=20261221a"></script>
   <script src="./js/demo.js?v=20261220a"></script>
   <script type="module" src="./js/cloud.js?v=20261221a"></script>
   <script>
@@ -2905,7 +2935,7 @@
     </form>
   </div>
 
-  <script src="./js/calendar-mini.js?v=20261221b"></script>
+  <script src="./js/calendar-mini.js?v=20261221c"></script>
   <script src="./js/ai-chat.js?v=20261220a"></script>
   <!-- 대시보드 홈 구성(순서 변경 · 표시/숨김) 모달 -->
   <div id="dash-layout-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-3" onclick="closeDashLayoutModal()">

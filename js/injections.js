@@ -282,7 +282,7 @@ function renderInjections() {
                 <span class="text-slate-400 block">직전 → 직후 농도</span>
                 <span class="font-bold text-slate-700">${pre.toFixed(1)} → <span class="text-indigo-600">${post.toFixed(1)} mg</span></span>
               </div>
-              <button type="button" onclick="deleteInjection('${inj.id}')" class="px-2 py-1 text-xs font-bold text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg">삭제</button>
+              <button type="button" onclick="deleteInjection('${inj.id}')" class="mj-btn-delete">삭제</button>
             </div>
           </div>`;
       }).join('');

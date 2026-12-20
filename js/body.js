@@ -1389,7 +1389,7 @@ function renderBody(disableAnim = false) {
               <div class="flex flex-wrap gap-1.5 mt-1.5">${hBadges}</div>
             </div>
           </div>
-          <button onclick="deleteHabitLog('${log.date}')" class="px-2 py-1 text-xs font-bold text-slate-400 hover:text-rose-600 self-end sm:self-center">삭제</button>
+          <button type="button" onclick="deleteHabitLog('${log.date}')" class="mj-btn-delete self-end sm:self-center">삭제</button>
         </div>`;
     }
     const showFat = log.effBodyFat != null;
@@ -1414,7 +1414,7 @@ function renderBody(disableAnim = false) {
             ${hBadges ? `<div class="flex flex-wrap gap-1.5 mt-1.5">${hBadges}</div>` : ''}
           </div>
         </div>
-        <button onclick="deleteBodyLog('${log.id}')" class="px-2 py-1 text-xs font-bold text-slate-400 hover:text-rose-600 self-end sm:self-center">삭제</button>
+        <button type="button" onclick="deleteBodyLog('${log.id}')" class="mj-btn-delete self-end sm:self-center">삭제</button>
       </div>`;
   }).join('');
   const remaining = Math.max(0, merged.length - state.visibleBodyCount);

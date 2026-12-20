@@ -799,8 +799,22 @@ async function runRoadmapAiRecommend() {
       ? `총 ${allInj.length}회 투약 (최근: ${allInj[allInj.length - 1].date} ${allInj[allInj.length - 1].dose}mg)`
       : '투약 기록 없음';
 
+    const goalSelectEl = document.getElementById('roadmap-ai-goal-select');
+    const goalKey = goalSelectEl?.value || 'balanced';
+    const goalLabelMap = {
+      balanced: '균형 감량 (속도와 내약성의 균형)',
+      fast: '빠른 감량 (부작용이 적다는 전제로 적극적 감량 속도)',
+      gentle: '부작용 최소화 · 완만한 적응 (표준 7일 이상 안정 위주)',
+      save: '재고 장기 절약 (보유 펜을 최대한 오래 나눠 쓰며 감량/유지)',
+      maintain: '유지 · 테이퍼링 (서서히 간격을 늘려 마무리)'
+    };
+    const desiredGoalTxt = goalLabelMap[goalKey] || goalLabelMap.balanced;
+
     const prompt = `당신은 마운자로(터제파타이드) 데이터 분석 도우미입니다. 의학적 진단/처방이 아닌 **참고용 보유 펜 소진 단계표**를 직접 설계하세요.
-현재 사용자가 어떤 버튼(매뉴얼/밸런스 등)을 눌러뒀는지는 제공되지 않으며, 오직 아래 객관적 데이터만 보고 **2~4단계의 현실적인 로드맵**을 직접 구성하세요.
+아래 **사용자의 희망 목표**와 **객관적 데이터**를 함께 반영해 **2~4단계의 현실적인 로드맵**을 직접 구성하세요.
+
+[사용자 희망 목표]
+- ${desiredGoalTxt}
 
 [객관적 데이터]
 - 현재 투약 설정: ${state.regimen?.dose || '-'}mg / ${state.regimen?.interval || '-'}일 주기
@@ -851,15 +865,37 @@ async function runRoadmapAiRecommend() {
     const cautions = Array.isArray(parsed.cautions) ? parsed.cautions.slice(0, 3) : [];
     const totalDays = Math.round(stages.reduce((s, st) => s + st.interval * st.count, 0));
 
-    const stagesPreviewHtml = stages.map((st, idx) => `
-      <div class="flex items-center justify-between gap-2 bg-white rounded-lg border border-indigo-100 px-3 py-2 text-[11px]">
-        <div class="min-w-0">
-          <span class="font-extrabold text-indigo-700 mr-1.5">${idx + 1}단계</span>
-          <span class="font-bold text-slate-800">${escapeHtml(st.title)}</span>
-          <span class="text-slate-500 ml-1">(${st.dose}mg · ${st.interval}일 주기)</span>
+    const allInjSorted = typeof getSortedInjections === 'function' ? getSortedInjections() : [];
+    const baseTsPreview = allInjSorted.length > 0
+      ? getInjTimestamp(allInjSorted[allInjSorted.length - 1])
+      : new Date(`${getTodayStr()}T18:00:00`).getTime();
+    let cursorTs = baseTsPreview;
+    const fmtDatePreview = (ts) => {
+      const dt = new Date(ts);
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    };
+    const stagesPreviewHtml = stages.map((st, idx) => {
+      const firstTs = cursorTs + st.interval * 86400000;
+      const lastTs = firstTs + (st.count - 1) * st.interval * 86400000;
+      const stageDays = Math.round(st.count * st.interval);
+      cursorTs = lastTs;
+      const r = Math.pow(0.5, st.interval / 5);
+      const steadyPeak = st.dose / (1 - r);
+      const steadyTrough = steadyPeak * r;
+      const weeklyEq = st.dose * (7 / st.interval);
+      return `
+      <div class="bg-white rounded-xl border border-indigo-100 px-3.5 py-2.5 text-xs space-y-0.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="font-extrabold text-slate-900">
+            <span class="text-indigo-700">${idx + 1}단계</span> · ${escapeHtml(st.title)}
+            <span class="text-[11px] font-bold text-slate-400 ml-1">(${st.dose}mg · ${st.interval}일 주기)</span>
+          </div>
+          <span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-extrabold shrink-0">${st.count}개</span>
         </div>
-        <span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-extrabold shrink-0">${st.count}개</span>
-      </div>`).join('');
+        <div class="text-[11px] font-semibold text-slate-700 tabular-nums">${fmtDatePreview(firstTs)} ~ ${fmtDatePreview(lastTs)} (${stageDays}일)</div>
+        <div class="text-[10px] text-slate-500 tabular-nums">안정기 ${steadyTrough.toFixed(2)} ~ ${steadyPeak.toFixed(2)}mg (주간 환산 ${weeklyEq.toFixed(2)}mg)</div>
+      </div>`;
+    }).join('');
 
     const cautionHtml = cautions.length > 0
       ? `<ul class="list-disc list-inside space-y-0.5 text-slate-600 mt-2 text-[11px]">${cautions.map(c => `<li>${escapeHtml(c)}</li>`).join('')}</ul>`

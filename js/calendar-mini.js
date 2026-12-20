@@ -80,21 +80,25 @@ function buildUnifiedCalendarHtml() {
     const dow = (firstDay + d - 1) % 7;
     const numColor = dow === 0 ? 'text-rose-600' : dow === 6 ? 'text-sky-600' : 'text-slate-700';
 
-    const badges = [];
-    if (sum.inj.length > 0) {
-      badges.push(`<div class="text-center text-[8.5px] sm:text-xs lg:text-[13px] leading-tight font-extrabold px-0.5 sm:px-2 py-[1px] sm:py-1 rounded bg-sky-100 text-sky-800 tracking-tighter tabular-nums whitespace-nowrap">${sum.inj.map(x => x.dose).join(',')}mg</div>`);
-    }
-    if (sum.body && sum.body.weight != null && sum.body.weight !== '') {
-      badges.push(`<div class="text-center text-[8px] sm:text-xs lg:text-[13px] leading-tight font-bold px-0.5 sm:px-2 py-[1px] sm:py-1 rounded bg-rose-100 text-rose-800 tracking-tighter tabular-nums whitespace-nowrap">${sum.body.weight}kg</div>`);
-    }
-    if (sum.meals.length > 0) {
-      badges.push(`<div class="text-center text-[8.5px] sm:text-xs lg:text-[13px] leading-tight font-bold px-0.5 sm:px-2 py-[1px] sm:py-1 rounded bg-amber-100 text-amber-800 tracking-tighter tabular-nums whitespace-nowrap">+${sum.mealKcal}<span class="hidden sm:inline">kcal</span></div>`);
-    }
-    if (sum.workouts.length > 0) {
-      const wKcal = Math.round(sum.workKcal || 0);
-      const wLabel = wKcal > 0 ? `-${wKcal}<span class="hidden sm:inline">kcal</span>` : `${sum.workMin}분`;
-      badges.push(`<div class="text-center text-[8.5px] sm:text-xs lg:text-[13px] leading-tight font-bold px-0.5 sm:px-2 py-[1px] sm:py-1 rounded bg-emerald-100 text-emerald-800 tracking-tighter tabular-nums whitespace-nowrap">${wLabel}</div>`);
-    }
+    const emptySlot = '<div aria-hidden="true" class="invisible select-none text-[8.5px] sm:text-xs lg:text-[13px] leading-tight px-0.5 sm:px-2 py-[1px] sm:py-1">-</div>';
+    const badges = [
+      sum.inj.length > 0
+        ? `<div class="text-center text-[8.5px] sm:text-xs lg:text-[13px] leading-tight font-extrabold px-0.5 sm:px-2 py-[1px] sm:py-1 rounded bg-sky-100 text-sky-800 tracking-tighter tabular-nums whitespace-nowrap">${sum.inj.map(x => x.dose).join(',')}mg</div>`
+        : emptySlot,
+      (sum.body && sum.body.weight != null && sum.body.weight !== '')
+        ? `<div class="text-center text-[8px] sm:text-xs lg:text-[13px] leading-tight font-bold px-0.5 sm:px-2 py-[1px] sm:py-1 rounded bg-rose-100 text-rose-800 tracking-tighter tabular-nums whitespace-nowrap">${sum.body.weight}kg</div>`
+        : emptySlot,
+      sum.meals.length > 0
+        ? `<div class="text-center text-[8.5px] sm:text-xs lg:text-[13px] leading-tight font-bold px-0.5 sm:px-2 py-[1px] sm:py-1 rounded bg-amber-100 text-amber-800 tracking-tighter tabular-nums whitespace-nowrap">+${sum.mealKcal}<span class="hidden sm:inline">kcal</span></div>`
+        : emptySlot,
+      sum.workouts.length > 0
+        ? (() => {
+            const wKcal = Math.round(sum.workKcal || 0);
+            const wLabel = wKcal > 0 ? `-${wKcal}<span class="hidden sm:inline">kcal</span>` : `${sum.workMin}분`;
+            return `<div class="text-center text-[8.5px] sm:text-xs lg:text-[13px] leading-tight font-bold px-0.5 sm:px-2 py-[1px] sm:py-1 rounded bg-emerald-100 text-emerald-800 tracking-tighter tabular-nums whitespace-nowrap">${wLabel}</div>`;
+          })()
+        : emptySlot,
+    ];
 
     cells += `
       <button type="button" onclick="openUnifiedCalendarDayModal('${dStr}')"
