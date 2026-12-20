@@ -684,8 +684,16 @@ function renderStock() {
 
 
 // =========================================================================
-// ✨ 보유 펜 기반 단계별 로드맵 AI 추천
+// ✨ 보유 펜 기반 단계별 로드맵 AI 추천 (객관적 데이터 독립 판정 + 바로 적용 버튼)
 // =========================================================================
+function applyAiRoadmapPreset(preset) {
+  const valid = ['manual', 'balanced', 'fast', 'long'];
+  const presetMap = { manual: '매뉴얼형 (7일)', balanced: '밸런스형', fast: '빠른 증량', long: '테이퍼링' };
+  if (!valid.includes(preset)) return;
+  setRoadmapPreset(preset);
+  showToast(`AI 추천 '${presetMap[preset]}' 로드맵을 적용했습니다.`);
+}
+
 async function runRoadmapAiRecommend() {
   const byDose = state.penStock?.byDose || {};
   const stockEntries = Object.entries(byDose)
@@ -703,50 +711,120 @@ async function runRoadmapAiRecommend() {
   if (btn) { btn.disabled = true; btn.textContent = '✨ 분석 중...'; }
   if (box) {
     box.classList.remove('hidden');
-    box.innerHTML = '<span class="text-indigo-700 font-bold">✨ 보유 펜 재고와 최근 기록을 바탕으로 로드맵을 분석 중입니다...</span>';
+    box.innerHTML = '<span class="text-indigo-700 font-bold">✨ 보유 펜 재고와 최근 기록만 기준으로 가장 적합한 전략을 독립 판정 중입니다...</span>';
   }
 
   try {
+    const totalPens = stockEntries.reduce((s, x) => s + x.cnt, 0);
     const stockTxt = stockEntries.map(x => `${x.dose}mg × ${x.cnt}개`).join(', ');
-    const presetMap = { manual: '매뉴얼형(7일 정석)', balanced: '밸런스형', fast: '빠른 증량', long: '테이퍼링' };
-    const curPreset = presetMap[state.roadmapPreset] || '밸런스형';
+    const isSingleDose = stockEntries.length === 1;
+
     const allBody = typeof getSortedBodyLogs === 'function' ? getSortedBodyLogs() : [];
-    const recentBody = allBody.length >= 2
-      ? `최근 체중 ${allBody[0].weight}kg → ${allBody[allBody.length - 1].weight}kg (${allBody.length}회)`
-      : (allBody.length === 1 ? `체중 ${allBody[0].weight}kg` : '체중 기록 없음');
+    const latestW = allBody.length > 0 ? Number(allBody[allBody.length - 1].weight) : null;
+    const firstW = allBody.length > 0 ? Number(allBody[0].weight) : null;
+    const remainW = (state.goalWeight && latestW != null) ? (latestW - Number(state.goalWeight)).toFixed(1) : null;
+    let bodySummary = '체중 기록 없음';
+    if (allBody.length >= 2) {
+      const delta = (latestW - firstW).toFixed(1);
+      bodySummary = `총 ${allBody.length}회 측정, ${firstW}kg → ${latestW}kg (${delta > 0 ? '+' : ''}${delta}kg)`;
+    } else if (allBody.length === 1) {
+      bodySummary = `현재 체중 ${latestW}kg (1회 측정)`;
+    }
 
-    const prompt = `당신은 마운자로(터제파타이드) 개인 기록 도우미입니다. 의학적 진단/처방이 아닌 **참고용 재고 활용 방향**만 간결하게 한국어 존댓말로 제안하세요.
+    const appVals = Object.values(state.appetiteScores || {}).map(Number).filter(v => Number.isFinite(v) && v > 0);
+    const appSummary = appVals.length > 0
+      ? `평균 ${(appVals.reduce((a, b) => a + b, 0) / appVals.length).toFixed(1)} / 5점 (${appVals.length}일 기록)`
+      : '기록 없음';
 
-[사용자 정보]
-- 현재 설정: ${state.regimen?.dose || '-'}mg / ${state.regimen?.interval || '-'}일 주기
-- 보유 프리필드 펜 재고: ${stockTxt}
-- 현재 선택된 로드맵 프리셋: ${curPreset}
-- 체중 요약: ${recentBody}
-- 목표 체중: ${state.goalWeight ? `${state.goalWeight}kg` : '미설정'}
+    const seCounts = {};
+    Object.values(state.sideEffects || {}).forEach(arr => {
+      if (!Array.isArray(arr)) return;
+      arr.forEach(id => {
+        const opt = (typeof SIDE_EFFECT_OPTIONS !== 'undefined' ? SIDE_EFFECT_OPTIONS : []).find(x => x.id === id);
+        const label = opt ? opt.label : id;
+        seCounts[label] = (seCounts[label] || 0) + 1;
+      });
+    });
+    const seSummary = Object.keys(seCounts).length > 0
+      ? Object.entries(seCounts).map(([k, v]) => `${k} ${v}회`).join(', ')
+      : '기록된 부작용 없음';
 
-[요청]
-1. 현재 보유 펜 구성으로 **매뉴얼형 / 밸런스형 / 빠른 증량 / 테이퍼링** 중 참고하기 좋은 방향 1순위와 이유 (2문장)
-2. 보유 펜을 무리 없이 소화할 때 체크할 점 2가지 (예: 위장 내약성, 주기 변화 시 반감기 5일 누적 체감)
-3. 마지막 줄에 반드시 "※ 실제 용량 증감·투여 간격 변경은 반드시 처방 의료진과 상의하세요." 문구 포함.
-마크다운 별표(**) 없이 깔끔하게 줄바꿈해서 작성해 주세요.`;
+    const allInj = typeof getSortedInjections === 'function' ? getSortedInjections() : [];
+    const injSummary = allInj.length > 0
+      ? `총 ${allInj.length}회 투약 (최근: ${allInj[allInj.length - 1].date} ${allInj[allInj.length - 1].dose}mg)`
+      : '투약 기록 없음';
 
-    const resText = typeof callGeminiAPI === 'function'
-      ? await callGeminiAPI({ contents: [{ parts: [{ text: prompt }] }] })
+    const prompt = `당신은 마운자로(터제파타이드) 데이터 분석 도우미입니다. 의학적 진단/처방이 아닌 참고용 재고 활용 방향을 **오직 아래 객관적 데이터만 보고 독립적으로 판단**하세요. 현재 사용자가 어떤 프리셋 버튼을 눌러뒀는지는 전혀 주어지지 않으며, 데이터에 맞는 최적의 전략 1가지를 직접 고르세요.
+
+[객관적 데이터]
+- 현재 투약 설정: ${state.regimen?.dose || '-'}mg / ${state.regimen?.interval || '-'}일 주기
+- 최근 투약 이력: ${injSummary}
+- 보유 프리필드 펜 재고: 총 ${totalPens}개 (${stockTxt})${isSingleDose ? ' [단일 용량 구성]' : ' [복합 용량 구성]'}
+- 체중 추세: ${bodySummary}
+- 목표 체중까지 남은 양: ${remainW != null ? `${remainW}kg (목표 ${state.goalWeight}kg)` : '미설정'}
+- 식욕 억제 체감 점수: ${appSummary}
+- 기록된 부작용: ${seSummary}
+
+[선택지 (반드시 아래 영문 키 중 1개만 recommendedPreset으로 선택)]
+- "manual": 매뉴얼형 (7일 정석 주기, 부작용 우려가 있거나 표준 속도로 안정 소진할 때)
+- "balanced": 밸런스형 (주기·체감 균형 유지, 꾸준한 감량 중이며 보유 재고를 무난히 소진할 때)
+- "fast": 빠른 증량 (목표까지 많이 남고 정체/식욕 억제 부족이 뚜렷하며 부작용이 적고 상위 용량 펜이 있거나 적극 소진할 때)
+- "long": 테이퍼링 (목표 체중에 근접했거나 감량이 마무리 단계여서 서서히 간격을 늘려 유지할 때)
+
+반드시 순수 JSON으로만 응답하세요:
+{
+  "recommendedPreset": "manual | balanced | fast | long 중 하나",
+  "reason": "수치와 재고 구성을 근거로 이 전략을 1순위로 뽑은 이유 (2문장, 한국어 존댓말)",
+  "whyNotOthers": "나머지 전략 대신 이걸 선택한 구체적 차이 1~2문장",
+  "cautions": ["보유 재고·기록 기준 주의점 1", "주의점 2"]
+}`;
+
+    const resObj = typeof callGeminiAPI === 'function'
+      ? await callGeminiAPI({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { responseMimeType: 'application/json' }
+        })
+      : null;
+
+    const rawText = (typeof resObj === 'string'
+      ? resObj
+      : (resObj?.text || resObj?.candidates?.[0]?.content?.parts?.[0]?.text || '')).trim();
+
+    if (!rawText) throw new Error('응답이 비어 있습니다.');
+
+    const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+    const parsed = JSON.parse(jsonMatch ? jsonMatch[0] : rawText);
+
+    const presetMap = { manual: '매뉴얼형 (7일)', balanced: '밸런스형', fast: '빠른 증량', long: '테이퍼링' };
+    const recPreset = presetMap[parsed.recommendedPreset] ? parsed.recommendedPreset : 'balanced';
+    const recLabel = presetMap[recPreset];
+    const reasonTxt = escapeHtml(parsed.reason || '');
+    const whyNotTxt = escapeHtml(parsed.whyNotOthers || '');
+    const cautions = Array.isArray(parsed.cautions) ? parsed.cautions.slice(0, 3) : [];
+    const cautionHtml = cautions.length > 0
+      ? `<ul class="list-disc list-inside space-y-0.5 text-slate-600 mt-1.5">${cautions.map(c => `<li>${escapeHtml(c)}</li>`).join('')}</ul>`
       : '';
 
-    const answer = (typeof resText === 'string'
-      ? resText
-      : (resText?.text || resText?.candidates?.[0]?.content?.parts?.[0]?.text || '')).trim();
+    const isAlreadySame = state.roadmapPreset === recPreset;
 
-    if (!answer) throw new Error('응답이 비어 있습니다.');
-    const safeHtml = escapeHtml(answer).replace(/\n/g, '<br/>');
     if (box) {
       box.innerHTML = `
-        <div class="flex items-center justify-between gap-2 mb-1.5">
-          <span class="font-extrabold text-indigo-800">✨ AI 보유 펜 로드맵 참고 제안</span>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[11px] font-extrabold">🎯 AI 선정: ${recLabel}</span>
+            ${isAlreadySame ? '<span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">현재 적용 중</span>' : ''}
+          </div>
           <button type="button" onclick="document.getElementById('roadmap-ai-box')?.classList.add('hidden')" class="text-[11px] font-bold text-slate-400 hover:text-slate-600">닫기</button>
         </div>
-        <div class="text-slate-700 leading-relaxed">${safeHtml}</div>`;
+        <p class="text-slate-800 font-semibold leading-relaxed">${reasonTxt}</p>
+        ${whyNotTxt ? `<p class="text-slate-600 leading-relaxed mt-1">• ${whyNotTxt}</p>` : ''}
+        ${cautionHtml}
+        <div class="mt-3 pt-2.5 border-t border-indigo-200/70 flex flex-wrap items-center justify-between gap-2">
+          <span class="text-[10px] text-slate-500">※ 실제 용량 증감·투여 간격 변경은 반드시 처방 의료진과 상의하세요.</span>
+          <button type="button" onclick="applyAiRoadmapPreset('${recPreset}')" class="px-3.5 py-1.5 rounded-xl ${isAlreadySame ? 'bg-slate-200 text-slate-700 hover:bg-slate-300' : 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs'} text-xs font-extrabold transition-colors whitespace-nowrap">
+            ✅ '${recLabel}' 로드맵 적용하기
+          </button>
+        </div>`;
     }
   } catch (err) {
     if (box) {

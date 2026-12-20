@@ -71,7 +71,7 @@ function buildUnifiedCalendarHtml() {
 
   let cells = '';
   for (let i = 0; i < firstDay; i++) {
-    cells += '<div class="min-h-[76px] sm:min-h-[86px] rounded-lg bg-slate-50/40"></div>';
+    cells += '<div class="min-h-[76px] sm:min-h-[104px] lg:min-h-[124px] rounded-lg bg-slate-50/40"></div>';
   }
   for (let d = 1; d <= daysInMonth; d++) {
     const dStr = `${miniCalYear}-${pad2Cal(miniCalMonth + 1)}-${pad2Cal(d)}`;
@@ -82,24 +82,24 @@ function buildUnifiedCalendarHtml() {
 
     const badges = [];
     if (sum.inj.length > 0) {
-      badges.push(`<div class="text-center text-[8.5px] sm:text-[9px] leading-tight font-extrabold px-0.5 sm:px-1 py-[1px] rounded bg-sky-100 text-sky-800 tracking-tighter tabular-nums whitespace-nowrap">${sum.inj.map(x => x.dose).join(',')}mg</div>`);
+      badges.push(`<div class="text-center text-[8.5px] sm:text-xs lg:text-[13px] leading-tight font-extrabold px-0.5 sm:px-2 py-[1px] sm:py-1 rounded bg-sky-100 text-sky-800 tracking-tighter tabular-nums whitespace-nowrap">${sum.inj.map(x => x.dose).join(',')}mg</div>`);
     }
     if (sum.body && sum.body.weight != null && sum.body.weight !== '') {
-      badges.push(`<div class="text-center text-[8px] sm:text-[9px] leading-tight font-bold px-0.5 sm:px-1 py-[1px] rounded bg-rose-100 text-rose-800 tracking-tighter tabular-nums whitespace-nowrap">${sum.body.weight}kg</div>`);
+      badges.push(`<div class="text-center text-[8px] sm:text-xs lg:text-[13px] leading-tight font-bold px-0.5 sm:px-2 py-[1px] sm:py-1 rounded bg-rose-100 text-rose-800 tracking-tighter tabular-nums whitespace-nowrap">${sum.body.weight}kg</div>`);
     }
     if (sum.meals.length > 0) {
-      badges.push(`<div class="text-center text-[8.5px] sm:text-[9px] leading-tight font-bold px-0.5 sm:px-1 py-[1px] rounded bg-amber-100 text-amber-800 tracking-tighter tabular-nums whitespace-nowrap">+${sum.mealKcal}<span class="hidden sm:inline">kcal</span></div>`);
+      badges.push(`<div class="text-center text-[8.5px] sm:text-xs lg:text-[13px] leading-tight font-bold px-0.5 sm:px-2 py-[1px] sm:py-1 rounded bg-amber-100 text-amber-800 tracking-tighter tabular-nums whitespace-nowrap">+${sum.mealKcal}<span class="hidden sm:inline">kcal</span></div>`);
     }
     if (sum.workouts.length > 0) {
       const wKcal = Math.round(sum.workKcal || 0);
       const wLabel = wKcal > 0 ? `-${wKcal}<span class="hidden sm:inline">kcal</span>` : `${sum.workMin}분`;
-      badges.push(`<div class="text-center text-[8.5px] sm:text-[9px] leading-tight font-bold px-0.5 sm:px-1 py-[1px] rounded bg-emerald-100 text-emerald-800 tracking-tighter tabular-nums whitespace-nowrap">${wLabel}</div>`);
+      badges.push(`<div class="text-center text-[8.5px] sm:text-xs lg:text-[13px] leading-tight font-bold px-0.5 sm:px-2 py-[1px] sm:py-1 rounded bg-emerald-100 text-emerald-800 tracking-tighter tabular-nums whitespace-nowrap">${wLabel}</div>`);
     }
 
     cells += `
       <button type="button" onclick="openUnifiedCalendarDayModal('${dStr}')"
-        class="min-h-[76px] sm:min-h-[86px] px-0.5 py-1 sm:p-1 rounded-lg border text-left flex flex-col gap-0.5 transition-colors hover:border-indigo-300 hover:bg-indigo-50/40 ${isToday ? 'border-indigo-500 bg-indigo-50/50 ring-1 ring-indigo-400' : 'border-slate-200/80 bg-white'}">
-        <span class="text-[10px] font-extrabold leading-none ${isToday ? 'text-indigo-700' : numColor}">${d}</span>
+        class="min-h-[76px] sm:min-h-[104px] lg:min-h-[124px] px-0.5 py-1 sm:p-2 rounded-lg border text-left flex flex-col gap-0.5 lg:gap-1.5 transition-colors hover:border-indigo-300 hover:bg-indigo-50/40 ${isToday ? 'border-indigo-500 bg-indigo-50/50 ring-1 ring-indigo-400' : 'border-slate-200/80 bg-white'}">
+        <span class="text-[10px] sm:text-xs lg:text-sm font-extrabold leading-none ${isToday ? 'text-indigo-700' : numColor}">${d}</span>
         ${badges.join('')}
       </button>`;
   }
@@ -107,13 +107,13 @@ function buildUnifiedCalendarHtml() {
   return `
     <div class="bg-white rounded-2xl border border-slate-200 p-2.5 sm:p-5 shadow-sm space-y-2.5 sm:space-y-3">
       ${headerHtml}
-      <div class="grid grid-cols-7 gap-0.5 sm:gap-1 text-center text-[10px] font-bold">
+      <div class="grid grid-cols-7 gap-0.5 sm:gap-1.5 text-center text-[10px] sm:text-xs lg:text-sm font-bold">
         ${weekdays.map((w, i) => `<div class="${i === 0 ? 'text-rose-500' : i === 6 ? 'text-sky-500' : 'text-slate-500'}">${w}</div>`).join('')}
       </div>
-      <div class="grid grid-cols-7 gap-0.5 sm:gap-1">
+      <div class="grid grid-cols-7 gap-0.5 sm:gap-1.5">
         ${cells}
       </div>
-      <div class="flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-500 font-semibold pt-1 px-1">
+      <div class="flex flex-wrap items-center justify-between gap-2 text-[10px] sm:text-xs text-slate-500 font-semibold pt-1 px-1">
         <div class="flex flex-wrap items-center gap-2">
           <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-sky-500"></span>투약(mg)</span>
           <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500"></span>체성분(kg)</span>
