@@ -920,6 +920,11 @@ function buildIcsEventsFromContext() {
   }
   return events;
 }
+let icsPreviewExpanded = false;
+function toggleIcsPreviewExpand() {
+  icsPreviewExpanded = !icsPreviewExpanded;
+  renderIcsModalPreview();
+}
 function renderIcsModalPreview() {
   const timeEl = document.getElementById('ics-time-input'); if (!timeEl) return;
   timeEl.value = icsContext.time;
@@ -932,14 +937,23 @@ function renderIcsModalPreview() {
   });
   const events = buildIcsEventsFromContext();
   document.getElementById('ics-preview-count').textContent = `총 ${events.length}회`;
-  const items = events.slice(0, 4).map(ev => {
+  const visibleEvents = icsPreviewExpanded ? events : events.slice(0, 4);
+  const items = visibleEvents.map(ev => {
     const dStr = formatDateStr(ev.start), tStr = `${String(ev.start.getHours()).padStart(2, '0')}:${String(ev.start.getMinutes()).padStart(2, '0')}`;
-    return `<div class="flex items-center justify-between gap-2 py-0.5"><span class="font-bold text-slate-800">${formatShortDate(dStr)} (${getDayKor(dStr)}) ${tStr}</span><span class="text-slate-500 truncate">${escapeHtml(ev.summary.replace(/^💉\s*/, ''))}</span></div>`;
+    return `<div class="flex items-center justify-between gap-2 py-0.5"><span class="font-bold text-slate-800 whitespace-nowrap">${formatShortDate(dStr)} (${getDayKor(dStr)}) ${tStr}</span><span class="text-slate-500 truncate">${escapeHtml(ev.summary.replace(/^💉\s*/, ''))}</span></div>`;
   });
-  if (events.length > 4) items.push(`<div class="text-[10px] text-slate-400 pt-0.5">외 ${events.length - 4}회 일정 포함</div>`);
-  document.getElementById('ics-preview-list').innerHTML = items.join('');
+  let html = icsPreviewExpanded && events.length > 4
+    ? `<div class="max-h-56 overflow-y-auto pr-1 space-y-0.5">${items.join('')}</div>`
+    : items.join('');
+  if (events.length > 4) {
+    html += icsPreviewExpanded
+      ? `<button type="button" onclick="toggleIcsPreviewExpand()" class="w-full text-left text-[11px] font-bold text-slate-500 hover:text-slate-700 pt-1.5 flex items-center gap-1">▴ 접기 (처음 4회만 보기)</button>`
+      : `<button type="button" onclick="toggleIcsPreviewExpand()" class="w-full text-left text-[11px] font-bold text-indigo-600 hover:text-indigo-800 pt-1 flex items-center gap-1">▾ 외 ${events.length - 4}회 일정 모두 보기</button>`;
+  }
+  document.getElementById('ics-preview-list').innerHTML = html;
 }
 function openIcsModal(mode = 'next') {
+  icsPreviewExpanded = false;
   const sortedInj = getSortedInjections();
   if (mode === 'roadmap' && (typeof computePenRoadmap !== 'function' || !computePenRoadmap(sortedInj)?.schedule?.length)) {
     showToast('먼저 보유 펜 재고를 1개 이상 입력해 주세요.', 'error'); return;

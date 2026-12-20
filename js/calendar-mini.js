@@ -41,10 +41,70 @@ function buildDayActivitySummary(dateStr) {
   return { inj, meals, mealKcal, workouts, workMin, workKcal, body };
 }
 
+function buildPlannedInjectionMap(year, month) {
+  const map = {};
+  const sortedInj = typeof getSortedInjections === 'function' ? getSortedInjections() : (state.injections || []);
+  const latestInj = sortedInj.length > 0 ? sortedInj[sortedInj.length - 1] : null;
+  const lastDateStr = latestInj ? latestInj.date : null;
+  const todayStr = typeof getTodayStr === 'function' ? getTodayStr() : '';
+  const monthStartStr = `${year}-${pad2Cal(month + 1)}-01`;
+  const monthEndDate = new Date(year, month + 1, 0);
+  const monthEndStr = `${year}-${pad2Cal(month + 1)}-${pad2Cal(monthEndDate.getDate())}`;
+
+  const pushPlan = (dStr, info) => {
+    if (!dStr || dStr < monthStartStr || dStr > monthEndStr) return;
+    if (lastDateStr && dStr <= lastDateStr) return;
+    if (!lastDateStr && todayStr && dStr < todayStr) return;
+    if (!map[dStr]) map[dStr] = [];
+    map[dStr].push(info);
+  };
+
+  if (typeof computePenRoadmap === 'function') {
+    const rm = computePenRoadmap(sortedInj);
+    if (rm?.schedule?.length) {
+      const source = state.roadmapPreset === 'ai_custom' ? 'ai' : 'roadmap';
+      rm.schedule.forEach(item => {
+        const dt = new Date(item.ts);
+        const dStr = typeof formatDateStr === 'function'
+          ? formatDateStr(dt)
+          : `${dt.getFullYear()}-${pad2Cal(dt.getMonth() + 1)}-${pad2Cal(dt.getDate())}`;
+        pushPlan(dStr, {
+          dose: item.dose,
+          interval: item.interval,
+          index: item.index,
+          total: rm.totalPens || rm.schedule.length,
+          stageTitle: item.stageTitle || '',
+          source,
+        });
+      });
+      return map;
+    }
+  }
+
+  const interval = Math.max(1, Number(state.regimen?.interval || 5));
+  const dose = state.regimen?.dose ?? 2.5;
+  const baseStr = lastDateStr || todayStr;
+  if (!baseStr) return map;
+  const [by, bm, bd] = baseStr.split('-').map(Number);
+  let cursorTs = new Date(by, bm - 1, bd, 12, 0, 0).getTime();
+  if (lastDateStr) cursorTs += interval * 86400000;
+  const limitTs = new Date(year, month + 1, 0, 23, 59, 59).getTime();
+  let guard = 0;
+  while (cursorTs <= limitTs && guard < 120) {
+    const dt = new Date(cursorTs);
+    const dStr = `${dt.getFullYear()}-${pad2Cal(dt.getMonth() + 1)}-${pad2Cal(dt.getDate())}`;
+    pushPlan(dStr, { dose, interval, source: 'regimen' });
+    cursorTs += interval * 86400000;
+    guard++;
+  }
+  return map;
+}
+
 function buildUnifiedCalendarHtml() {
   const firstDay = new Date(miniCalYear, miniCalMonth, 1).getDay(); // 0=Sun
   const daysInMonth = new Date(miniCalYear, miniCalMonth + 1, 0).getDate();
   const todayStr = typeof getTodayStr === 'function' ? getTodayStr() : '';
+  const plannedMap = buildPlannedInjectionMap(miniCalYear, miniCalMonth);
   const weekdays = ['일', '월', '화', '수', '목', '금', '토'];
 
   const headerHtml = `
@@ -81,10 +141,14 @@ function buildUnifiedCalendarHtml() {
     const numColor = dow === 0 ? 'text-rose-600' : dow === 6 ? 'text-sky-600' : 'text-slate-700';
 
     const emptySlot = '<div aria-hidden="true" class="invisible select-none text-[8.5px] sm:text-xs lg:text-[13px] leading-tight px-0.5 sm:px-2 py-[1px] sm:py-1">-</div>';
+    const plannedList = plannedMap[dStr] || [];
+    const plannedTitle = plannedList.map(p => `${p.dose}mg (${p.interval}일 주기${p.index ? ` · ${p.index}/${p.total}회` : ''})`).join(' / ');
     const badges = [
       sum.inj.length > 0
         ? `<div class="text-center text-[8.5px] sm:text-xs lg:text-[13px] leading-tight font-extrabold px-0.5 sm:px-2 py-[1px] sm:py-1 rounded bg-sky-100 text-sky-800 tracking-tighter tabular-nums whitespace-nowrap">${sum.inj.map(x => x.dose).join(',')}mg</div>`
-        : emptySlot,
+        : plannedList.length > 0
+          ? `<div title="투약 예정: ${escapeHtml(plannedTitle)}" class="text-center text-[8px] sm:text-xs lg:text-[13px] leading-tight font-extrabold px-0.5 sm:px-1.5 py-[1px] sm:py-0.5 rounded border border-dashed border-sky-400 bg-sky-50/70 text-sky-700 tracking-tighter whitespace-nowrap">투약예정</div>`
+          : emptySlot,
       (sum.body && sum.body.weight != null && sum.body.weight !== '')
         ? `<div class="text-center text-[8px] sm:text-xs lg:text-[13px] leading-tight font-bold px-0.5 sm:px-2 py-[1px] sm:py-1 rounded bg-rose-100 text-rose-800 tracking-tighter tabular-nums whitespace-nowrap">${sum.body.weight}kg</div>`
         : emptySlot,
@@ -120,6 +184,7 @@ function buildUnifiedCalendarHtml() {
       <div class="flex flex-wrap items-center justify-between gap-2 text-[10px] sm:text-xs text-slate-500 font-semibold pt-1 px-1">
         <div class="flex flex-wrap items-center gap-2">
           <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-sky-500"></span>투약(mg)</span>
+          <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm border border-dashed border-sky-500 bg-sky-50"></span>투약예정</span>
           <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500"></span>체성분(kg)</span>
           <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-500"></span>섭취(+kcal)</span>
           <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>소모(-kcal)</span>
@@ -145,9 +210,18 @@ function openUnifiedCalendarDayModal(dateStr) {
   const s = buildDayActivitySummary(dateStr);
   if (titleEl) titleEl.textContent = `📅 ${dateStr} 기록 요약`;
 
+  const [my, mm] = dateStr.split('-').map(Number);
+  const plannedForDay = buildPlannedInjectionMap(my, mm - 1)[dateStr] || [];
   const injHtml = s.inj.length > 0
     ? s.inj.map(i => `<div class="text-xs font-bold text-indigo-800">• ${i.dose}mg 투약${i.site ? ` (${escapeHtml(i.site)})` : ''}${i.memo ? ` — ${escapeHtml(i.memo)}` : ''}</div>`).join('')
-    : '<div class="text-xs text-slate-400">기록 없음</div>';
+    : plannedForDay.length > 0
+      ? plannedForDay.map(p => {
+          const badge = p.source === 'ai' ? 'AI 추천' : p.source === 'roadmap' ? '로드맵' : '기본 주기';
+          const countStr = p.index ? ` · ${p.index}/${p.total}회` : '';
+          const stageStr = p.stageTitle ? `<div class="text-[11px] text-slate-500 pl-3">${escapeHtml(p.stageTitle)}</div>` : '';
+          return `<div class="text-xs font-bold text-sky-700">• 투약 예정 · ${p.dose}mg (${p.interval}일 주기${countStr}) <span class="ml-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-sky-100 text-sky-700">${badge}</span></div>${stageStr}`;
+        }).join('')
+      : '<div class="text-xs text-slate-400">기록 없음</div>';
 
   const mealHtml = s.meals.length > 0
     ? `<div class="text-xs font-extrabold text-amber-800 mb-1">총 ${s.mealKcal.toLocaleString()} kcal (${s.meals.length}건)</div>` +
