@@ -1,3 +1,165 @@
+function toggleKwikpenCalcTools(forceOpen) {
+  const panel = document.getElementById('kp-calc-tools-panel');
+  const label = document.getElementById('kp-calc-toggle-label');
+  if (!panel) return;
+  const open = typeof forceOpen === 'boolean' ? forceOpen : panel.classList.contains('hidden');
+  panel.classList.toggle('hidden', !open);
+  if (label) label.textContent = open ? '접기 ▴' : '펼치기 ▾';
+}
+
+let pendingKwikpenRoadmapStages = null;
+
+function setRoadmapSource(src) {
+  state.roadmapSource = (src === 'kwikpen' || src === 'both') ? src : 'prefilled';
+  if (typeof saveAll === 'function') saveAll();
+  syncUnifiedRoadmapSourceUI();
+  if (typeof renderUnifiedCalendars === 'function') renderUnifiedCalendars();
+}
+
+function syncUnifiedRoadmapSourceUI() {
+  const src = state.roadmapSource || 'prefilled';
+  document.querySelectorAll('.rm-src-btn').forEach(btn => {
+    const active = btn.dataset.rmSrc === src;
+    btn.className = `rm-src-btn px-2.5 py-1.5 rounded-lg transition-colors whitespace-nowrap ${
+      active ? 'bg-slate-900 text-white shadow-xs' : 'text-slate-600 hover:bg-white/70'
+    }`;
+  });
+  document.getElementById('roadmap-prefilled-wrap')?.classList.toggle('hidden', src === 'kwikpen');
+  document.getElementById('roadmap-kwikpen-wrap')?.classList.toggle('hidden', src === 'prefilled');
+  document.getElementById('roadmap-both-bar')?.classList.toggle('hidden', src !== 'both');
+  if (src === 'both') {
+    const sumEl = document.getElementById('roadmap-both-summary');
+    const rmBoth = computeCombinedRoadmap(getSortedInjections());
+    if (sumEl) {
+      if (rmBoth?.schedule?.length) {
+        const endDt = formatDateStr(new Date(rmBoth.schedule[rmBoth.schedule.length - 1].ts));
+        sumEl.innerHTML = `프리필드 + 퀵펜 총 <strong>${rmBoth.schedule.length}회</strong> · 통합 완주 예정 <strong>${endDt}</strong>`;
+      } else {
+        sumEl.textContent = '프리필드 펜 또는 퀵펜 재고를 1개 이상 입력해 주세요.';
+      }
+    }
+  }
+}
+
+function computeKwikpenRoadmap(sortedInj, startTsOverride = null) {
+  const kp = typeof normalizeKwikpen === 'function' ? normalizeKwikpen(state.kwikpen) : (state.kwikpen || {});
+  const curTarget = Number(kp.targetDose || state.regimen?.dose || 5);
+  const curInterval = Number(state.regimen?.interval || 7);
+  const basePenDose = Number(kp.penDose || 15);
+  const savedStages = Array.isArray(state.kwikpenRoadmapStages) && state.kwikpenRoadmapStages.length > 0
+    ? state.kwikpenRoadmapStages
+    : null;
+
+  let rawStages = [];
+  if (savedStages) {
+    rawStages = savedStages.map(st => ({
+      title: String(st.title || `${st.dose}mg 퀵펜`),
+      penDose: Number(st.penDose || basePenDose),
+      dose: Number(st.dose),
+      interval: Math.max(3.5, Math.min(21, Number(st.interval) || 7)),
+      count: Math.max(1, Math.round(Number(st.shots || st.count || 1)))
+    }));
+  } else {
+    const ov = typeof getKwikpenOverview === 'function' ? getKwikpenOverview() : { totalShots: 0 };
+    if (!ov.totalShots || ov.totalShots <= 0) return null;
+    rawStages = [{
+      title: `${basePenDose}mg 퀵펜 → ${curTarget}mg (${curInterval}일 주기)`,
+      penDose: basePenDose,
+      dose: curTarget,
+      interval: curInterval,
+      count: ov.totalShots
+    }];
+  }
+
+  const nextSched = (!startTsOverride && sortedInj.length > 0 && typeof getNextInjectionSchedule === 'function')
+    ? getNextInjectionSchedule(sortedInj) : null;
+  let cursorTs = startTsOverride || (nextSched?.date
+    ? new Date(`${nextSched.date}T${nextSched.time || '18:00'}:00`).getTime()
+    : new Date(`${getTodayStr()}T18:00:00`).getTime());
+
+  const schedule = [];
+  let shotIndex = 0;
+  const builtStages = rawStages.map((st, idx) => {
+    const firstIdx = schedule.length;
+    const clicks = Math.round((st.dose / st.penDose) * 60);
+    for (let i = 0; i < st.count; i++) {
+      if (shotIndex > 0) cursorTs += st.interval * 86400000;
+      shotIndex++;
+      schedule.push({
+        stage: idx + 1,
+        stageTitle: `${idx + 1}단계 · ${st.title}`,
+        index: shotIndex,
+        ts: cursorTs,
+        interval: st.interval,
+        dose: st.dose,
+        penDose: st.penDose,
+        clicks
+      });
+    }
+    const lastIdx = schedule.length - 1;
+    return {
+      ...st,
+      stageNum: idx + 1,
+      clicks,
+      startDate: formatDateStr(new Date(schedule[firstIdx].ts)),
+      endDate: formatDateStr(new Date(schedule[lastIdx].ts)),
+      days: Math.round(st.count * st.interval)
+    };
+  });
+
+  return { stages: builtStages, schedule, totalPens: schedule.length, isKwikpen: true };
+}
+
+function computeCombinedRoadmap(sortedInj) {
+  const rmPf = computePenRoadmap(sortedInj);
+  const pfEndTs = rmPf?.schedule?.length ? rmPf.schedule[rmPf.schedule.length - 1].ts : null;
+  const kpStartTs = pfEndTs
+    ? pfEndTs + Number(rmPf.schedule[rmPf.schedule.length - 1].interval || 7) * 86400000
+    : null;
+  const rmKp = computeKwikpenRoadmap(sortedInj, kpStartTs);
+  if (!rmPf && !rmKp) return null;
+  if (rmPf && !rmKp) return rmPf;
+  if (!rmPf && rmKp) return rmKp;
+
+  const pfStageOffset = rmPf.stages.length;
+  const pfShotOffset = rmPf.schedule.length;
+  const combinedStages = [
+    ...rmPf.stages,
+    ...rmKp.stages.map(s => ({ ...s, stageNum: s.stageNum + pfStageOffset, title: `[퀵펜] ${s.title}` }))
+  ];
+  const combinedSchedule = [
+    ...rmPf.schedule,
+    ...rmKp.schedule.map(ev => ({
+      ...ev,
+      stage: ev.stage + pfStageOffset,
+      index: ev.index + pfShotOffset,
+      stageTitle: `[퀵펜] ${ev.stageTitle}`
+    }))
+  ];
+  return { stages: combinedStages, schedule: combinedSchedule, totalPens: combinedSchedule.length, isCombined: true };
+}
+
+function applyKwikpenCustomRoadmap() {
+  if (!Array.isArray(pendingKwikpenRoadmapStages) || pendingKwikpenRoadmapStages.length === 0) {
+    showToast('적용할 퀵펜 AI 로드맵이 없습니다.', 'error');
+    return;
+  }
+  state.kwikpenRoadmapStages = pendingKwikpenRoadmapStages.map(st => ({ ...st }));
+  const firstSt = state.kwikpenRoadmapStages[0];
+  if (firstSt && firstSt.dose && firstSt.interval) {
+    state.regimen.dose = Number(firstSt.dose);
+    state.regimen.interval = Number(firstSt.interval);
+    if (state.kwikpen) state.kwikpen.targetDose = Number(firstSt.dose);
+  }
+  state.roadmapSource = 'kwikpen';
+  state.activeRoadmapStage = 1;
+  state.icsExportedStages = [];
+  saveAll();
+  if (typeof renderAll === 'function') renderAll();
+  else renderStock();
+  showToast('퀵펜 맞춤 로드맵과 기본 투약 주기를 적용했습니다.');
+}
+
 function toggleStockAddCostPanel(forceOpen) {
   const panel = document.getElementById('stock-add-cost-panel');
   const label = document.getElementById('stock-add-cost-toggle-label');
@@ -649,6 +811,7 @@ function renderKwikpenPanel() {
 
   renderKwikpenActiveCard();
   renderKwikpenRoadmap();
+  syncUnifiedRoadmapSourceUI();
 }
 
 // =========================================================================
@@ -662,8 +825,8 @@ function renderStock() {
       act ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'
     }`;
   });
-  document.getElementById('stock-panel-prefilled').classList.toggle('hidden', isKwik);
-  document.getElementById('stock-panel-kwikpen').classList.toggle('hidden', !isKwik);
+  document.getElementById('stock-panel-prefilled')?.classList.remove('hidden');
+  document.getElementById('stock-panel-kwikpen')?.classList.remove('hidden');
   const ptSel = document.getElementById('stock-add-pentype');
   if (ptSel) ptSel.value = isKwik ? 'kwikpen' : 'prefilled';
 
@@ -1255,6 +1418,7 @@ async function runKwikpenRoadmapAiRecommend() {
 
     const stages = Array.isArray(parsed.stages) ? parsed.stages.filter(s => Number(s.dose) > 0 && Number(s.shots) > 0) : [];
     if (stages.length === 0) throw new Error('유효한 퀵펜 단계를 생성하지 못했습니다.');
+    pendingKwikpenRoadmapStages = stages.map(s => ({ ...s, penDose: Number(s.penDose || basePenDose) }));
 
     const titleTxt = escapeHtml(parsed.summaryTitle || 'AI 퀵펜 맞춤 로드맵');
     const reasonTxt = escapeHtml(parsed.reason || '');
@@ -1332,9 +1496,14 @@ async function runKwikpenRoadmapAiRecommend() {
             <span class="text-[10px] text-slate-500">${parsed.__isSample ? 'Google 무료 등급 · 카드 불필요 · 내 브라우저에만 저장' : '※ 실제 용량 증감·투여 간격 변경은 반드시 처방 의료진과 상의하세요.'}</span>
             ${parsed.__isSample ? `<button type="button" onclick="if(typeof openMealApiSettings==='function')openMealApiSettings();" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-extrabold whitespace-nowrap">무료 API 키 등록 →</button>` : ''}
           </div>
-          <button type="button" onclick="applyAiKwikpenRecommendation(${recDose}, ${recIv})" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-xs transition-colors whitespace-nowrap">
-            ✅ 추천 설정(${recDose}mg · ${recIv}일) 적용
-          </button>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" onclick="applyKwikpenCustomRoadmap()" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-xs transition-colors whitespace-nowrap">
+              ✅ 퀵펜 맞춤 단계 적용하기
+            </button>
+            <button type="button" onclick="openIcsModal('kwikpen_roadmap')" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold transition-colors whitespace-nowrap">
+              📅 캘린더 등록 (.ics)
+            </button>
+          </div>
         </div>`;
     }
   } catch (err) {

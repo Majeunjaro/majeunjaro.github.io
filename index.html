@@ -1109,14 +1109,6 @@
          TAB 3: 보유 펜 재고 & 소진 예정일 & 단계별 로드맵
          ====================================================================== -->
     <section id="tab-stock" class="tab-panel hidden space-y-5">
-      <div class="bg-white rounded-2xl border border-slate-200 p-1.5 shadow-sm grid grid-cols-2 gap-1.5">
-        <button type="button" data-stock-sub="prefilled" onclick="setStockSubTab('prefilled')" class="stock-sub-btn py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all">
-          💉 프리필드 펜 (1회용)
-        </button>
-        <button type="button" data-stock-sub="kwikpen" onclick="setStockSubTab('kwikpen')" class="stock-sub-btn py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all">
-          🔄 퀵펜 (나눠맞기 · 클릭 기준)
-        </button>
-      </div>
 
       <!-- [서브 탭 1] 프리필드 펜 -->
         <div class="bg-gradient-to-r from-indigo-50/90 via-white to-violet-50/80 rounded-2xl border border-indigo-200/80 p-4 sm:p-5 shadow-sm space-y-3">
@@ -1208,11 +1200,47 @@
           </div>
         </div>
 
+      </div>
+
+      <!-- 통합 보유 퀵펜 재고 (프리필드 바로 아래 배치) -->
+      <div id="stock-panel-kwikpen" class="space-y-5">
         <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3.5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">보유 퀵펜 재고 (미개봉 펜 개수)</h3>
+              <p class="text-xs text-slate-500 mt-0.5">보유 중인 퀵펜 개수를 입력하면 개봉 중인 펜과 합산해 총 사용 가능 횟수와 기간을 계산합니다.</p>
+            </div>
+            <div class="bg-emerald-50 border border-emerald-100 rounded-xl px-3.5 py-2 min-w-[185px]">
+              <span class="text-[10px] font-bold text-emerald-600 block">퀵펜 총 사용 가능 기간</span>
+              <span id="kp-stock-summary" class="text-xs font-extrabold text-emerald-900">재고를 입력해 주세요</span>
+            </div>
+          </div>
+          <div id="kp-stock-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2"></div>
+        </div>
+
+
+        <div id="kp-active-pen-card" class="bg-white rounded-2xl border border-amber-200/90 p-5 shadow-sm space-y-3"></div>
+      </div>
+
+      <!-- 통합 투약 로드맵 & 캘린더 (프리필드 / 퀵펜 / 함께 이어쓰기 공용) -->
+      <div id="unified-roadmap-card" class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">🧭 통합 투약 로드맵 & 캘린더</h3>
+            <p class="text-xs text-slate-500 mt-0.5">프리필드 펜과 퀵펜 재고를 하나의 로드맵과 캘린더(.ics) 일정으로 관리합니다.</p>
+          </div>
+          <div class="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200 text-[11px] font-extrabold">
+            <button type="button" data-rm-src="prefilled" onclick="setRoadmapSource('prefilled')" class="rm-src-btn px-2.5 py-1.5 rounded-lg transition-colors">프리필드만</button>
+            <button type="button" data-rm-src="kwikpen" onclick="setRoadmapSource('kwikpen')" class="rm-src-btn px-2.5 py-1.5 rounded-lg transition-colors">퀵펜만</button>
+            <button type="button" data-rm-src="both" onclick="setRoadmapSource('both')" class="rm-src-btn px-2.5 py-1.5 rounded-lg transition-colors">함께 이어쓰기</button>
+          </div>
+        </div>
+
+        <div id="roadmap-prefilled-wrap" class="space-y-3.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 class="text-base font-bold text-slate-900">🧭 보유 펜 기반 단계별 로드맵</h3>
-              <p class="text-xs text-slate-500 mt-0.5">매뉴얼형(7일 정석), 밸런스형, 빠른 증량, 순수 테이퍼링 스케줄을 보유 재고에 맞춰 자동 계산합니다.</p>
+              <h4 class="text-sm font-extrabold text-slate-800">💉 프리필드 펜 단계별 로드맵</h4>
+              <p class="text-[11px] text-slate-500">매뉴얼형(7일 정석), 밸런스형, 빠른 증량, 순수 테이퍼링 스케줄을 자동 계산합니다.</p>
             </div>
             <div class="flex items-center gap-1.5 flex-wrap">
               <button type="button" onclick="setRoadmapPreset('manual')" data-rm="manual" class="roadmap-preset-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border">매뉴얼형 (7일)</button>
@@ -1229,16 +1257,51 @@
               <button id="btn-roadmap-ai" type="button" onclick="runRoadmapAiRecommend()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-xs transition-colors disabled:opacity-60">✨ AI 로드맵 추천</button>
             </div>
           </div>
-
           <div id="roadmap-ai-box" class="hidden rounded-xl bg-indigo-50/70 border border-indigo-200/80 p-3.5 text-xs leading-relaxed text-slate-800"></div>
           <div id="pen-roadmap-body" class="space-y-2.5"></div>
         </div>
+
+        <div id="roadmap-kwikpen-wrap" class="hidden space-y-3 pt-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h4 class="text-sm font-extrabold text-slate-800">🔄 퀵펜 완주 로드맵</h4>
+              <p class="text-[11px] text-slate-500">개봉 중인 퀵펜 잔여량과 미개봉 퀵펜 재고를 클릭 수와 함께 일정으로 관리합니다.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span id="kp-roadmap-total-badge" class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700">0회분</span>
+              <select id="kp-roadmap-ai-goal-select" class="px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50/70 text-indigo-800 text-xs font-bold focus:outline-none">
+                <option value="balanced">목표: 균형 감량</option>
+                <option value="fast">목표: 빠른 감량</option>
+                <option value="gentle">목표: 완만 적응</option>
+                <option value="save">목표: 재고 장기 절약</option>
+                <option value="maintain">목표: 유지 · 테이퍼링</option>
+              </select>
+              <button id="btn-kp-roadmap-ai" type="button" onclick="runKwikpenRoadmapAiRecommend()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-xs transition-colors disabled:opacity-60">✨ AI 로드맵 추천</button>
+            </div>
+          </div>
+          <div id="kp-roadmap-ai-box" class="hidden rounded-xl bg-indigo-50/70 border border-indigo-200/80 p-3.5 text-xs leading-relaxed text-slate-800"></div>
+          <div id="kp-roadmap-body" class="space-y-2"></div>
+          <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-100">
+            <button type="button" onclick="openIcsModal('kwikpen_roadmap')" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold transition-colors">📅 퀵펜 로드맵 캘린더 등록 (.ics)</button>
+          </div>
+        </div>
+
+        <div id="roadmap-both-bar" class="hidden flex flex-wrap items-center justify-between gap-2 rounded-xl bg-indigo-50 border border-indigo-200 p-3.5 text-xs">
+          <div id="roadmap-both-summary" class="font-bold text-indigo-900">프리필드 펜 소진 후 퀵펜 재고를 이어서 등록합니다.</div>
+          <button type="button" onclick="openIcsModal('both_roadmap')" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold shadow-xs whitespace-nowrap">📅 통합 로드맵 캘린더 등록 (.ics)</button>
+        </div>
       </div>
 
-      <!-- [서브 탭 2] 퀵펜 -->
-      <div id="stock-panel-kwikpen" class="hidden space-y-5">
-        <div id="kp-active-pen-card" class="bg-white rounded-2xl border border-amber-200/90 p-5 shadow-sm space-y-3"></div>
-
+      <!-- 접이식: 퀵펜 나눠맞기 계산기 · 클릭 기준표 -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">
+        <button type="button" onclick="toggleKwikpenCalcTools()" class="w-full flex items-center justify-between gap-2 text-left">
+          <div>
+            <h3 class="text-sm sm:text-base font-bold text-slate-900">🧮 퀵펜 나눠맞기 계산기 · 클릭 기준표</h3>
+            <p class="text-[11px] text-slate-500 mt-0.5">필요할 때만 펼쳐서 원하는 용량의 클릭 수와 기준표를 확인하세요.</p>
+          </div>
+          <span id="kp-calc-toggle-label" class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-[11px] font-extrabold text-slate-700">펼치기 ▾</span>
+        </button>
+        <div id="kp-calc-tools-panel" class="hidden space-y-4 pt-2 border-t border-slate-100">
         <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
           <div class="flex flex-wrap items-start justify-between gap-2">
             <div>
@@ -1286,42 +1349,6 @@
           </div>
         </div>
 
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3.5">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div>
-              <h3 class="text-base font-bold text-slate-900">보유 퀵펜 재고 (미개봉 펜 개수)</h3>
-              <p class="text-xs text-slate-500 mt-0.5">보유 중인 퀵펜 개수를 입력하면 개봉 중인 펜과 합산해 총 사용 가능 횟수와 기간을 계산합니다.</p>
-            </div>
-            <div class="bg-emerald-50 border border-emerald-100 rounded-xl px-3.5 py-2 min-w-[185px]">
-              <span class="text-[10px] font-bold text-emerald-600 block">퀵펜 총 사용 가능 기간</span>
-              <span id="kp-stock-summary" class="text-xs font-extrabold text-emerald-900">재고를 입력해 주세요</span>
-            </div>
-          </div>
-          <div id="kp-stock-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2"></div>
-        </div>
-
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 class="text-base font-bold text-slate-900">🧭 퀵펜 보유 재고 완주 로드맵</h3>
-              <p class="text-xs text-slate-500 mt-0.5">개봉 중인 퀵펜 잔여량과 미개봉 퀵펜 재고를 현재 설정(투여량·주기)으로 완주할 때의 일정입니다.</p>
-            </div>
-            <div class="flex flex-wrap items-center gap-1.5">
-              <span id="kp-roadmap-total-badge" class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700">0회분</span>
-              <select id="kp-roadmap-ai-goal-select" class="px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50/70 text-indigo-800 text-xs font-bold focus:outline-none">
-                <option value="balanced">목표: 균형 감량</option>
-                <option value="fast">목표: 빠른 감량</option>
-                <option value="gentle">목표: 완만 적응</option>
-                <option value="save">목표: 재고 장기 절약</option>
-                <option value="maintain">목표: 유지 · 테이퍼링</option>
-              </select>
-              <button id="btn-kp-roadmap-ai" type="button" onclick="runKwikpenRoadmapAiRecommend()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-xs transition-colors disabled:opacity-60">✨ AI 로드맵 추천</button>
-            </div>
-          </div>
-          <div id="kp-roadmap-ai-box" class="hidden rounded-xl bg-indigo-50/70 border border-indigo-200/80 p-3.5 text-xs leading-relaxed text-slate-800"></div>
-          <div id="kp-roadmap-body" class="space-y-2"></div>
-        </div>
-
         <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
           <div>
             <h3 id="kp-table-title" class="text-base font-bold text-slate-900">15mg 퀵펜 나눠맞기 클릭 기준표</h3>
@@ -1345,7 +1372,9 @@
             * 퀵펜은 매 투여마다 <strong>반드시 새 일회용 펜 바늘로 교체</strong>해야 하며, 첫 개봉 후 30일 이내 사용(30°C 이하 실온 또는 냉장 보관)이 공식 권장 기준입니다.
           </p>
         </div>
+        </div>
       </div>
+
       <div class="mj-unified-calendar-slot"></div>
     </section>
 
@@ -3330,10 +3359,10 @@
   <!-- =========================================================================
        분리된 7개 자바스크립트 모듈 로드 (순서 유지 · 캐시 방지 버전 적용)
        ========================================================================= -->
-  <script src="./js/core.js?v=20261221v"></script>
+  <script src="./js/core.js?v=20261221w"></script>
   <script src="./js/dashboard.js?v=20261221n"></script>
   <script src="./js/injections.js?v=20261221a"></script>
-  <script src="./js/stock.js?v=20261221t"></script>
+  <script src="./js/stock.js?v=20261221v"></script>
   <script src="./js/simulator.js?v=20261215"></script>
   <script src="./js/body.js?v=20261221s"></script>
   <script src="./js/meals.js?v=20261221c"></script>
@@ -3388,7 +3417,7 @@
     </form>
   </div>
 
-  <script src="./js/calendar-mini.js?v=20261221d"></script>
+  <script src="./js/calendar-mini.js?v=20261221e"></script>
   <script src="./js/ai-chat.js?v=20261221b"></script>
   <script src="./js/features.js?v=20261221g"></script>
   <!-- 대시보드 홈 구성(순서 변경 · 표시/숨김) 모달 -->

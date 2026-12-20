@@ -59,26 +59,33 @@ function buildPlannedInjectionMap(year, month) {
     map[dStr].push(info);
   };
 
-  if (typeof computePenRoadmap === 'function') {
-    const rm = computePenRoadmap(sortedInj);
-    if (rm?.schedule?.length) {
-      const source = state.roadmapPreset === 'ai_custom' ? 'ai' : 'roadmap';
-      rm.schedule.forEach(item => {
-        const dt = new Date(item.ts);
-        const dStr = typeof formatDateStr === 'function'
-          ? formatDateStr(dt)
-          : `${dt.getFullYear()}-${pad2Cal(dt.getMonth() + 1)}-${pad2Cal(dt.getDate())}`;
-        pushPlan(dStr, {
-          dose: item.dose,
-          interval: item.interval,
-          index: item.index,
-          total: rm.totalPens || rm.schedule.length,
-          stageTitle: item.stageTitle || '',
-          source,
-        });
+  const rmSrc = state.roadmapSource || 'prefilled';
+  const activeRm = rmSrc === 'kwikpen' && typeof computeKwikpenRoadmap === 'function'
+    ? computeKwikpenRoadmap(sortedInj)
+    : rmSrc === 'both' && typeof computeCombinedRoadmap === 'function'
+      ? computeCombinedRoadmap(sortedInj)
+      : (typeof computePenRoadmap === 'function' ? computePenRoadmap(sortedInj) : null);
+  if (activeRm?.schedule?.length) {
+    const source = (rmSrc === 'kwikpen' || rmSrc === 'both')
+      ? rmSrc
+      : (state.roadmapPreset === 'ai_custom' ? 'ai' : 'roadmap');
+    activeRm.schedule.forEach(item => {
+      const dt = new Date(item.ts);
+      const dStr = typeof formatDateStr === 'function'
+        ? formatDateStr(dt)
+        : `${dt.getFullYear()}-${pad2Cal(dt.getMonth() + 1)}-${pad2Cal(dt.getDate())}`;
+      pushPlan(dStr, {
+        dose: item.dose,
+        interval: item.interval,
+        index: item.index,
+        total: activeRm.totalPens || activeRm.schedule.length,
+        stageTitle: item.stageTitle || '',
+        clicks: item.clicks || null,
+        penDose: item.penDose || null,
+        source,
       });
-      return map;
-    }
+    });
+    return map;
   }
 
   const interval = Math.max(1, Number(state.regimen?.interval || 5));
@@ -216,10 +223,11 @@ function openUnifiedCalendarDayModal(dateStr) {
     ? s.inj.map(i => `<div class="text-xs font-bold text-indigo-800">• ${i.dose}mg 투약${i.site ? ` (${escapeHtml(i.site)})` : ''}${i.memo ? ` — ${escapeHtml(i.memo)}` : ''}</div>`).join('')
     : plannedForDay.length > 0
       ? plannedForDay.map(p => {
-          const badge = p.source === 'ai' ? 'AI 추천' : p.source === 'roadmap' ? '로드맵' : '기본 주기';
+          const badge = p.source === 'ai' ? 'AI 추천' : p.source === 'kwikpen' ? '퀵펜 로드맵' : p.source === 'both' ? '통합 로드맵' : p.source === 'roadmap' ? '로드맵' : '기본 주기';
           const countStr = p.index ? ` · ${p.index}/${p.total}회` : '';
           const stageStr = p.stageTitle ? `<div class="text-[11px] text-slate-500 pl-3">${escapeHtml(p.stageTitle)}</div>` : '';
-          return `<div class="text-xs font-bold text-sky-700">• 투약 예정 · ${p.dose}mg (${p.interval}일 주기${countStr}) <span class="ml-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-sky-100 text-sky-700">${badge}</span></div>${stageStr}`;
+          const clickTxt = p.clicks ? ` · ${p.penDose || ''}mg 퀵펜 ${p.clicks}클릭` : '';
+          return `<div class="text-xs font-bold text-sky-700">• 투약 예정 · ${p.dose}mg${clickTxt} (${p.interval}일 주기${countStr}) <span class="ml-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-sky-100 text-sky-700">${badge}</span></div>${stageStr}`;
         }).join('')
       : '<div class="text-xs text-slate-400">기록 없음</div>';
 

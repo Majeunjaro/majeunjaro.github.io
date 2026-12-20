@@ -184,6 +184,8 @@ const STORAGE_KEYS = {
   COST_CONFIG: 'mj_cost_config_v1',
   ACTIVE_ROADMAP_STAGE: 'mj_active_roadmap_stage_v1',
   ICS_EXPORTED_STAGES: 'mj_ics_exported_stages_v1',
+  ROADMAP_SOURCE: 'mj_roadmap_source_v1',
+  KP_ROADMAP_STAGES: 'mj_kp_roadmap_stages_v1',
   MEAL_LOGS: 'mj_apk_meals_v1',
   WORKOUT_LOGS: 'mj_apk_workouts_v1'
 };
@@ -316,6 +318,8 @@ const state = {
   costConfig: loadStorage(STORAGE_KEYS.COST_CONFIG, { unit: 'pen', consultFee: 0, prices: { '2.5': 0, '5': 0, '7.5': 0, '10': 0, '12.5': 0, '15': 0 } }),
   activeRoadmapStage: loadStorage(STORAGE_KEYS.ACTIVE_ROADMAP_STAGE, null),
   icsExportedStages: loadStorage(STORAGE_KEYS.ICS_EXPORTED_STAGES, []),
+  roadmapSource: loadStorage(STORAGE_KEYS.ROADMAP_SOURCE, 'prefilled'),
+  kwikpenRoadmapStages: loadStorage(STORAGE_KEYS.KP_ROADMAP_STAGES, []),
   roadmapPreset: 'balanced',
   inspectDate: getTodayStr(),
   sim: { doseA: 5, intervalA: 5, compare: true, doseB: 7.5, intervalB: 7 },
@@ -369,6 +373,8 @@ function exportStatePayload(includePhotos = false) {
     costConfig: state.costConfig,
     activeRoadmapStage: state.activeRoadmapStage,
     icsExportedStages: Array.isArray(state.icsExportedStages) ? state.icsExportedStages : [],
+    roadmapSource: state.roadmapSource || 'prefilled',
+    kwikpenRoadmapStages: Array.isArray(state.kwikpenRoadmapStages) ? state.kwikpenRoadmapStages : [],
     updatedAt: Date.now()
   }));
 }
@@ -393,6 +399,8 @@ function applyCloudPayload(d, resetIfEmpty = false) {
       state.fasting = { active: false, startTs: null, goalHours: 16 };
       state.activeRoadmapStage = null;
       state.icsExportedStages = [];
+      state.roadmapSource = 'prefilled';
+      state.kwikpenRoadmapStages = [];
       saveAll(true);
       renderAll();
     }
@@ -415,6 +423,8 @@ function applyCloudPayload(d, resetIfEmpty = false) {
   if (d.costConfig && typeof d.costConfig === 'object') state.costConfig = d.costConfig;
   if (d.activeRoadmapStage !== undefined) state.activeRoadmapStage = d.activeRoadmapStage;
   if (Array.isArray(d.icsExportedStages)) state.icsExportedStages = d.icsExportedStages;
+  if (d.roadmapSource) state.roadmapSource = d.roadmapSource;
+  if (Array.isArray(d.kwikpenRoadmapStages)) state.kwikpenRoadmapStages = d.kwikpenRoadmapStages;
   saveAll(true);
   renderAll();
 }
@@ -440,6 +450,8 @@ function saveAll(skipCloudSync = false) {
     if (state.activeRoadmapStage !== null && state.activeRoadmapStage !== undefined) localStorage.setItem(STORAGE_KEYS.ACTIVE_ROADMAP_STAGE, JSON.stringify(state.activeRoadmapStage));
     else localStorage.removeItem(STORAGE_KEYS.ACTIVE_ROADMAP_STAGE);
     localStorage.setItem(STORAGE_KEYS.ICS_EXPORTED_STAGES, JSON.stringify(Array.isArray(state.icsExportedStages) ? state.icsExportedStages : []));
+    localStorage.setItem(STORAGE_KEYS.ROADMAP_SOURCE, JSON.stringify(state.roadmapSource || 'prefilled'));
+    localStorage.setItem(STORAGE_KEYS.KP_ROADMAP_STAGES, JSON.stringify(Array.isArray(state.kwikpenRoadmapStages) ? state.kwikpenRoadmapStages : []));
   } catch (e) {
     showToast('저장 공간이 부족합니다. 오래된 사진을 정리해 주세요.', 'error');
   }
@@ -913,8 +925,15 @@ function buildIcsEventsFromContext() {
   const sortedInj = getSortedInjections(), recSite = getRecommendedSite(sortedInj);
   const [hh, mm] = (icsContext.time || '18:00').split(':').map(Number);
   const hour = isNaN(hh) ? 18 : hh, minute = isNaN(mm) ? 0 : mm;
-  if (icsContext.mode === 'roadmap' && typeof computePenRoadmap === 'function') {
-    const rm = computePenRoadmap(sortedInj);
+  const isRmMode = icsContext.mode === 'roadmap' || icsContext.mode === 'kwikpen_roadmap' || icsContext.mode === 'both_roadmap';
+  const getRmForIcs = (sInj) => {
+    if (icsContext.mode === 'kwikpen_roadmap' && typeof computeKwikpenRoadmap === 'function') return computeKwikpenRoadmap(sInj);
+    if (icsContext.mode === 'both_roadmap' && typeof computeCombinedRoadmap === 'function') return computeCombinedRoadmap(sInj);
+    if (typeof computePenRoadmap === 'function') return computePenRoadmap(sInj);
+    return null;
+  };
+  if (isRmMode) {
+    const rm = getRmForIcs(sortedInj);
     if (!rm?.schedule?.length) return [];
     const firstDt = new Date(rm.schedule[0].ts);
     const baseDateStr = icsContext.startDate || formatDateStr(firstDt);
@@ -925,7 +944,8 @@ function buildIcsEventsFromContext() {
     const allEvs = rm.schedule.map((item, idx) => {
       if (idx > 0) cursorTs += Number(item.interval) * 86400000;
       const site = INJECTION_SITES[(INJECTION_SITES.indexOf(recSite) + idx) % INJECTION_SITES.length];
-      return { start: new Date(cursorTs), stage: item.stage, index: item.index, summary: `💉 마운자로 ${item.dose}mg [${item.index}/${rm.totalPens}회]`, description: `${item.stageTitle}\n추천 부위: ${site}` };
+      const clickInfo = item.clicks ? ` · ${item.penDose || ''}mg 퀵펜 ${item.clicks}클릭` : '';
+      return { start: new Date(cursorTs), stage: item.stage, index: item.index, summary: `💉 마운자로 ${item.dose}mg${clickInfo} [${item.index}/${rm.totalPens || rm.schedule.length}회]`, description: `${item.stageTitle}\n추천 부위: ${site}` };
     });
     const rangeVal = icsContext.range || 'all';
     if (rangeVal === '4w' || rangeVal === '8w' || rangeVal === '12w') {
@@ -982,7 +1002,7 @@ function renderIcsModalPreview() {
   document.getElementById('ics-alarm-select').value = String(icsContext.alarmMin);
   document.getElementById('ics-count-select').value = String(icsContext.count);
   const rangeSel = document.getElementById('ics-roadmap-range-select');
-  if (rangeSel && icsContext.mode === 'roadmap' && icsContext.range) rangeSel.value = icsContext.range;
+  if (rangeSel && (icsContext.mode === 'roadmap' || icsContext.mode === 'kwikpen_roadmap' || icsContext.mode === 'both_roadmap') && icsContext.range) rangeSel.value = icsContext.range;
   document.getElementById('ics-tz-select').value = icsContext.tz;
   document.querySelectorAll('.ics-quick-time-btn').forEach(btn => {
     const active = btn.textContent.includes(icsContext.time);
@@ -1008,15 +1028,22 @@ function renderIcsModalPreview() {
 function openIcsModal(mode = 'next') {
   icsPreviewExpanded = false;
   const sortedInj = getSortedInjections();
-  if (mode === 'roadmap' && (typeof computePenRoadmap !== 'function' || !computePenRoadmap(sortedInj)?.schedule?.length)) {
-    showToast('먼저 보유 펜 재고를 1개 이상 입력해 주세요.', 'error'); return;
+  const isOpenRm = mode === 'roadmap' || mode === 'kwikpen_roadmap' || mode === 'both_roadmap';
+  const resolveOpenRm = () => {
+    if (mode === 'kwikpen_roadmap' && typeof computeKwikpenRoadmap === 'function') return computeKwikpenRoadmap(sortedInj);
+    if (mode === 'both_roadmap' && typeof computeCombinedRoadmap === 'function') return computeCombinedRoadmap(sortedInj);
+    if (typeof computePenRoadmap === 'function') return computePenRoadmap(sortedInj);
+    return null;
+  };
+  if (isOpenRm && !resolveOpenRm()?.schedule?.length) {
+    showToast(mode === 'kwikpen_roadmap' ? '먼저 퀵펜 재고를 1개 이상 입력해 주세요.' : '먼저 보유 펜 재고를 1개 이상 입력해 주세요.', 'error'); return;
   }
   const saved = loadIcsPref(), nextSched = getNextInjectionSchedule(sortedInj);
   icsContext = { mode, startDate: nextSched?.date || getTodayStr(), time: saved?.time || nextSched?.time || document.getElementById('inj-time')?.value || '18:00', alarmMin: saved?.alarmMin !== undefined ? Number(saved.alarmMin) : 60, count: saved?.count || 4, tz: saved?.tz || 'local' };
-  document.getElementById('ics-count-wrap').classList.toggle('hidden', mode === 'roadmap');
-  document.getElementById('ics-roadmap-range-wrap')?.classList.toggle('hidden', mode !== 'roadmap');
-  if (mode === 'roadmap' && typeof computePenRoadmap === 'function') {
-    const rm = computePenRoadmap(sortedInj);
+  document.getElementById('ics-count-wrap').classList.toggle('hidden', isOpenRm);
+  document.getElementById('ics-roadmap-range-wrap')?.classList.toggle('hidden', !isOpenRm);
+  if (isOpenRm) {
+    const rm = resolveOpenRm();
     populateIcsRoadmapRangeOptions(rm);
     const exported = Array.isArray(state.icsExportedStages) ? state.icsExportedStages.map(Number) : [];
     const nextUnexported = (rm?.stages || []).find(st => !exported.includes(Number(st.stageNum)));
@@ -1043,7 +1070,7 @@ function confirmDownloadIcs() {
   const events = buildIcsEventsFromContext();
   if (!events.length) { showToast('등록할 일정이 없습니다.', 'error'); return; }
   downloadIcsFile(`마운자로_일정_${formatDateStr(events[0].start)}.ics`, events, { alarmMin: icsContext.alarmMin, tz: icsContext.tz });
-  if (icsContext.mode === 'roadmap' && icsContext.range) {
+  if ((icsContext.mode === 'roadmap' || icsContext.mode === 'kwikpen_roadmap' || icsContext.mode === 'both_roadmap') && icsContext.range) {
     const exported = Array.isArray(state.icsExportedStages) ? state.icsExportedStages.map(Number) : [];
     if (icsContext.range.startsWith('stage:')) {
       const sn = Number(icsContext.range.split(':')[1]);
