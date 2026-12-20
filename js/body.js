@@ -2052,7 +2052,7 @@ function openGuideExternalWithConfirm(url, labelText) {
   };
   let tipLine = '';
   if (isAndroid) {
-    tipLine = '\n\n🔄 별도 브라우저 앱으로 열립니다! 작업 후 하단 바를 좌우로 밀어(최근 앱) 마즌자로로 바로 돌아오세요.';
+    tipLine = '\n\n📱 내부 창이 열리면 오른쪽 위 [⋮ → 삼성 브라우저에서 열기]를 누르세요!\n↩ 외부 창이 열리면 왼쪽 위 ✕를 눌러 다시 마즌자로로 돌아오세요.';
   } else if (isIOS && isPwa) {
     tipLine = '\n\n🧭 아이폰 웹앱에서는 창이 열리면 오른쪽 아래 나침반(Safari) 아이콘을 눌러 Safari로 열어주세요.';
   }
