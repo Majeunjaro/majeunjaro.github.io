@@ -1,6 +1,6 @@
 // =========================================================================
 // 마즌자로 확장 기능 모듈 (js/features.js)
-// - 💰 개인 약값 · 비용 트래커 (#tab-cost, 어드민 미전송)
+// - 💰 개인 약값 · 비용 트래커 (#tab-cost, KRW/JPY/CNY 환율 + 건별 구매 이력 + 재고 입고 연동)
 // - 📉 혈중 농도 × 부작용/식욕 겹쳐보기 (#feat-overlay-card)
 // - 🏅 감량 마일스톤 & 정체기 체크 (#feat-milestone-card)
 // - ⏳ 마지막 투약 후 체내 배출 타임라인 (#feat-washout-card)
@@ -12,42 +12,39 @@ const COST_STORAGE_KEY = 'mj_cost_config_v1';
 
 function defaultCostConfig() {
   return {
-    unit: 'pen', // 'pen' (1펜) | 'box' (1박스=4펜)
+    unit: 'pen', // 'pen' | 'box'
     consultFee: 0,
-    prices: { '2.5': 0, '5': 0, '7.5': 0, '10': 0, '12.5': 0, '15': 0 }
+    prices: { '2.5': 0, '5': 0, '7.5': 0, '10': 0, '12.5': 0, '15': 0 },
+    fx: { jpy100: 950, cny1: 195, updatedAt: 0 },
+    purchases: [] // [{ id, date, penType, dose, qty, unit, currency, amount, consultFee, fxRate, krwTotal, memo, stockHistoryId }]
   };
 }
 
 function getCostConfig() {
+  const def = defaultCostConfig();
+  let src = null;
   if (typeof state !== 'undefined' && state.costConfig && typeof state.costConfig === 'object') {
-    const def = defaultCostConfig();
-    return {
-      unit: state.costConfig.unit === 'box' ? 'box' : 'pen',
-      consultFee: Math.max(0, Number(state.costConfig.consultFee || 0)),
-      prices: { ...def.prices, ...(state.costConfig.prices || {}) }
-    };
+    src = state.costConfig;
+  } else {
+    try { src = JSON.parse(localStorage.getItem(COST_STORAGE_KEY) || 'null'); } catch (_) {}
   }
-  try {
-    const raw = JSON.parse(localStorage.getItem(COST_STORAGE_KEY) || 'null');
-    if (raw && typeof raw === 'object') {
-      const def = defaultCostConfig();
-      return {
-        unit: raw.unit === 'box' ? 'box' : 'pen',
-        consultFee: Math.max(0, Number(raw.consultFee || 0)),
-        prices: { ...def.prices, ...(raw.prices || {}) }
-      };
-    }
-  } catch (_) {}
-  return defaultCostConfig();
+  if (!src || typeof src !== 'object') return def;
+  return {
+    unit: src.unit === 'box' ? 'box' : 'pen',
+    consultFee: Math.max(0, Number(src.consultFee || 0)),
+    prices: { ...def.prices, ...(src.prices || {}) },
+    fx: {
+      jpy100: Math.max(1, Number(src.fx?.jpy100 || def.fx.jpy100)),
+      cny1: Math.max(1, Number(src.fx?.cny1 || def.fx.cny1)),
+      updatedAt: Number(src.fx?.updatedAt || 0)
+    },
+    purchases: Array.isArray(src.purchases) ? src.purchases : []
+  };
 }
 
 function saveCostConfig(cfg) {
-  if (typeof state !== 'undefined') {
-    state.costConfig = cfg;
-  }
-  try {
-    localStorage.setItem(COST_STORAGE_KEY, JSON.stringify(cfg));
-  } catch (_) {}
+  if (typeof state !== 'undefined') state.costConfig = cfg;
+  try { localStorage.setItem(COST_STORAGE_KEY, JSON.stringify(cfg)); } catch (_) {}
   if (typeof saveAll === 'function') saveAll(false);
 }
 
@@ -58,8 +55,71 @@ function getPerPenPrice(cfg, dose) {
 }
 
 function formatKrw(num) {
-  const n = Math.round(Number(num) || 0);
-  return `${n.toLocaleString('ko-KR')}원`;
+  return `${Math.round(Number(num) || 0).toLocaleString('ko-KR')}원`;
+}
+
+function convertToKrw(amount, currency, fx) {
+  const amt = Math.max(0, Number(amount) || 0);
+  if (currency === 'JPY') return Math.round(amt * (Number(fx?.jpy100 || 950) / 100));
+  if (currency === 'CNY') return Math.round(amt * Number(fx?.cny1 || 195));
+  return Math.round(amt);
+}
+
+function getFxRateLabel(currency, fx) {
+  if (currency === 'JPY') return `100엔 = ${Number(fx?.jpy100 || 950).toLocaleString('ko-KR')}원`;
+  if (currency === 'CNY') return `1위안 = ${Number(fx?.cny1 || 195).toLocaleString('ko-KR')}원`;
+  return '원화(KRW)';
+}
+
+async function fetchCostFxRates() {
+  const btn = document.getElementById('cost-fx-refresh-btn');
+  if (btn) { btn.disabled = true; btn.textContent = '조회 중...'; }
+  try {
+    let jpy100 = 0, cny1 = 0;
+    try {
+      const res = await fetch('https://open.er-api.com/v6/latest/KRW');
+      if (res.ok) {
+        const data = await res.json();
+        const rJpy = Number(data?.rates?.JPY || 0);
+        const rCny = Number(data?.rates?.CNY || 0);
+        if (rJpy > 0) jpy100 = Math.round((100 / rJpy) * 10) / 10;
+        if (rCny > 0) cny1 = Math.round((1 / rCny) * 10) / 10;
+      }
+    } catch (_) {}
+    if (!jpy100 || !cny1) {
+      const res2 = await fetch('https://api.frankfurter.app/latest?from=KRW&to=JPY,CNY');
+      if (res2.ok) {
+        const data2 = await res2.json();
+        const rJpy = Number(data2?.rates?.JPY || 0);
+        const rCny = Number(data2?.rates?.CNY || 0);
+        if (rJpy > 0) jpy100 = Math.round((100 / rJpy) * 10) / 10;
+        if (rCny > 0) cny1 = Math.round((1 / rCny) * 10) / 10;
+      }
+    }
+    if (!jpy100 && !cny1) throw new Error('환율 응답 없음');
+    const cfg = getCostConfig();
+    if (jpy100 > 0) cfg.fx.jpy100 = jpy100;
+    if (cny1 > 0) cfg.fx.cny1 = cny1;
+    cfg.fx.updatedAt = Date.now();
+    saveCostConfig(cfg);
+    renderCostTracker(false);
+    if (typeof showToast === 'function') showToast(`환율 업데이트 완료! (100엔 ${cfg.fx.jpy100}원 · 1위안 ${cfg.fx.cny1}원)`);
+  } catch (_) {
+    if (typeof showToast === 'function') showToast('환율을 불러오지 못했습니다. 아래 칸에서 직접 수정할 수 있어요.', 'error');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '🔄 환율 불러오기'; }
+  }
+}
+
+function onCostFxManualInput(type, val) {
+  const num = Number(val);
+  if (isNaN(num) || num <= 0) return;
+  const cfg = getCostConfig();
+  if (type === 'jpy100') cfg.fx.jpy100 = num;
+  if (type === 'cny1') cfg.fx.cny1 = num;
+  cfg.fx.updatedAt = Date.now();
+  saveCostConfig(cfg);
+  renderCostTracker(true);
 }
 
 function onCostUnitChange(unit) {
@@ -83,10 +143,112 @@ function onCostConsultInput(val) {
   renderCostTracker(true);
 }
 
+function addCostPurchase(entry) {
+  const cfg = getCostConfig();
+  const currency = ['KRW', 'JPY', 'CNY'].includes(entry.currency) ? entry.currency : 'KRW';
+  const amount = Math.max(0, Number(entry.amount || 0));
+  const consultFee = Math.max(0, Number(entry.consultFee || 0));
+  const krwDrug = convertToKrw(amount, currency, cfg.fx);
+  const krwTotal = krwDrug + consultFee;
+  const rec = {
+    id: `pur-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    date: entry.date || (typeof getTodayStr === 'function' ? getTodayStr() : new Date().toISOString().slice(0, 10)),
+    penType: entry.penType === 'kwikpen' ? 'kwikpen' : 'prefilled',
+    dose: Number(entry.dose || 5),
+    qty: Math.max(1, Number(entry.qty || 1)),
+    currency,
+    amount,
+    consultFee,
+    fxRate: currency === 'JPY' ? cfg.fx.jpy100 : (currency === 'CNY' ? cfg.fx.cny1 : 1),
+    krwTotal,
+    memo: String(entry.memo || '').trim().slice(0, 40),
+    stockHistoryId: entry.stockHistoryId || null
+  };
+  cfg.purchases.unshift(rec);
+  saveCostConfig(cfg);
+  renderCostTracker(false);
+  return rec;
+}
+
+function recordPurchaseFromStockAdd({ penType, dose, qty, stockHistoryId }) {
+  const amtEl = document.getElementById('stock-add-price');
+  const rawAmt = Number(String(amtEl?.value || '').replace(/[^0-9.]/g, '')) || 0;
+  if (rawAmt <= 0) return null;
+  const currency = document.getElementById('stock-add-currency')?.value || 'KRW';
+  const memo = document.getElementById('stock-add-memo')?.value || '';
+  const consultFee = Number(String(document.getElementById('stock-add-consult')?.value || '').replace(/[^0-9]/g, '')) || 0;
+  const rec = addCostPurchase({ penType, dose, qty, currency, amount: rawAmt, consultFee, memo, stockHistoryId });
+  if (amtEl) amtEl.value = '';
+  const memoEl = document.getElementById('stock-add-memo'); if (memoEl) memoEl.value = '';
+  const conEl = document.getElementById('stock-add-consult'); if (conEl) conEl.value = '';
+  return rec;
+}
+
+function submitStandalonePurchase() {
+  const date = document.getElementById('pur-date')?.value || '';
+  const penType = document.getElementById('pur-pentype')?.value || 'prefilled';
+  const dose = Number(document.getElementById('pur-dose')?.value || 5);
+  const qty = Math.max(1, Number(document.getElementById('pur-qty')?.value || 1));
+  const currency = document.getElementById('pur-currency')?.value || 'KRW';
+  const amount = Number(String(document.getElementById('pur-amount')?.value || '').replace(/[^0-9.]/g, '')) || 0;
+  const consultFee = Number(String(document.getElementById('pur-consult')?.value || '').replace(/[^0-9]/g, '')) || 0;
+  const memo = document.getElementById('pur-memo')?.value || '';
+  if (amount <= 0) {
+    if (typeof showToast === 'function') showToast('결제 금액을 입력해 주세요.', 'error');
+    return;
+  }
+  const rec = addCostPurchase({ date, penType, dose, qty, currency, amount, consultFee, memo });
+  ['pur-amount', 'pur-consult', 'pur-memo'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  if (typeof showToast === 'function') showToast(`💰 구매 기록 저장됨 (${formatKrw(rec.krwTotal)})`);
+}
+
+function deleteCostPurchase(id) {
+  const cfg = getCostConfig();
+  cfg.purchases = cfg.purchases.filter(p => p.id !== id);
+  saveCostConfig(cfg);
+  renderCostTracker(false);
+  if (typeof showToast === 'function') showToast('구매 기록을 삭제했습니다.');
+}
+
+function removePurchaseByStockId(stockHistoryId) {
+  if (!stockHistoryId) return;
+  const cfg = getCostConfig();
+  const next = cfg.purchases.filter(p => p.stockHistoryId !== stockHistoryId);
+  if (next.length !== cfg.purchases.length) {
+    cfg.purchases = next;
+    saveCostConfig(cfg);
+    renderCostTracker(false);
+  }
+}
+
+function getLatestUnitPriceForDose(cfg, dose) {
+  const found = (cfg.purchases || []).find(p => Number(p.dose) === Number(dose) && p.qty > 0 && p.krwTotal > 0);
+  if (found) return found.krwTotal / found.qty;
+  return getPerPenPrice(cfg, dose);
+}
+
 function renderCostTracker(skipInputRebuild = false) {
   const wrap = document.getElementById('tab-cost');
   if (!wrap) return;
   const cfg = getCostConfig();
+
+  // FX rate inputs
+  const jpyEl = document.getElementById('cost-fx-jpy');
+  const cnyEl = document.getElementById('cost-fx-cny');
+  const fxTimeEl = document.getElementById('cost-fx-time');
+  if (jpyEl && !skipInputRebuild) jpyEl.value = cfg.fx.jpy100;
+  if (cnyEl && !skipInputRebuild) cnyEl.value = cfg.fx.cny1;
+  if (fxTimeEl) {
+    fxTimeEl.textContent = cfg.fx.updatedAt
+      ? `갱신: ${new Date(cfg.fx.updatedAt).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}`
+      : '기본 참고 환율 (버튼 눌러 최신화)';
+  }
+
+  // Default date for standalone purchase form
+  const purDateEl = document.getElementById('pur-date');
+  if (purDateEl && !purDateEl.value) {
+    purDateEl.value = typeof getTodayStr === 'function' ? getTodayStr() : new Date().toISOString().slice(0, 10);
+  }
 
   // Unit toggle buttons
   const penBtn = document.getElementById('cost-unit-pen-btn');
@@ -100,7 +262,7 @@ function renderCostTracker(skipInputRebuild = false) {
       : 'px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 text-xs font-bold hover:bg-slate-200';
   }
 
-  // Inputs grid
+  // Default price inputs grid
   const inputsEl = document.getElementById('cost-price-inputs');
   if (inputsEl && !skipInputRebuild) {
     const unitLabel = cfg.unit === 'box' ? '1박스(4펜)' : '1펜';
@@ -118,63 +280,65 @@ function renderCostTracker(skipInputRebuild = false) {
   }
 
   const consultEl = document.getElementById('cost-consult-input');
-  if (consultEl && !skipInputRebuild) {
-    consultEl.value = cfg.consultFee > 0 ? cfg.consultFee : '';
+  if (consultEl && !skipInputRebuild) consultEl.value = cfg.consultFee > 0 ? cfg.consultFee : '';
+
+  // Cumulative spent: prefer real purchase records if any exist
+  const purchases = Array.isArray(cfg.purchases) ? cfg.purchases : [];
+  const injs = (typeof state !== 'undefined' && Array.isArray(state.injections)) ? state.injections : [];
+  let totalSpent = 0;
+  let totalSub = '';
+  if (purchases.length > 0) {
+    totalSpent = purchases.reduce((s, p) => s + Number(p.krwTotal || 0), 0);
+    totalSub = `구매 이력 ${purchases.length}건 합산`;
+  } else {
+    let totalDoseCost = 0;
+    let countedCount = 0;
+    injs.forEach(inj => {
+      const d = Number(inj.dose || 0);
+      if (!d) return;
+      let unitCost = 0;
+      if (inj.penType === 'kwikpen' && Number(inj.kpPenDose || 0) > 0) {
+        const kpPrice = getPerPenPrice(cfg, inj.kpPenDose);
+        unitCost = kpPrice > 0 ? (kpPrice / Number(inj.kpPenDose)) * d : 0;
+      } else {
+        unitCost = getPerPenPrice(cfg, d);
+      }
+      if (unitCost > 0) { totalDoseCost += unitCost; countedCount += 1; }
+    });
+    totalSpent = totalDoseCost + (countedCount * cfg.consultFee);
+    totalSub = countedCount > 0 ? `투약 ${countedCount}회 기준` : '단가 또는 구매 기록을 입력해 주세요';
   }
 
-  // Compute cumulative cost from injections
-  const injs = (typeof state !== 'undefined' && Array.isArray(state.injections)) ? state.injections : [];
-  let totalDoseCost = 0;
-  let countedCount = 0;
-  injs.forEach(inj => {
-    const d = Number(inj.dose || 0);
-    if (!d) return;
-    let unitCost = 0;
-    if (inj.penType === 'kwikpen' && Number(inj.kpPenDose || 0) > 0) {
-      const kpPrice = getPerPenPrice(cfg, inj.kpPenDose);
-      unitCost = kpPrice > 0 ? (kpPrice / Number(inj.kpPenDose)) * d : 0;
-    } else {
-      unitCost = getPerPenPrice(cfg, d);
-    }
-    if (unitCost > 0) {
-      totalDoseCost += unitCost;
-      countedCount += 1;
-    }
-  });
-  const totalSpent = totalDoseCost + (countedCount * cfg.consultFee);
-
-  // Monthly average (30 days) based on current regimen
+  // Monthly average (30 days)
   const regDose = Number(state?.regimen?.dose || 5);
   const regInt = Math.max(1, Number(state?.regimen?.interval || 7));
-  const curPenPrice = getPerPenPrice(cfg, regDose);
-  const monthlyAvg = (curPenPrice + cfg.consultFee) * (30 / regInt);
+  const curPenPrice = getLatestUnitPriceForDose(cfg, regDose);
+  const monthlyAvg = curPenPrice > 0 ? (curPenPrice + (purchases.length > 0 ? 0 : cfg.consultFee)) * (30 / regInt) : 0;
 
   // Weight loss cost per 1kg
   const bLogs = (typeof state !== 'undefined' && Array.isArray(state.bodyLogs))
     ? [...state.bodyLogs].filter(b => Number(b.weight) > 0).sort((a, b) => new Date(a.date) - new Date(b.date))
     : [];
-  let lossKg = 0;
-  if (bLogs.length >= 2) {
-    lossKg = Number(bLogs[0].weight) - Number(bLogs[bLogs.length - 1].weight);
-  }
+  const lossKg = bLogs.length >= 2 ? (Number(bLogs[0].weight) - Number(bLogs[bLogs.length - 1].weight)) : 0;
   const costPerKg = (lossKg > 0.1 && totalSpent > 0) ? (totalSpent / lossKg) : 0;
 
-  // Stock value
+  // FIX: Stock value reads state.penStock.byDose properly!
   let stockValue = 0;
   let stockPens = 0;
-  const penStock = (typeof state !== 'undefined' && state.penStock) ? state.penStock : {};
-  Object.keys(penStock).forEach(k => {
-    const cnt = Math.max(0, Number(penStock[k] || 0));
+  const byDose = (typeof state !== 'undefined' && state.penStock && state.penStock.byDose)
+    ? state.penStock.byDose
+    : {};
+  Object.keys(byDose).forEach(k => {
+    const cnt = Math.max(0, Number(byDose[k] || 0));
     if (cnt > 0) {
       stockPens += cnt;
-      stockValue += cnt * getPerPenPrice(cfg, k);
+      stockValue += cnt * getLatestUnitPriceForDose(cfg, k);
     }
   });
 
-  // Update KPI cards
   const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
   setTxt('cost-kpi-total', totalSpent > 0 ? formatKrw(totalSpent) : '단가 입력 필요');
-  setTxt('cost-kpi-total-sub', countedCount > 0 ? `투약 ${countedCount}회 기준` : '단가를 입력하면 자동 합산됩니다');
+  setTxt('cost-kpi-total-sub', totalSub);
   setTxt('cost-kpi-monthly', monthlyAvg > 0 ? formatKrw(monthlyAvg) : '-');
   setTxt('cost-kpi-monthly-sub', `${regDose}mg · ${regInt}일 주기 환산`);
   setTxt('cost-kpi-perkg', costPerKg > 0 ? formatKrw(costPerKg) : '-');
@@ -182,11 +346,49 @@ function renderCostTracker(skipInputRebuild = false) {
   setTxt('cost-kpi-stock', stockValue > 0 ? formatKrw(stockValue) : '-');
   setTxt('cost-kpi-stock-sub', stockPens > 0 ? `보유 프리필드 ${stockPens}펜 기준` : '등록된 재고 없음');
 
+  // Render purchase history list
+  const listEl = document.getElementById('cost-purchase-list');
+  if (listEl) {
+    if (purchases.length === 0) {
+      listEl.innerHTML = `<div class="text-xs text-slate-400 text-center py-5 rounded-xl border border-dashed border-slate-200 bg-slate-50/60">아직 저장된 구매 기록이 없습니다. <strong>[재고 · 퀵펜]</strong>에서 입고할 때 금액을 함께 넣거나 아래에서 직접 추가해 보세요.</div>`;
+    } else {
+      const sym = { KRW: '원', JPY: '엔', CNY: '위안' };
+      listEl.innerHTML = purchases.map(p => {
+        const isKp = p.penType === 'kwikpen';
+        const badge = isKp
+          ? '<span class="px-1.5 py-0.5 rounded bg-violet-100 text-violet-700 text-[10px] font-extrabold shrink-0">퀵펜</span>'
+          : '<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 text-[10px] font-extrabold shrink-0">프리필드</span>';
+        const origStr = p.currency === 'KRW'
+          ? formatKrw(p.amount)
+          : `${Number(p.amount).toLocaleString('ko-KR')}${sym[p.currency] || p.currency} → ${formatKrw(p.krwTotal - (p.consultFee || 0))}`;
+        const perPen = p.qty > 0 ? formatKrw(p.krwTotal / p.qty) : '-';
+        return `
+          <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white border border-slate-200 px-3.5 py-2.5 text-xs">
+            <div class="min-w-0 flex-1 space-y-0.5">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="font-bold text-slate-500">${p.date}</span>
+                ${badge}
+                <strong class="text-slate-900">${p.dose}mg × ${p.qty}펜</strong>
+                ${p.memo ? `<span class="text-[11px] text-slate-500 truncate">(${escapeHtml(p.memo)})</span>` : ''}
+              </div>
+              <div class="text-[11px] text-slate-500">
+                ${origStr}${p.consultFee > 0 ? ` + 진료비 ${formatKrw(p.consultFee)}` : ''} · <strong>펜당 ${perPen}</strong>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="font-black text-slate-900">${formatKrw(p.krwTotal)}</span>
+              <button type="button" onclick="deleteCostPurchase('${p.id}')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-500 hover:text-rose-600 text-[10px] font-bold">삭제</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+  }
+
   // KwikPen equivalence breakdown
   const kpBox = document.getElementById('cost-kwikpen-preview');
   if (kpBox && typeof state !== 'undefined' && state.kwikpen && typeof calcKwikpenMetrics === 'function') {
     const kp = state.kwikpen;
-    const kpPenPrice = getPerPenPrice(cfg, kp.penDose);
+    const kpPenPrice = getLatestUnitPriceForDose(cfg, kp.penDose);
     if (kpPenPrice > 0) {
       const m = calcKwikpenMetrics(kp.penDose, kp.targetDose, kp.interval, kp.includeGoldenDose);
       const totalDoses = Number(m?.totalDoses || m?.dosesPerPen || 0);
@@ -235,7 +437,6 @@ function renderMilestonesAndPlateau() {
       </div>`;
   }).join('');
 
-  // Plateau detection (last 14 days delta < 0.3kg)
   let plateauHtml = '';
   const latestTs = new Date(logs[logs.length - 1].date).getTime();
   const prev14 = logs.filter(l => (latestTs - new Date(l.date).getTime()) >= 14 * 86400000);
@@ -436,9 +637,16 @@ function refreshAllExtensionFeatures() {
 }
 
 window.renderCostTracker = renderCostTracker;
+window.fetchCostFxRates = fetchCostFxRates;
+window.onCostFxManualInput = onCostFxManualInput;
 window.onCostUnitChange = onCostUnitChange;
 window.onCostPriceInput = onCostPriceInput;
 window.onCostConsultInput = onCostConsultInput;
+window.addCostPurchase = addCostPurchase;
+window.recordPurchaseFromStockAdd = recordPurchaseFromStockAdd;
+window.submitStandalonePurchase = submitStandalonePurchase;
+window.deleteCostPurchase = deleteCostPurchase;
+window.removePurchaseByStockId = removePurchaseByStockId;
 window.renderMilestonesAndPlateau = renderMilestonesAndPlateau;
 window.renderConcentrationOverlay = renderConcentrationOverlay;
 window.renderWashoutTimeline = renderWashoutTimeline;

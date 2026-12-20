@@ -51,13 +51,23 @@ function togglePenAutoDeduct(checked) {
 
 function quickAddPenStock(qty) {
   const dose = Number(document.getElementById('quick-add-dose').value);
+  const penType = document.getElementById('stock-add-pentype')?.value === 'kwikpen' ? 'kwikpen' : 'prefilled';
   const k = String(dose);
+  const shId = `sh-${Date.now()}`;
   state.penStock.byDose[k] = Math.min(999, Number(state.penStock.byDose[k] || 0) + qty);
-  state.stockHistory.unshift({ id: `sh-${Date.now()}`, date: getTodayStr(), dose, qty });
+  state.stockHistory.unshift({ id: shId, date: getTodayStr(), dose, qty, penType });
   if (state.stockHistory.length > 10) state.stockHistory = state.stockHistory.slice(0, 10);
+  let purRec = null;
+  if (typeof window.recordPurchaseFromStockAdd === 'function') {
+    purRec = window.recordPurchaseFromStockAdd({ penType, dose, qty, stockHistoryId: shId });
+  }
   saveAll();
   renderStock();
-  showToast(`${dose}mg 펜 +${qty}개 입고 완료! (현재 ${state.penStock.byDose[k]}개 보유)`);
+  if (typeof window.renderCostTracker === 'function') window.renderCostTracker(false);
+  const typeLabel = penType === 'kwikpen' ? '퀵펜' : '프리필드';
+  showToast(purRec
+    ? `${dose}mg ${typeLabel} +${qty}개 입고 & 구매가(${Number(purRec.krwTotal).toLocaleString()}원) 기록 완료!`
+    : `${dose}mg ${typeLabel} +${qty}개 입고 완료! (현재 ${state.penStock.byDose[k]}개 보유)`);
 }
 
 function undoStockHistory(id) {
@@ -66,6 +76,7 @@ function undoStockHistory(id) {
   const k = String(item.dose);
   state.penStock.byDose[k] = Math.max(0, Number(state.penStock.byDose[k] || 0) - item.qty);
   state.stockHistory = state.stockHistory.filter(h => h.id !== id);
+  if (typeof window.removePurchaseByStockId === 'function') window.removePurchaseByStockId(id);
   saveAll();
   renderStock();
   showToast(`${item.dose}mg +${item.qty}개 입고 내역을 취소했습니다.`);
