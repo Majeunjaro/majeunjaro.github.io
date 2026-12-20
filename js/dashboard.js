@@ -1244,6 +1244,9 @@ function printClinicReport() {
   }
 }
 
+let weeklyCardStyle = 'black';
+let weeklyCardHideWeight = false;
+
 function updateWeeklyCardStyleButtons() {
   document.querySelectorAll('.wc-style-btn').forEach(btn => {
     const active = btn.getAttribute('data-wc-style') === weeklyCardStyle;
