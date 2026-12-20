@@ -48,7 +48,7 @@ function saveCostConfig(cfg) {
   try {
     localStorage.setItem(COST_STORAGE_KEY, JSON.stringify(cfg));
   } catch (_) {}
-  if (typeof saveState === 'function') saveState(false);
+  if (typeof saveAll === 'function') saveAll(false);
 }
 
 function getPerPenPrice(cfg, dose) {

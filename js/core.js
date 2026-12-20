@@ -347,7 +347,7 @@ const charts = { timeline: null, sim: null, body: null, fullscreenBody: null };
 // 저장 · 백업 · 클라우드 직렬화
 // =========================================================================
 function exportStatePayload(includePhotos = false) {
-  return {
+  return JSON.parse(JSON.stringify({
     regimen: state.regimen,
     injections: state.injections,
     bodyLogs: includePhotos ? state.bodyLogs : state.bodyLogs.map(({ photo, ...rest }) => rest),
@@ -364,7 +364,7 @@ function exportStatePayload(includePhotos = false) {
     fasting: state.fasting,
     costConfig: state.costConfig,
     updatedAt: Date.now()
-  };
+  }));
 }
 
 function applyCloudPayload(d, resetIfEmpty = false) {

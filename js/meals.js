@@ -279,9 +279,9 @@ function addMealEntry() {
     carbs,
     fat,
     aiOpinion: lastMealAiOpinion || '',
-    items: lastMealAiItems.length > 0 ? lastMealAiItems.slice() : undefined,
     createdAt: Date.now()
   };
+  if (lastMealAiItems.length > 0) entry.items = lastMealAiItems.slice();
   lastMealAiOpinion = '';
   lastMealAiItems = [];
 
