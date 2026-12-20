@@ -513,6 +513,92 @@
     main .shadow-xs {
       box-shadow: none !important;
     }
+
+    /* === TOSS V2: Pure-White Hero Card (removes heavy solid blue gradient slab) === */
+    .theme-hero-grad {
+      background: var(--mj-surface) !important;
+      color: var(--mj-ink) !important;
+      border: 0 !important;
+      box-shadow: none !important;
+      border-radius: 22px !important;
+    }
+    .theme-hero-grad .text-white,
+    .theme-hero-grad .text-white\/95,
+    .theme-hero-grad .text-indigo-100,
+    .theme-hero-grad .text-indigo-100\/90,
+    .theme-hero-grad .text-indigo-200 {
+      color: var(--mj-ink) !important;
+    }
+    .theme-hero-grad p,
+    .theme-hero-grad .text-xs {
+      color: var(--mj-ink-sub) !important;
+    }
+    .theme-hero-grad .bg-white\/10,
+    .theme-hero-grad .bg-white\/15,
+    .theme-hero-grad .bg-white\/20,
+    .theme-hero-grad .bg-white\/25 {
+      background: var(--mj-surface-sub) !important;
+      border-color: transparent !important;
+      color: var(--mj-ink) !important;
+    }
+    .theme-hero-grad .bg-white\/10:hover,
+    .theme-hero-grad .bg-white\/20:hover,
+    .theme-hero-grad .bg-white\/25:hover {
+      background: var(--mj-line) !important;
+    }
+    .theme-hero-grad .bg-white.text-indigo-700,
+    .theme-hero-grad button.bg-white {
+      background: var(--mj-accent) !important;
+      color: #ffffff !important;
+    }
+    .theme-hero-grad .bg-white.text-indigo-700 *,
+    .theme-hero-grad button.bg-white * {
+      color: #ffffff !important;
+    }
+    .theme-hero-grad #dash-next-compact-badge {
+      background: var(--mj-surface-sub) !important;
+      color: var(--mj-accent) !important;
+      border: 0 !important;
+    }
+    .theme-hero-grad #dash-date-input {
+      background: var(--mj-surface) !important;
+      color: var(--mj-ink) !important;
+      border: 1px solid var(--mj-line) !important;
+    }
+    /* Crisp uniform Toss quick buttons */
+    .mj-toss-qbtn {
+      background: var(--mj-surface) !important;
+      color: var(--mj-ink) !important;
+      border: 0 !important;
+      box-shadow: none !important;
+    }
+    .mj-toss-qbtn:hover {
+      background: var(--mj-surface-sub) !important;
+    }
+    /* Soften bright green/amber/violet/sky buttons in main to calm Toss feel */
+    main .bg-emerald-100, main .bg-emerald-50 {
+      background-color: var(--mj-surface-sub) !important;
+      color: var(--mj-ink-sub) !important;
+    }
+    main .bg-indigo-50, main .bg-violet-50 {
+      background-color: var(--mj-surface-sub) !important;
+    }
+    main .text-indigo-700, main .text-emerald-700 {
+      color: var(--mj-accent) !important;
+    }
+    /* Calm top header pills */
+    header a, header button {
+      box-shadow: none !important;
+    }
+    /* Soften API promo bar if present */
+    #api-promo-bar, [id*="api-banner"], [class*="from-emerald-600"] {
+      background: var(--mj-surface) !important;
+      color: var(--mj-ink) !important;
+      border: 1px solid var(--mj-line) !important;
+    }
+    #api-promo-bar *, [id*="api-banner"] * {
+      color: var(--mj-ink) !important;
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen pb-28 md:pb-12">
@@ -635,6 +721,37 @@
          TAB 1: 오늘의 농도 (대시보드)
          ====================================================================== -->
     <section id="tab-dashboard" class="tab-panel space-y-5">
+      <!-- === TOSS HOME LAYOUT (Exact Clean Minimal Home) === -->
+      <div id="toss-home-wrap" class="space-y-3">
+        <div id="toss-home-hero" class="rounded-[24px] p-6 sm:p-7" style="background:var(--mj-surface);">
+          <div id="toss-hero-kicker" class="text-[14px] font-semibold" style="color:var(--mj-ink-sub);">다음 투약 일정을 불러오는 중...</div>
+          <div id="toss-hero-title" class="text-[32px] sm:text-[36px] font-extrabold tracking-tight mt-1 tabular-nums leading-tight" style="color:var(--mj-ink);">-</div>
+          <div id="toss-hero-sub" class="text-[14px] font-bold mt-1.5 tabular-nums" style="color:var(--mj-accent);">예상 체내 농도 -</div>
+          <button type="button" onclick="switchTab('injections')" class="mt-5 w-full py-3.5 rounded-[16px] text-[15px] font-bold text-white transition-opacity hover:opacity-90" style="background:var(--mj-accent);">
+            투약 기록하기
+          </button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <button type="button" onclick="switchTab('body')" class="py-3.5 px-2 rounded-[16px] text-[14px] font-bold transition-opacity hover:opacity-80" style="background:var(--mj-surface);color:var(--mj-ink);">
+            체중 기록
+          </button>
+          <button type="button" onclick="switchTab('meals'); if (typeof switchMealsSubtab === 'function') switchMealsSubtab('meals');" class="py-3.5 px-2 rounded-[16px] text-[14px] font-bold transition-opacity hover:opacity-80" style="background:var(--mj-surface);color:var(--mj-ink);">
+            식단 기록
+          </button>
+          <button type="button" onclick="if (typeof openWorkoutsTabDirect === 'function') openWorkoutsTabDirect(); else switchTab('meals');" class="py-3.5 px-2 rounded-[16px] text-[14px] font-bold transition-opacity hover:opacity-80" style="background:var(--mj-surface);color:var(--mj-ink);">
+            운동 기록
+          </button>
+        </div>
+
+        <div class="rounded-[24px] px-6 py-5" style="background:var(--mj-surface);">
+          <div class="text-[16px] font-extrabold mb-1" style="color:var(--mj-ink);">내 현황</div>
+          <div id="toss-home-status-rows"></div>
+        </div>
+      </div>
+
+
+      <div id="toss-legacy-top-wrap" class="hidden space-y-5">
       <!-- 서비스 한 줄 소개 & 핵심 가이드 바로가기 (항상 최상단 고정 · SEO/애드센스 탐색 구조) -->
       <div id="core-guide-card" class="bg-white rounded-2xl border border-slate-200 px-4 py-3 shadow-xs flex flex-col gap-2.5">
         <div class="flex items-center justify-between gap-2">
@@ -728,24 +845,24 @@
           </div>
 
           <!-- 빠른 이동 버튼 -->
-          <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
-            <button type="button" onclick="switchTab('injections')" class="py-2 px-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold shadow-xs transition-colors whitespace-nowrap">
-              💉 투약
+          <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
+            <button type="button" onclick="switchTab('injections')" class="py-2.5 px-2 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-colors whitespace-nowrap">
+              투약 기록
             </button>
-            <button type="button" onclick="switchTab('body')" class="py-2 px-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold shadow-xs transition-colors whitespace-nowrap">
-              📊 체성분
+            <button type="button" onclick="switchTab('body')" class="mj-toss-qbtn py-2.5 px-2 rounded-2xl text-xs font-bold transition-colors whitespace-nowrap">
+              체성분
             </button>
-            <button type="button" onclick="switchTab('meals'); if (typeof switchMealsSubtab === 'function') switchMealsSubtab('meals');" class="py-2 px-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold shadow-xs transition-colors whitespace-nowrap">
-              🍽️ 식단
+            <button type="button" onclick="switchTab('meals'); if (typeof switchMealsSubtab === 'function') switchMealsSubtab('meals');" class="mj-toss-qbtn py-2.5 px-2 rounded-2xl text-xs font-bold transition-colors whitespace-nowrap">
+              식단
             </button>
-            <button type="button" onclick="if (typeof openWorkoutsTabDirect === 'function') openWorkoutsTabDirect(); else switchTab('meals');" class="py-2 px-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-bold shadow-xs transition-colors whitespace-nowrap">
-              🏃 운동
+            <button type="button" onclick="if (typeof openWorkoutsTabDirect === 'function') openWorkoutsTabDirect(); else switchTab('meals');" class="mj-toss-qbtn py-2.5 px-2 rounded-2xl text-xs font-bold transition-colors whitespace-nowrap">
+              운동
             </button>
-            <button type="button" onclick="openClinicReportModal()" class="py-2 px-1.5 rounded-xl mj-tint-slate hover:bg-slate-100 text-slate-800 text-[11px] font-extrabold shadow-xs transition-colors whitespace-nowrap">
-              🩺 요약표
+            <button type="button" onclick="openClinicReportModal()" class="mj-toss-qbtn py-2.5 px-2 rounded-2xl text-xs font-bold transition-colors whitespace-nowrap">
+              요약표
             </button>
-            <button type="button" onclick="openWeeklyCardModal()" class="py-2 px-1.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-[11px] font-extrabold shadow-xs transition-colors whitespace-nowrap">
-              📊 주간카드
+            <button type="button" onclick="openWeeklyCardModal()" class="mj-toss-qbtn py-2.5 px-2 rounded-2xl text-xs font-bold transition-colors whitespace-nowrap">
+              주간카드
             </button>
           </div>
         </div>
@@ -761,6 +878,8 @@
       </div>
 
       <!-- 통합 타임라인 차트 (체내 농도 & 체중) -->
+      </div>
+
       <div data-dash-block="chart" class="mj-tint-slate rounded-2xl p-4 sm:p-5 shadow-sm">
         <div class="mb-2.5 flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -782,6 +901,13 @@
       </div>
 
       <!-- 1. 투약 기록 (퀵펜 진행 현황 · 식욕 억제 점수 · 부작용 빠른 체크) -->
+      <div class="rounded-[20px] px-5 py-3.5" style="background:var(--mj-surface);">
+        <button type="button" onclick="toggleUiFold('toss-home-more-body', 'toss-home-more-label', '접기 ▴', '상세 대시보드 · 컨디션 · 달력 더보기 ▾')" class="w-full flex items-center justify-between text-[14px] font-bold" style="color:var(--mj-ink-sub);">
+          <span id="toss-home-more-label">상세 대시보드 · 컨디션 · 달력 더보기 ▾</span>
+          <span class="text-[12px] font-semibold" style="color:var(--mj-accent);">펼치기</span>
+        </button>
+      </div>
+      <div id="toss-home-more-body" class="hidden space-y-5">
       <section data-dash-block="meds" class="space-y-3">
         <div class="flex items-center justify-between px-0.5">
           <h2 class="text-sm font-extrabold text-slate-900">💉 투약 기록 · 컨디션</h2>
@@ -1166,6 +1292,7 @@
       </article>
       </div>
       <div data-dash-block="calendar" class="mj-unified-calendar-slot"></div>
+      </div>
     </section>
 
     <!-- ======================================================================
@@ -3676,7 +3803,7 @@
        분리된 7개 자바스크립트 모듈 로드 (순서 유지 · 캐시 방지 버전 적용)
        ========================================================================= -->
   <script src="./js/core.js?v=20261221y"></script>
-  <script src="./js/dashboard.js?v=20261221o"></script>
+  <script src="./js/dashboard.js?v=20261221p"></script>
   <script src="./js/injections.js?v=20261221a"></script>
   <script src="./js/stock.js?v=20261221ac"></script>
   <script src="./js/simulator.js?v=20261221a"></script>

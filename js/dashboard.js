@@ -611,6 +611,7 @@ function renderDashboard() {
 
   renderDashboardSiteSummary(sortedInj);
   renderDashboardKwikpenCard();
+  if (typeof renderTossHomeSummary === 'function') renderTossHomeSummary();
 
   const analyzedBody = typeof analyzeBodyLogsWithAnomalyFilter === 'function'
     ? analyzeBodyLogsWithAnomalyFilter(sortedBody)
@@ -1883,4 +1884,108 @@ if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', () => setTimeout(applyPcWidthMode, 0));
 } else {
   setTimeout(applyPcWidthMode, 0);
+}
+
+
+function renderTossHomeSummary() {
+  const kickerEl = document.getElementById('toss-hero-kicker');
+  const titleEl = document.getElementById('toss-hero-title');
+  const subEl = document.getElementById('toss-hero-sub');
+  const statusEl = document.getElementById('toss-home-status-rows');
+  if (!kickerEl || !titleEl || !subEl || !statusEl) return;
+
+  const sortedInj = typeof getSortedInjections === 'function' ? getSortedInjections() : [];
+  const nextSched = (sortedInj.length > 0 && typeof getNextInjectionSchedule === 'function')
+    ? getNextInjectionSchedule(sortedInj)
+    : null;
+  const regDose = Number(state.regimen?.dose || 5);
+  const regIv = Number(state.regimen?.interval || 7);
+
+  let concToday = 0;
+  try {
+    if (typeof calcConcentrationAt === 'function') {
+      const todayTs = new Date(`${getTodayStr()}T18:00:00`).getTime();
+      concToday = Number(calcConcentrationAt(sortedInj, todayTs) || 0);
+    }
+  } catch (_) {}
+
+  if (nextSched?.date) {
+    const dtParts = String(nextSched.date).split('-');
+    const mm = Number(dtParts[1] || 0);
+    const dd = Number(dtParts[2] || 0);
+    const diffMs = new Date(`${nextSched.date}T00:00:00`).getTime() - new Date(`${getTodayStr()}T00:00:00`).getTime();
+    const diffDays = Math.round(diffMs / 86400000);
+    kickerEl.textContent = diffDays === 0
+      ? '오늘이 투약 예정일이에요'
+      : diffDays === 1
+        ? '다음 투약까지 하루 남았어요'
+        : diffDays > 1
+          ? `다음 투약까지 ${diffDays}일 남았어요`
+          : `예정일이 ${Math.abs(diffDays)}일 지났어요`;
+    titleEl.textContent = `${mm}월 ${dd}일 · ${regDose}mg`;
+  } else {
+    kickerEl.textContent = '아직 투약 기록이 없어요';
+    titleEl.textContent = '첫 투약을 기록해 보세요';
+  }
+  subEl.textContent = `예상 체내 농도 ${concToday.toFixed(2)}mg · 오늘 기준`;
+
+  const bLogs = (Array.isArray(state.bodyLogs) ? state.bodyLogs : [])
+    .filter(b => Number(b.weight) > 0)
+    .sort((a, b) => new Date(a.date) - new Date(b.date));
+  const latestB = bLogs.length ? bLogs[bLogs.length - 1] : null;
+  const firstB = bLogs.length ? bLogs[0] : null;
+  const diffW = (latestB && firstB && bLogs.length >= 2) ? (Number(latestB.weight) - Number(firstB.weight)) : null;
+
+  const weightVal = latestB ? `${Number(latestB.weight).toFixed(1)}kg` : '미입력';
+  const weightSub = diffW !== null
+    ? `시작 대비 ${diffW <= 0 ? `${Math.abs(diffW).toFixed(1)}kg 감량` : `+${diffW.toFixed(1)}kg`}`
+    : (latestB ? `${latestB.date} 기록` : '체성분을 등록해 보세요');
+
+  const pfCnt = (typeof DOSES !== 'undefined' ? DOSES : [2.5,5,7.5,10,12.5,15])
+    .reduce((s, d) => s + Number(state.penStock?.byDose?.[String(d)] || 0), 0);
+  const kpOv = typeof getKwikpenOverview === 'function' ? getKwikpenOverview() : { totalShotsLeft: 0, unopenedPens: 0 };
+  const totalShots = pfCnt + Number(kpOv.totalShotsLeft || 0);
+  let runoutTxt = '재고를 등록해 주세요';
+  try {
+    if (typeof computeCombinedRoadmap === 'function' && totalShots > 0) {
+      const rm = state.roadmapSource === 'both'
+        ? computeCombinedRoadmap(sortedInj)
+        : state.roadmapSource === 'kwikpen' && typeof computeKwikpenRoadmap === 'function'
+          ? computeKwikpenRoadmap(sortedInj)
+          : (typeof computePenRoadmap === 'function' ? computePenRoadmap(sortedInj) : null);
+      if (rm?.schedule?.length) {
+        const endStr = formatDateStr(new Date(rm.schedule[rm.schedule.length - 1].ts));
+        const ep = endStr.split('-');
+        runoutTxt = `${ep[0]}년 ${Number(ep[1])}월 ${Number(ep[2])}일 소진 예정`;
+      }
+    }
+  } catch (_) {}
+
+  const stockVal = totalShots > 0 ? `총 ${totalShots}회분` : '재고 없음';
+  const cycleVal = `${regIv}일 간격`;
+  const cycleSub = state.activeRoadmapStage
+    ? `로드맵 단계 적용 중 · ${regDose}mg`
+    : `기본 설정 · ${regDose}mg`;
+
+  const rows = [
+    { label: '현재 체중', val: weightVal, sub: weightSub, go: "switchTab('body')" },
+    { label: '보유 재고', val: stockVal, sub: runoutTxt, go: "switchTab('stock')" },
+    { label: '현재 주기', val: cycleVal, sub: cycleSub, go: "switchTab('injections')" },
+  ];
+  if (latestB && (latestB.muscle || latestB.fat)) {
+    const parts = [];
+    if (latestB.muscle) parts.push(`근육 ${latestB.muscle}kg`);
+    if (latestB.fat) parts.push(`체지방 ${latestB.fat}kg`);
+    rows.push({ label: '체성분 요약', val: parts.join(' · '), sub: `${latestB.date} 기준`, go: "switchTab('body')" });
+  }
+
+  statusEl.innerHTML = rows.map(r => `
+    <button type="button" onclick="${r.go}" class="w-full flex items-center justify-between py-3.5 text-left border-b border-[var(--mj-line)] last:border-b-0 hover:opacity-80 transition-opacity">
+      <span class="text-[15px] font-semibold text-[var(--mj-ink-sub)]">${r.label}</span>
+      <span class="text-right">
+        <span class="block text-[16px] font-extrabold text-[var(--mj-ink)] tabular-nums">${r.val}</span>
+        <span class="block text-[12px] font-medium text-[var(--mj-ink-muted)] mt-0.5">${r.sub}</span>
+      </span>
+    </button>
+  `).join('');
 }
