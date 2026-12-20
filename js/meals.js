@@ -14,6 +14,7 @@ const MEAL_TYPES = [
 let mealImageDraft = null; // { mimeType, base64, dataUrl }
 let isAnalyzingMeal = false;
 let lastMealAiOpinion = "";
+let lastMealAiItems = [];
 let mealHistoryOpenDates = new Set();
 
 function hasSharedGeminiKey() {
@@ -190,6 +191,14 @@ async function analyzeMealPhotoWithAI() {
 
     const pLevel = ['적음', '보통', '많음'].includes(parsed.portionLevel) ? parsed.portionLevel : '보통';
     const items = Array.isArray(parsed.items) ? parsed.items : [];
+    lastMealAiItems = items.map(it => ({
+      name: String(it.name || '음식').trim(),
+      portion: it.portion ? String(it.portion).trim() : '',
+      calories: Math.max(0, Math.round(Number(it.calories) || 0)),
+      carbs: Math.max(0, Math.round(Number(it.carbs) || 0)),
+      protein: Math.max(0, Math.round(Number(it.protein) || 0)),
+      fat: Math.max(0, Math.round(Number(it.fat) || 0))
+    }));
     if (bdCard) bdCard.classList.remove('hidden');
     if (bdTitle) bdTitle.textContent = `분석 내역 (${pLevel})`;
     if (bdModel) bdModel.textContent = modelName ? `AI · ${modelName}` : '';
@@ -230,9 +239,19 @@ async function analyzeMealPhotoWithAI() {
   }
 }
 
+function onMealEntryDateChange(val) {
+  if (!val) return;
+  state.inspectDate = val;
+  const di = document.getElementById('dash-date-input');
+  if (di) di.value = val;
+  renderMealsSection();
+}
+
 function addMealEntry() {
   window.CloudSync?.trackEvent?.('meal_add');
-  const d = state.inspectDate || getTodayStr();
+  const dateInputVal = document.getElementById('meal-entry-date')?.value;
+  const d = dateInputVal || state.inspectDate || getTodayStr();
+  if (dateInputVal && state.inspectDate !== dateInputVal) state.inspectDate = dateInputVal;
   const type = document.getElementById('meal-type-select')?.value || 'lunch';
   const name = (document.getElementById('meal-name-input')?.value || '').trim();
   const calories = Math.max(0, Math.round(Number(document.getElementById('meal-kcal-input')?.value) || 0));
@@ -258,9 +277,11 @@ function addMealEntry() {
     carbs,
     fat,
     aiOpinion: lastMealAiOpinion || '',
+    items: lastMealAiItems.length > 0 ? lastMealAiItems.slice() : undefined,
     createdAt: Date.now()
   };
   lastMealAiOpinion = '';
+  lastMealAiItems = [];
 
   state.mealLogs[d].push(entry);
 
@@ -354,6 +375,8 @@ function renderMealsSection() {
   const today = getTodayStr();
   const d = state.inspectDate || today;
   if (dateBadge) dateBadge.textContent = d === today ? '오늘 식단' : `${formatShortDate(d)} 식단`;
+  const entryDateEl = document.getElementById('meal-entry-date');
+  if (entryDateEl && entryDateEl.value !== d) entryDateEl.value = d;
 
   const meals = Array.isArray(state.mealLogs?.[d]) ? state.mealLogs[d] : [];
   const totals = meals.reduce((acc, m) => ({
@@ -404,6 +427,16 @@ function renderMealsSection() {
           <div class="text-[11px] text-slate-500 mt-1 tabular-nums">
             <strong class="text-slate-900">${(Number(m.calories) || 0).toLocaleString()} kcal</strong> · 단백질 ${m.protein || 0}g · 탄수화물 ${m.carbs || 0}g · 지방 ${m.fat || 0}g
           </div>
+          ${Array.isArray(m.items) && m.items.length > 0 ? `
+            <details class="mt-2 rounded-lg bg-slate-50 border border-slate-200/80 px-2.5 py-1.5">
+              <summary class="cursor-pointer text-[11px] font-bold text-slate-600 select-none">분석 내역 (${m.items.length}개 품목) 보기</summary>
+              <div class="mt-1.5 pt-1.5 border-t border-slate-200/70 space-y-1 text-[11px]">
+                ${m.items.map(it => {
+                  const pTxt = it.portion ? ` <span class="text-slate-400 font-normal">(${escapeHtml(it.portion)})</span>` : '';
+                  return `<div class="flex items-baseline justify-between gap-2 leading-snug"><span class="text-slate-800 font-semibold min-w-0 truncate">${escapeHtml(it.name || '음식')}${pTxt}</span><span class="font-bold text-slate-900 whitespace-nowrap shrink-0 tabular-nums">${Number(it.calories) || 0}kcal · <span class="font-normal text-slate-500">탄${Number(it.carbs) || 0} 단${Number(it.protein) || 0} 지${Number(it.fat) || 0}</span></span></div>`;
+                }).join('')}
+              </div>
+            </details>` : ''}
           ${m.aiOpinion ? `<div class="mt-2 rounded-lg bg-indigo-50/70 border border-indigo-100 px-2.5 py-1.5 text-[11px] text-indigo-900 leading-relaxed">🤖 ${escapeHtml(m.aiOpinion)}</div>` : ''}
         </div>
         <button type="button" onclick="deleteMealEntry('${escapeHtml(m.id)}')" class="px-2 py-1 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-rose-600 transition-colors shrink-0 text-[11px] font-semibold" title="삭제">삭제</button>

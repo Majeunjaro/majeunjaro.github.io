@@ -71,7 +71,7 @@ function buildUnifiedCalendarHtml() {
 
   let cells = '';
   for (let i = 0; i < firstDay; i++) {
-    cells += '<div class="min-h-[76px] sm:min-h-[104px] lg:min-h-[124px] rounded-lg bg-slate-50/40"></div>';
+    cells += '<div class="min-h-[86px] sm:min-h-[112px] lg:min-h-[144px] rounded-lg bg-slate-50/40"></div>';
   }
   for (let d = 1; d <= daysInMonth; d++) {
     const dStr = `${miniCalYear}-${pad2Cal(miniCalMonth + 1)}-${pad2Cal(d)}`;
@@ -98,7 +98,7 @@ function buildUnifiedCalendarHtml() {
 
     cells += `
       <button type="button" onclick="openUnifiedCalendarDayModal('${dStr}')"
-        class="min-h-[76px] sm:min-h-[104px] lg:min-h-[124px] px-0.5 py-1 sm:p-2 rounded-lg border text-left flex flex-col gap-0.5 lg:gap-1.5 transition-colors hover:border-indigo-300 hover:bg-indigo-50/40 ${isToday ? 'border-indigo-500 bg-indigo-50/50 ring-1 ring-indigo-400' : 'border-slate-200/80 bg-white'}">
+        class="min-h-[86px] sm:min-h-[112px] lg:min-h-[144px] px-0.5 py-1 sm:p-2 rounded-lg border text-left flex flex-col gap-0.5 lg:gap-1.5 transition-colors hover:border-indigo-300 hover:bg-indigo-50/40 ${isToday ? 'border-indigo-500 bg-indigo-50/50 ring-1 ring-indigo-400' : 'border-slate-200/80 bg-white'}">
         <span class="text-[10px] sm:text-xs lg:text-sm font-extrabold leading-none ${isToday ? 'text-indigo-700' : numColor}">${d}</span>
         ${badges.join('')}
       </button>`;

@@ -1909,6 +1909,10 @@
         <div class="space-y-3 text-xs bg-slate-50/70 border border-slate-200/70 rounded-xl p-3 sm:p-3.5">
           <!-- 1행: 끼니 + 음식명 -->
           <div class="flex flex-col sm:flex-row gap-2">
+            <div class="sm:w-36 shrink-0 space-y-1">
+              <label for="meal-entry-date" class="block text-[10px] font-bold text-slate-500 px-0.5">날짜</label>
+              <input id="meal-entry-date" type="date" onchange="onMealEntryDateChange(this.value)" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-white font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
             <div class="sm:w-32 shrink-0 space-y-1">
               <label for="meal-type-select" class="block text-[10px] font-bold text-slate-500 px-0.5">끼니</label>
               <select id="meal-type-select" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-white font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
@@ -1960,7 +1964,7 @@
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-0.5">
             <label class="flex items-center gap-2 text-[11px] font-semibold text-slate-600 cursor-pointer px-0.5">
               <input id="meal-sync-protein-chk" type="checkbox" checked class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
-              추가 시 오늘의 단백질 섭취량 위젯에 자동 합산하기
+              추가 시 선택 날짜의 단백질 섭취량 위젯에 자동 합산하기
             </label>
             <button type="button" onclick="addMealEntry()" class="sm:w-44 py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold transition-colors shrink-0">+ 식단에 추가</button>
           </div>
@@ -2849,7 +2853,7 @@
   <script src="./js/stock.js?v=20261221a"></script>
   <script src="./js/simulator.js?v=20261215"></script>
   <script src="./js/body.js?v=20261220c"></script>
-  <script src="./js/meals.js?v=20261219s"></script>
+  <script src="./js/meals.js?v=20261221a"></script>
   <script src="./js/workouts.js?v=20261220c"></script>
   <script src="./js/demo.js?v=20261220a"></script>
   <script type="module" src="./js/cloud.js?v=20261220a"></script>
@@ -2901,7 +2905,7 @@
     </form>
   </div>
 
-  <script src="./js/calendar-mini.js?v=20261221a"></script>
+  <script src="./js/calendar-mini.js?v=20261221b"></script>
   <script src="./js/ai-chat.js?v=20261220a"></script>
   <!-- 대시보드 홈 구성(순서 변경 · 표시/숨김) 모달 -->
   <div id="dash-layout-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-3" onclick="closeDashLayoutModal()">
