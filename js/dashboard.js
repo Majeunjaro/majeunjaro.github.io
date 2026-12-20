@@ -340,7 +340,115 @@ function renderDashboardKwikpenCard() {
 // =========================================================================
 // 대시보드 메인 렌더링
 // =========================================================================
+
+// =========================================================================
+// 초반 대시보드 🚀 빠른 시작 체크리스트 (미등록 항목이 있을 때만 표시)
+// =========================================================================
+const QUICKSTART_DISMISS_KEY = 'mj_quickstart_dismissed_v1';
+
+function dismissQuickStartCard() {
+  try { localStorage.setItem(QUICKSTART_DISMISS_KEY, '1'); } catch (_) {}
+  const wrap = document.getElementById('dash-quickstart-wrap');
+  if (wrap) wrap.classList.add('hidden');
+}
+
+function renderQuickStartChecklist() {
+  const wrap = document.getElementById('dash-quickstart-wrap');
+  if (!wrap) return;
+  const isDemo = typeof isDemoModeActive === 'function' && isDemoModeActive();
+  let dismissed = false;
+  try { dismissed = localStorage.getItem(QUICKSTART_DISMISS_KEY) === '1'; } catch (_) {}
+  if (isDemo || dismissed) {
+    wrap.classList.add('hidden');
+    return;
+  }
+
+  const hasHeight = Number(state.profile?.height || 0) >= 100;
+  const hasGoal = Number(state.goalWeight || 0) > 0;
+  const hasBody = Array.isArray(state.bodyLogs) && state.bodyLogs.length > 0;
+  const profileDone = hasHeight && hasGoal && hasBody;
+
+  const injDone = Array.isArray(state.injections) && state.injections.length > 0;
+
+  const prefilledSum = state.penStock?.byDose && typeof state.penStock.byDose === 'object'
+    ? Object.values(state.penStock.byDose).reduce((s, v) => s + (Number(v) || 0), 0) : 0;
+  const kpSum = state.kwikpen?.stock && typeof state.kwikpen.stock === 'object'
+    ? Object.values(state.kwikpen.stock).reduce((s, v) => s + (Number(v) || 0), 0) : 0;
+  const hasActiveKp = Boolean(state.kwikpen?.activePen && state.kwikpen.activePen.dose);
+  const stockDone = (prefilledSum > 0) || (kpSum > 0) || hasActiveKp;
+
+  const doneCount = [profileDone, injDone, stockDone].filter(Boolean).length;
+  if (doneCount === 3) {
+    wrap.classList.add('hidden');
+    return;
+  }
+
+  const cards = [
+    {
+      done: profileDone,
+      icon: '👤',
+      title: '내 신체 정보 등록',
+      desc: profileDone ? '성별 · 키 · 체중 입력 완료!' : '성별 · 키 · 현재/목표 체중을 입력하면 BMI와 감량률을 계산해 드려요.',
+      cta: '입력하러 가기 →',
+      action: "switchTab('body')"
+    },
+    {
+      done: injDone,
+      icon: '💉',
+      title: '첫 투약 기록 등록',
+      desc: injDone ? `${state.injections.length}건 기록 완료!` : '첫 주사일과 용량을 등록하면 오늘의 체내 농도가 바로 계산됩니다.',
+      cta: '투약 기록하기 →',
+      action: "switchTab('injections')"
+    },
+    {
+      done: stockDone,
+      icon: '📦',
+      title: '보유 재고 · 퀵펜 등록',
+      desc: stockDone ? '보유 재고 등록 완료!' : '프리필드 펜 또는 퀵펜 재고를 넣으면 소진 예정일을 알려드려요.',
+      cta: '재고 등록하기 →',
+      action: "switchTab('stock')"
+    }
+  ];
+
+  wrap.classList.remove('hidden');
+  wrap.innerHTML = `
+    <div class="rounded-2xl bg-gradient-to-br from-indigo-50 via-white to-violet-50 border border-indigo-200/90 p-3.5 sm:p-4 shadow-xs space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="text-sm font-black text-slate-900">🚀 빠른 시작 체크리스트</span>
+          <span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-[11px] font-extrabold">${doneCount} / 3 완료</span>
+        </div>
+        <button type="button" onclick="dismissQuickStartCard()" class="px-2 py-0.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 text-xs font-extrabold" title="체크리스트 숨기기">✕</button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
+        ${cards.map(c => c.done ? `
+          <div class="min-h-[96px] sm:min-h-[116px] rounded-xl bg-emerald-50/80 border border-emerald-200 p-3.5 flex flex-col justify-between">
+            <div class="flex items-start justify-between gap-2">
+              <span class="text-lg leading-none">${c.icon}</span>
+              <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-extrabold">완료 ✓</span>
+            </div>
+            <div>
+              <div class="text-sm font-extrabold text-emerald-900">${c.title}</div>
+              <div class="text-[11px] font-semibold text-emerald-700 mt-0.5">${c.desc}</div>
+            </div>
+          </div>` : `
+          <button type="button" onclick="${c.action}" class="text-left min-h-[96px] sm:min-h-[116px] rounded-xl bg-white hover:bg-indigo-50/50 border border-slate-200 hover:border-indigo-300 p-3.5 shadow-xs transition-all flex flex-col justify-between group">
+            <div class="flex items-start justify-between gap-2">
+              <span class="text-xl leading-none">${c.icon}</span>
+              <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-extrabold">미등록</span>
+            </div>
+            <div class="mt-2">
+              <div class="text-sm font-extrabold text-slate-900 group-hover:text-indigo-700 transition-colors">${c.title}</div>
+              <div class="text-[11px] text-slate-500 leading-snug mt-0.5">${c.desc}</div>
+              <div class="text-[11px] font-extrabold text-indigo-600 mt-1.5">${c.cta}</div>
+            </div>
+          </button>`).join('')}
+      </div>
+    </div>`;
+}
+
 function renderDashboard() {
+  renderQuickStartChecklist();
   if (typeof renderDashboardWorkoutCard === 'function') renderDashboardWorkoutCard();
   const today = getTodayStr();
   const sortedInj = getSortedInjections();

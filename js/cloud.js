@@ -454,6 +454,55 @@ function updateAuthUI() {
   }
 }
 
+function getLocalHasApiKey() {
+  try {
+    const keyName = (typeof CUSTOM_API_KEY_STORAGE === 'string' && CUSTOM_API_KEY_STORAGE) ? CUSTOM_API_KEY_STORAGE : 'mj_custom_gemini_key_v1';
+    return Boolean(String(localStorage.getItem(keyName) || '').trim());
+  } catch {
+    return false;
+  }
+}
+
+async function writeSyncActivitySnapshot(user, payload = null, incrementSync = false) {
+  if (!db || !user || user.isAnonymous) return;
+  try {
+    const data = payload || (typeof window.exportStatePayload === 'function' ? window.exportStatePayload(false) : {}) || {};
+    const providerId = user.providerData?.[0]?.providerId || '';
+    const isKakao = providerId.includes('kakao') || String(user.uid || '').startsWith('kakao');
+    const provider = isKakao ? '카카오' : 'Google';
+    const rawName = String(user.displayName || user.email?.split('@')?.[0] || (isKakao ? '카카오회원' : '사용자')).trim();
+    const maskedName = rawName.length <= 2 ? (rawName.slice(0, 1) + '*') : (rawName.slice(0, 2) + '*'.repeat(Math.min(4, Math.max(1, rawName.length - 2))));
+    const injCount = Array.isArray(data.injections) ? data.injections.length : 0;
+    const bodyCount = Array.isArray(data.bodyLogs) ? data.bodyLogs.length : 0;
+    const mealCount = data.mealLogs && typeof data.mealLogs === 'object'
+      ? Object.values(data.mealLogs).reduce((s, arr) => s + (Array.isArray(arr) ? arr.length : 0), 0) : 0;
+    const workoutCount = data.workoutLogs && typeof data.workoutLogs === 'object'
+      ? Object.values(data.workoutLogs).reduce((s, arr) => s + (Array.isArray(arr) ? arr.length : 0), 0) : 0;
+    const photoCount = Array.isArray(data.bodyLogs)
+      ? data.bodyLogs.filter(b => b && (b.photoDataUrl || b.photoUrl)).length : 0;
+    const totalRecords = injCount + bodyCount + mealCount + workoutCount;
+    const now = new Date();
+    const localToday = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const docData = {
+      uid: user.uid,
+      provider,
+      maskedName,
+      injCount,
+      bodyCount,
+      mealCount,
+      workoutCount,
+      photoCount,
+      totalRecords,
+      hasApiKey: getLocalHasApiKey(),
+      lastSyncMs: Date.now(),
+      todayKey: (typeof getTodayStr === 'function' ? getTodayStr() : localToday),
+      updatedAt: serverTimestamp()
+    };
+    if (incrementSync) docData.syncCount = increment(1);
+    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'sync_activity', user.uid), docData, { merge: true });
+  } catch (_) {}
+}
+
 async function pushToCloud(showMessage = false) {
   if (!db || !currentUser || typeof window.exportStatePayload !== 'function') return;
   try {
@@ -461,37 +510,7 @@ async function pushToCloud(showMessage = false) {
     updateAuthUI();
     const payload = window.exportStatePayload(false);
     await setDoc(getUserDocRef(currentUser.uid), payload);
-    try {
-      const providerId = currentUser.providerData?.[0]?.providerId || '';
-      const isKakao = providerId.includes('kakao') || String(currentUser.uid || '').startsWith('kakao');
-      const provider = isKakao ? '카카오' : 'Google';
-      const rawName = String(currentUser.displayName || currentUser.email?.split('@')?.[0] || (isKakao ? '카카오회원' : '사용자')).trim();
-      const maskedName = rawName.length <= 2 ? (rawName.slice(0, 1) + '*') : (rawName.slice(0, 2) + '*'.repeat(Math.min(4, Math.max(1, rawName.length - 2))));
-      const injCount = Array.isArray(payload.injections) ? payload.injections.length : 0;
-      const bodyCount = Array.isArray(payload.bodyLogs) ? payload.bodyLogs.length : 0;
-      const mealCount = payload.mealLogs && typeof payload.mealLogs === 'object'
-        ? Object.values(payload.mealLogs).reduce((s, arr) => s + (Array.isArray(arr) ? arr.length : 0), 0) : 0;
-      const workoutCount = payload.workoutLogs && typeof payload.workoutLogs === 'object'
-        ? Object.values(payload.workoutLogs).reduce((s, arr) => s + (Array.isArray(arr) ? arr.length : 0), 0) : 0;
-      const photoCount = Array.isArray(payload.bodyLogs)
-        ? payload.bodyLogs.filter(b => b && (b.photoDataUrl || b.photoUrl)).length : 0;
-      const totalRecords = injCount + bodyCount + mealCount + workoutCount;
-      await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'sync_activity', currentUser.uid), {
-        uid: currentUser.uid,
-        provider,
-        maskedName,
-        injCount,
-        bodyCount,
-        mealCount,
-        workoutCount,
-        photoCount,
-        totalRecords,
-        syncCount: increment(1),
-        lastSyncMs: Date.now(),
-        todayKey: (typeof getTodayStr === 'function' ? getTodayStr() : new Date().toISOString().slice(0, 10)),
-        updatedAt: serverTimestamp()
-      }, { merge: true });
-    } catch (_) {}
+    await writeSyncActivitySnapshot(currentUser, payload, true);
     lastSyncAt = Date.now();
     syncStatusText = '클라우드 자동 동기화 완료';
     updateAuthUI();
@@ -526,6 +545,8 @@ async function pullFromCloud(showMessage = false) {
 function attachUserCloudSync(user) {
   detachDocListener();
   if (!db || !user) return;
+  // 로그인 직후 기록이 0건인 사용자(카카오/Google 신규 로그인 포함)도 어드민 활동 목록에 1회 기록
+  writeSyncActivitySnapshot(user, null, false);
   unsubDoc = onSnapshot(getUserDocRef(user.uid), (snap) => {
     if (snap.exists() && typeof window.applyCloudPayload === 'function') {
       isRemoteUpdating = true;
@@ -700,6 +721,7 @@ window.CloudSync = {
   },
   pushNow(m) { pushToCloud(m); },
   pullNow(m) { pullFromCloud(m); },
+  refreshSyncActivity() { if (currentUser) writeSyncActivitySnapshot(currentUser, null, false); },
   renderModal() { updateAuthUI(); },
   getSavedConfigText() {
     try { return localStorage.getItem(CUSTOM_CLOUD_CFG_KEY) || ''; } catch { return ''; }

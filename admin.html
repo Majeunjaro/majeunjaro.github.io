@@ -157,6 +157,41 @@
         </div>
       </section>
 
+      <!-- 8.5 사용자별 동기화 활동 & AI 사용 현황 -->
+      <section class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-black text-white">🔄 최근 동기화 활동 · AI 사용량</h2>
+            <p class="text-xs text-slate-400 mt-0.5">로그인 사용자의 마스킹 이름, 기록 건수, 누적 동기화 횟수와 AI 기능 사용량을 확인합니다.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span id="sync-today-active-badge" class="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-extrabold">오늘 활성 0명</span>
+            <span id="sync-api-key-count-badge" class="px-2.5 py-1 rounded-full bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-xs font-extrabold">🔑 API 등록 0명</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="rounded-xl bg-slate-950 border border-slate-800 p-3.5">
+            <div class="text-[11px] font-bold text-slate-400">식단 AI 분석</div>
+            <div id="ai-meal-today" class="text-xl font-black text-white mt-0.5">오늘 0회</div>
+            <div id="ai-meal-total" class="text-[11px] text-slate-400 mt-0.5">누적 0회</div>
+          </div>
+          <div class="rounded-xl bg-slate-950 border border-slate-800 p-3.5">
+            <div class="text-[11px] font-bold text-slate-400">인바디 AI 인식</div>
+            <div id="ai-inbody-today" class="text-xl font-black text-white mt-0.5">오늘 0회</div>
+            <div id="ai-inbody-total" class="text-[11px] text-slate-400 mt-0.5">누적 0회</div>
+          </div>
+          <div class="rounded-xl bg-slate-950 border border-slate-800 p-3.5">
+            <div class="text-[11px] font-bold text-slate-400">운동 캡처 인식</div>
+            <div id="ai-workout-today" class="text-xl font-black text-white mt-0.5">오늘 0회</div>
+            <div id="ai-workout-total" class="text-[11px] text-slate-400 mt-0.5">누적 0회</div>
+          </div>
+        </div>
+
+        <div id="sync-total-chips" class="flex flex-wrap items-center gap-2 text-xs"></div>
+        <div id="sync-activity-list" class="space-y-2 max-h-96 overflow-y-auto pr-1"></div>
+      </section>
+
       <!-- 2. 일별 순방문자 추이 그래프 -->
       <section class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -371,38 +406,6 @@
             </button>
           </div>
         </div>
-      </section>
-
-      <!-- 8.5 사용자별 동기화 활동 & AI 사용 현황 -->
-      <section class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="text-base font-black text-white">🔄 최근 동기화 활동 · AI 사용량</h2>
-            <p class="text-xs text-slate-400 mt-0.5">로그인 사용자의 마스킹 이름, 기록 건수, 누적 동기화 횟수와 AI 기능 사용량을 확인합니다.</p>
-          </div>
-          <span id="sync-today-active-badge" class="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-extrabold">오늘 활성 0명</span>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div class="rounded-xl bg-slate-950 border border-slate-800 p-3.5">
-            <div class="text-[11px] font-bold text-slate-400">식단 AI 분석</div>
-            <div id="ai-meal-today" class="text-xl font-black text-white mt-0.5">오늘 0회</div>
-            <div id="ai-meal-total" class="text-[11px] text-slate-400 mt-0.5">누적 0회</div>
-          </div>
-          <div class="rounded-xl bg-slate-950 border border-slate-800 p-3.5">
-            <div class="text-[11px] font-bold text-slate-400">인바디 AI 인식</div>
-            <div id="ai-inbody-today" class="text-xl font-black text-white mt-0.5">오늘 0회</div>
-            <div id="ai-inbody-total" class="text-[11px] text-slate-400 mt-0.5">누적 0회</div>
-          </div>
-          <div class="rounded-xl bg-slate-950 border border-slate-800 p-3.5">
-            <div class="text-[11px] font-bold text-slate-400">운동 캡처 인식</div>
-            <div id="ai-workout-today" class="text-xl font-black text-white mt-0.5">오늘 0회</div>
-            <div id="ai-workout-total" class="text-[11px] text-slate-400 mt-0.5">누적 0회</div>
-          </div>
-        </div>
-
-        <div id="sync-total-chips" class="flex flex-wrap items-center gap-2 text-xs"></div>
-        <div id="sync-activity-list" class="space-y-2 max-h-96 overflow-y-auto pr-1"></div>
       </section>
 
       <!-- 9. 문의 · 개선의견 함 (Inbox) -->
@@ -1174,7 +1177,9 @@
       setTxt('ai-workout-total', `누적 ${sumField('evt_workout_ai')}회`);
 
       const todayActive = syncDocs.filter(u => u.todayKey === todayKey).length;
+      const apiKeyUsers = syncDocs.filter(u => u.hasApiKey === true).length;
       setTxt('sync-today-active-badge', `오늘 활성 ${todayActive}명`);
+      setTxt('sync-api-key-count-badge', `🔑 API 등록 ${apiKeyUsers}명`);
 
       const tot = syncDocs.reduce((acc, u) => {
         acc.total += Number(u.totalRecords || 0);
@@ -1217,6 +1222,7 @@
             <div class="flex items-center gap-2 min-w-0">
               <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold shrink-0 ${badgeCls}">${escapeHtml(u.provider || 'Google')}</span>
               <span class="font-bold text-slate-100 truncate">${escapeHtml(u.maskedName || '사용자')}</span>
+              ${u.hasApiKey === true ? '<span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 shrink-0">🔑 API 등록</span>' : ''}
             </div>
             <div class="flex items-center gap-2.5 shrink-0">
               <span class="font-extrabold text-white">${Number(u.totalRecords || 0)}건 <span class="text-indigo-300 font-bold">· 동기화 ${Number(u.syncCount || 0)}회</span></span>

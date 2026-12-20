@@ -83,6 +83,7 @@ function saveCustomApiKey() {
     showToast('저장된 AI 키를 삭제했습니다.');
   }
   if (typeof updateMealApiBadge === 'function') updateMealApiBadge();
+  if (typeof window.CloudSync?.refreshSyncActivity === 'function') window.CloudSync.refreshSyncActivity();
   const box = document.getElementById('api-key-box');
   const icon = document.getElementById('api-key-toggle-icon');
   if (box) box.classList.add('hidden');
@@ -1945,16 +1946,17 @@ function switchBodySubtab(sub) {
 }
 
 // =========================================================================
-// 무료 Gemini API 키 4단계 위저드 컨트롤러
+// 무료 Gemini API 키 9단계 1:1 위저드 컨트롤러
 // =========================================================================
+const API_WIZARD_TOTAL = 9;
 let apiWizardStep = 1;
 let apiWizardShowAll = false;
 
 function setApiWizardStep(step) {
   apiWizardShowAll = false;
-  apiWizardStep = Math.max(1, Math.min(4, Number(step) || 1));
+  apiWizardStep = Math.max(1, Math.min(API_WIZARD_TOTAL, Number(step) || 1));
   renderApiWizardState();
-  if (apiWizardStep === 4) {
+  if (apiWizardStep === API_WIZARD_TOTAL) {
     setTimeout(() => { document.getElementById('custom-api-key-input')?.focus(); }, 60);
   }
 }
@@ -1964,31 +1966,39 @@ function toggleApiWizardAll() {
   renderApiWizardState();
 }
 
-function copyAiStudioUrl() {
-  const url = 'https://aistudio.google.com/apikey';
+function copyGuideUrl(url, labelText) {
   if (navigator.clipboard?.writeText) {
     navigator.clipboard.writeText(url)
-      .then(() => { if (typeof showToast === 'function') showToast('주소를 복사했습니다! Safari·Chrome 주소창에 붙여넣어 열어주세요.'); })
-      .catch(() => { if (typeof showToast === 'function') showToast('aistudio.google.com/apikey 주소를 직접 입력해 주세요.', 'error'); });
+      .then(() => { if (typeof showToast === 'function') showToast(`${labelText} 주소를 복사했습니다! Safari·Chrome 주소창에 붙여넣어 열어주세요.`); })
+      .catch(() => { if (typeof showToast === 'function') showToast(`${url} 주소를 직접 입력해 주세요.`, 'error'); });
   }
+}
+
+function copyCloudConsoleUrl() {
+  copyGuideUrl('https://console.cloud.google.com', 'Google Cloud 콘솔');
+}
+
+function copyAiStudioUrl() {
+  copyGuideUrl('https://aistudio.google.com/apikey', 'AI Studio');
 }
 
 function renderApiWizardState() {
   const bar = document.getElementById('api-wiz-progress');
   const label = document.getElementById('api-wiz-step-label');
   const allBtn = document.getElementById('api-wiz-all-btn');
-  if (bar) bar.style.width = `${apiWizardShowAll ? 100 : (apiWizardStep * 25)}%`;
-  if (label) label.textContent = apiWizardShowAll ? '전체 4단계 보기' : `${apiWizardStep} / 4 단계`;
+  const pct = apiWizardShowAll ? 100 : Math.round((apiWizardStep / API_WIZARD_TOTAL) * 100);
+  if (bar) bar.style.width = `${pct}%`;
+  if (label) label.textContent = apiWizardShowAll ? `전체 ${API_WIZARD_TOTAL}단계 보기` : `${apiWizardStep} / ${API_WIZARD_TOTAL} 단계`;
   if (allBtn) allBtn.textContent = apiWizardShowAll ? '단계별로 보기' : '전체 한눈에';
   document.querySelectorAll('[data-api-wiz-pill]').forEach(btn => {
     const s = Number(btn.getAttribute('data-api-wiz-pill'));
     const active = !apiWizardShowAll && s === apiWizardStep;
     const done = !apiWizardShowAll && s < apiWizardStep;
     btn.className = active
-      ? 'w-6 h-6 rounded-full bg-indigo-600 text-white text-[10px] font-extrabold shadow-xs transition-colors'
+      ? 'w-5 h-5 rounded-full bg-indigo-600 text-white text-[9px] font-extrabold shadow-xs transition-colors shrink-0'
       : done
-        ? 'w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-300 text-[10px] font-extrabold transition-colors'
-        : 'w-6 h-6 rounded-full bg-white text-slate-400 border border-slate-200 text-[10px] font-bold transition-colors';
+        ? 'w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-300 text-[9px] font-extrabold transition-colors shrink-0'
+        : 'w-5 h-5 rounded-full bg-white text-slate-400 border border-slate-200 text-[9px] font-bold transition-colors shrink-0';
   });
   document.querySelectorAll('[data-api-wiz-pane]').forEach(pane => {
     const s = Number(pane.getAttribute('data-api-wiz-pane'));
