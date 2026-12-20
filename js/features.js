@@ -87,7 +87,7 @@ async function fetchCostFxRates() {
       }
     } catch (_) {}
     if (!jpy100 || !cny1) {
-      const res2 = await fetch('https://api.frankfurter.app/latest?from=KRW&to=JPY,CNY');
+      const res2 = await fetch('https://api.frankfurter.dev/v1/latest?base=KRW&symbols=JPY,CNY');
       if (res2.ok) {
         const data2 = await res2.json();
         const rJpy = Number(data2?.rates?.JPY || 0);
@@ -430,18 +430,37 @@ async function fetchHistoricalFxRate(dateStr, currency) {
   const cKey = `${d}|${currency}`;
   if (fxHistoryCache[cKey]) return fxHistoryCache[cKey];
   const cfg = getCostConfig();
+
+  // 1) Frankfurter v1 API (api.frankfurter.dev)
   try {
-    const res = await fetch(`https://api.frankfurter.app/${encodeURIComponent(d)}?from=KRW&to=${encodeURIComponent(currency)}`);
-    if (!res.ok) throw new Error('FX API error');
-    const data = await res.json();
-    const raw = Number(data?.rates?.[currency] || 0);
-    if (raw > 0) {
-      const rate = currency === 'JPY' ? Math.round((100 / raw) * 10) / 10 : Math.round((1 / raw) * 10) / 10;
-      const out = { rate, effectiveDate: data.date || d, isHistorical: true };
-      fxHistoryCache[cKey] = out;
-      return out;
+    const res = await fetch(`https://api.frankfurter.dev/v1/${encodeURIComponent(d)}?base=KRW&symbols=${encodeURIComponent(currency)}`);
+    if (res.ok) {
+      const data = await res.json();
+      const raw = Number(data?.rates?.[currency] || 0);
+      if (raw > 0) {
+        const rate = currency === 'JPY' ? Math.round((100 / raw) * 10) / 10 : Math.round((1 / raw) * 10) / 10;
+        const out = { rate, effectiveDate: data.date || d, isHistorical: true };
+        fxHistoryCache[cKey] = out;
+        return out;
+      }
     }
   } catch (_) {}
+
+  // 2) Fallback: jsDelivr @fawazahmed0/currency-api (2024-03-06 이후 날짜별 지원)
+  try {
+    const res2 = await fetch(`https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@${encodeURIComponent(d)}/v1/currencies/krw.json`);
+    if (res2.ok) {
+      const data2 = await res2.json();
+      const raw2 = Number(data2?.krw?.[currency.toLowerCase()] || 0);
+      if (raw2 > 0) {
+        const rate = currency === 'JPY' ? Math.round((100 / raw2) * 10) / 10 : Math.round((1 / raw2) * 10) / 10;
+        const out = { rate, effectiveDate: data2.date || d, isHistorical: true };
+        fxHistoryCache[cKey] = out;
+        return out;
+      }
+    }
+  } catch (_) {}
+
   const fallbackRate = currency === 'JPY' ? cfg.fx.jpy100 : cfg.fx.cny1;
   return { rate: fallbackRate, effectiveDate: d, isHistorical: false };
 }
