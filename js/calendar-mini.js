@@ -82,43 +82,43 @@ function buildUnifiedCalendarHtml() {
 
     const badges = [];
     if (sum.inj.length > 0) {
-      badges.push(`<div class="truncate text-[9px] font-extrabold px-1 rounded bg-sky-100 text-sky-800">💉${sum.inj.map(x => x.dose).join(',')}</div>`);
+      badges.push(`<div class="text-center text-[8.5px] sm:text-[9px] leading-tight font-extrabold px-0.5 sm:px-1 py-[1px] rounded bg-sky-100 text-sky-800 tracking-tighter tabular-nums whitespace-nowrap">${sum.inj.map(x => x.dose).join(',')}mg</div>`);
     }
     if (sum.body && sum.body.weight != null && sum.body.weight !== '') {
-      badges.push(`<div class="truncate text-[9px] font-bold px-1 rounded bg-rose-100 text-rose-800">⚖${sum.body.weight}</div>`);
+      badges.push(`<div class="text-center text-[8px] sm:text-[9px] leading-tight font-bold px-0.5 sm:px-1 py-[1px] rounded bg-rose-100 text-rose-800 tracking-tighter tabular-nums whitespace-nowrap">${sum.body.weight}kg</div>`);
     }
     if (sum.meals.length > 0) {
-      const mTxt = sum.mealKcal >= 1000 ? `${(sum.mealKcal / 1000).toFixed(1)}k` : `${sum.mealKcal}`;
-      badges.push(`<div class="truncate text-[9px] font-bold px-1 rounded bg-amber-100 text-amber-800">🍽${mTxt}</div>`);
+      badges.push(`<div class="text-center text-[8.5px] sm:text-[9px] leading-tight font-bold px-0.5 sm:px-1 py-[1px] rounded bg-amber-100 text-amber-800 tracking-tighter tabular-nums whitespace-nowrap">+${sum.mealKcal}<span class="hidden sm:inline">kcal</span></div>`);
     }
     if (sum.workouts.length > 0) {
-      const wTxt = sum.workMin > 0 ? `${sum.workMin}분` : `${sum.workKcal}k`;
-      badges.push(`<div class="truncate text-[9px] font-bold px-1 rounded bg-emerald-100 text-emerald-800">🏃${wTxt}</div>`);
+      const wKcal = Math.round(sum.workKcal || 0);
+      const wLabel = wKcal > 0 ? `-${wKcal}<span class="hidden sm:inline">kcal</span>` : `${sum.workMin}분`;
+      badges.push(`<div class="text-center text-[8.5px] sm:text-[9px] leading-tight font-bold px-0.5 sm:px-1 py-[1px] rounded bg-emerald-100 text-emerald-800 tracking-tighter tabular-nums whitespace-nowrap">${wLabel}</div>`);
     }
 
     cells += `
       <button type="button" onclick="openUnifiedCalendarDayModal('${dStr}')"
-        class="min-h-[76px] sm:min-h-[86px] p-1 rounded-lg border text-left flex flex-col gap-0.5 transition-colors hover:border-indigo-300 hover:bg-indigo-50/40 ${isToday ? 'border-indigo-500 bg-indigo-50/50 ring-1 ring-indigo-400' : 'border-slate-200/80 bg-white'}">
+        class="min-h-[76px] sm:min-h-[86px] px-0.5 py-1 sm:p-1 rounded-lg border text-left flex flex-col gap-0.5 transition-colors hover:border-indigo-300 hover:bg-indigo-50/40 ${isToday ? 'border-indigo-500 bg-indigo-50/50 ring-1 ring-indigo-400' : 'border-slate-200/80 bg-white'}">
         <span class="text-[10px] font-extrabold leading-none ${isToday ? 'text-indigo-700' : numColor}">${d}</span>
         ${badges.join('')}
       </button>`;
   }
 
   return `
-    <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">
+    <div class="bg-white rounded-2xl border border-slate-200 p-2.5 sm:p-5 shadow-sm space-y-2.5 sm:space-y-3">
       ${headerHtml}
-      <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-bold">
+      <div class="grid grid-cols-7 gap-0.5 sm:gap-1 text-center text-[10px] font-bold">
         ${weekdays.map((w, i) => `<div class="${i === 0 ? 'text-rose-500' : i === 6 ? 'text-sky-500' : 'text-slate-500'}">${w}</div>`).join('')}
       </div>
-      <div class="grid grid-cols-7 gap-1">
+      <div class="grid grid-cols-7 gap-0.5 sm:gap-1">
         ${cells}
       </div>
-      <div class="flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-500 font-semibold pt-1">
-        <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-500 font-semibold pt-1 px-1">
+        <div class="flex flex-wrap items-center gap-2">
           <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-sky-500"></span>투약(mg)</span>
           <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500"></span>체성분(kg)</span>
-          <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-500"></span>식단(kcal)</span>
-          <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>운동(분)</span>
+          <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-500"></span>섭취(+kcal)</span>
+          <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>소모(-kcal)</span>
         </div>
         <span>날짜를 눌러 상세 기록을 확인하세요</span>
       </div>
