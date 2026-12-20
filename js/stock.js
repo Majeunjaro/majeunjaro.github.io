@@ -979,8 +979,16 @@ async function runRoadmapAiRecommend() {
       const dt = new Date(ts);
       return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
     };
+    const nextSchedPf = (allInjSorted.length > 0 && typeof getNextInjectionSchedule === 'function')
+      ? getNextInjectionSchedule(allInjSorted)
+      : null;
+    const firstSchedTsPf = nextSchedPf?.date
+      ? new Date(`${nextSchedPf.date}T${nextSchedPf.time || '18:00'}:00`).getTime()
+      : null;
     const stagesPreviewHtml = stages.map((st, idx) => {
-      const firstTs = cursorTs + st.interval * 86400000;
+      const firstTs = (idx === 0 && firstSchedTsPf && !isNaN(firstSchedTsPf))
+        ? firstSchedTsPf
+        : cursorTs + st.interval * 86400000;
       const lastTs = firstTs + (st.count - 1) * st.interval * 86400000;
       const stageDays = Math.round(st.count * st.interval);
       cursorTs = lastTs;
@@ -1215,6 +1223,12 @@ async function runKwikpenRoadmapAiRecommend() {
     let cursorTs = allInjSorted.length > 0
       ? getInjTimestamp(allInjSorted[allInjSorted.length - 1])
       : new Date(`${getTodayStr()}T18:00:00`).getTime();
+    const nextSchedKw = (allInjSorted.length > 0 && typeof getNextInjectionSchedule === 'function')
+      ? getNextInjectionSchedule(allInjSorted)
+      : null;
+    const firstSchedTsKw = nextSchedKw?.date
+      ? new Date(`${nextSchedKw.date}T${nextSchedKw.time || '18:00'}:00`).getTime()
+      : null;
     const fmtDatePreview = (ts) => {
       const dt = new Date(ts);
       return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
@@ -1226,7 +1240,9 @@ async function runKwikpenRoadmapAiRecommend() {
       const iv = Number(st.interval || 7);
       const cnt = Number(st.shots);
       const clicks = Math.round((dMg / pDose) * 60);
-      const firstTs = cursorTs + iv * 86400000;
+      const firstTs = (idx === 0 && firstSchedTsKw && !isNaN(firstSchedTsKw))
+        ? firstSchedTsKw
+        : cursorTs + iv * 86400000;
       const lastTs = firstTs + (cnt - 1) * iv * 86400000;
       const stageDays = Math.round(cnt * iv);
       cursorTs = lastTs;
