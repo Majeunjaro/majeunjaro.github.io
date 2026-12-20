@@ -229,11 +229,22 @@ function computePenRoadmap(sortedInj) {
   let cursorTs = baseTs, shotIndex = 0;
   let prevStageWeekly = null, prevStageDose = null;
 
+  const nextSchedRef = (sortedInj.length > 0 && typeof getNextInjectionSchedule === 'function')
+    ? getNextInjectionSchedule(sortedInj)
+    : null;
+  const firstSchedTs = nextSchedRef?.date
+    ? new Date(`${nextSchedRef.date}T${nextSchedRef.time || '18:00'}:00`).getTime()
+    : null;
+
   const builtStages = stages.map((st, sIdx) => {
     const firstIdx = schedule.length;
     const numberedTitle = `${sIdx + 1}단계 · ${st.title.replace(/^\d+단계\s*·\s*/, '')}`;
     for (let i = 0; i < st.count; i++) {
-      cursorTs += st.interval * 86400000;
+      if (shotIndex === 0 && firstSchedTs && !isNaN(firstSchedTs)) {
+        cursorTs = firstSchedTs;
+      } else {
+        cursorTs += st.interval * 86400000;
+      }
       shotIndex++;
       schedule.push({ stage: sIdx + 1, stageTitle: numberedTitle, index: shotIndex, ts: cursorTs, interval: st.interval, dose: st.dose });
     }

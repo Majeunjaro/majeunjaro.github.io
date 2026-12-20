@@ -903,7 +903,11 @@ function buildIcsEventsFromContext() {
     const rm = computePenRoadmap(sortedInj);
     if (!rm?.schedule?.length) return [];
     const firstDt = new Date(rm.schedule[0].ts);
-    let cursorTs = new Date(firstDt.getFullYear(), firstDt.getMonth(), firstDt.getDate(), hour, minute, 0).getTime();
+    const baseDateStr = icsContext.startDate || formatDateStr(firstDt);
+    const [sy, sm, sd] = baseDateStr.split('-').map(Number);
+    let cursorTs = (!isNaN(sy) && !isNaN(sm) && !isNaN(sd))
+      ? new Date(sy, sm - 1, sd, hour, minute, 0).getTime()
+      : new Date(firstDt.getFullYear(), firstDt.getMonth(), firstDt.getDate(), hour, minute, 0).getTime();
     return rm.schedule.map((item, idx) => {
       if (idx > 0) cursorTs += Number(item.interval) * 86400000;
       const site = INJECTION_SITES[(INJECTION_SITES.indexOf(recSite) + idx) % INJECTION_SITES.length];
@@ -911,7 +915,7 @@ function buildIcsEventsFromContext() {
     });
   }
   const nextSched = getNextInjectionSchedule(sortedInj), dose = state.regimen.dose, interval = Number(state.regimen.interval || 5);
-  const [y, m, d] = (nextSched ? nextSched.date : getTodayStr()).split('-').map(Number);
+  const [y, m, d] = (icsContext.startDate || (nextSched ? nextSched.date : getTodayStr())).split('-').map(Number);
   const firstTs = new Date(y, m - 1, d, hour, minute, 0).getTime();
   const events = [];
   for (let i = 0; i < Math.max(1, Number(icsContext.count || 4)); i++) {
@@ -927,6 +931,8 @@ function toggleIcsPreviewExpand() {
 }
 function renderIcsModalPreview() {
   const timeEl = document.getElementById('ics-time-input'); if (!timeEl) return;
+  const startEl = document.getElementById('ics-start-date-input');
+  if (startEl && icsContext.startDate) startEl.value = icsContext.startDate;
   timeEl.value = icsContext.time;
   document.getElementById('ics-alarm-select').value = String(icsContext.alarmMin);
   document.getElementById('ics-count-select').value = String(icsContext.count);
@@ -959,7 +965,7 @@ function openIcsModal(mode = 'next') {
     showToast('먼저 보유 펜 재고를 1개 이상 입력해 주세요.', 'error'); return;
   }
   const saved = loadIcsPref(), nextSched = getNextInjectionSchedule(sortedInj);
-  icsContext = { mode, time: saved?.time || nextSched?.time || document.getElementById('inj-time')?.value || '18:00', alarmMin: saved?.alarmMin !== undefined ? Number(saved.alarmMin) : 60, count: saved?.count || 4, tz: saved?.tz || 'local' };
+  icsContext = { mode, startDate: nextSched?.date || getTodayStr(), time: saved?.time || nextSched?.time || document.getElementById('inj-time')?.value || '18:00', alarmMin: saved?.alarmMin !== undefined ? Number(saved.alarmMin) : 60, count: saved?.count || 4, tz: saved?.tz || 'local' };
   document.getElementById('ics-count-wrap').classList.toggle('hidden', mode === 'roadmap');
   renderIcsModalPreview();
   document.getElementById('ics-modal').classList.remove('hidden');
@@ -967,6 +973,8 @@ function openIcsModal(mode = 'next') {
 function closeIcsModal() { document.getElementById('ics-modal').classList.add('hidden'); }
 function setIcsQuickTime(tStr) { icsContext.time = tStr; renderIcsModalPreview(); }
 function onIcsOptionChange() {
+  const sdVal = document.getElementById('ics-start-date-input')?.value;
+  if (sdVal) icsContext.startDate = sdVal;
   icsContext.time = document.getElementById('ics-time-input')?.value || '18:00';
   icsContext.alarmMin = Number(document.getElementById('ics-alarm-select')?.value ?? 60);
   icsContext.count = Number(document.getElementById('ics-count-select')?.value || 4);
