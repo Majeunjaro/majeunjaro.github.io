@@ -2494,18 +2494,85 @@
           <div class="rounded-lg bg-emerald-50 border border-emerald-200/70 px-2.5 py-1.5 text-[10px] font-bold text-emerald-900 leading-snug">
             ✓ 무료 등급 · 카드 등록 불필요 · 내 기기 브라우저에만 저장 (서버 전송 없음)
           </div>
-          <p class="text-slate-700 leading-relaxed font-extrabold">무료 Gemini API 키 6단계 연결 (처음 1회만):</p>
-          <ol class="list-decimal list-inside text-[10px] text-slate-600 space-y-1 leading-relaxed">
-            <li><strong class="text-slate-800">aistudio.google.com/apikey</strong>에 접속해 <strong>개인 구글 계정(@gmail.com)</strong>으로 로그인합니다. <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="ml-1 inline-flex items-center px-1.5 py-0.5 rounded bg-indigo-100 hover:bg-indigo-200 text-indigo-700 font-bold no-underline">새창 ↗</a></li>
-            <li>환영 화면이 뜨면 검은색 <strong>시작하기 →</strong> 버튼을 누릅니다. <span class="text-slate-400">(바로 API 키 화면이 열리면 6번으로 이동)</span></li>
-            <li>“방문한 목적이 무엇인가요?” 화면에서 <strong>Gemini API 시작하기</strong> 선택 → <strong>계속 →</strong></li>
-            <li>“빌드를 시작하기 전에” 화면에서 <strong>맨 위 필수(*) 체크박스</strong>만 체크 → <strong>계속 →</strong> <span class="text-slate-400">(뉴스레터는 선택)</span></li>
-            <li>“첫 번째 API 호출하기” 코드 창은 무시하고 <strong>AI Studio로 이동 →</strong></li>
-            <li><strong>API 키</strong> 화면에서 이미 있는 키(파란 글씨 <code class="px-0.5 rounded bg-slate-200 text-slate-700">...</code>)를 눌러 <strong>API 키 세부정보</strong> 창을 연 뒤, <strong>API 키</strong> 줄 오른쪽 <strong>복사 아이콘(겹친 네모)</strong> 또는 맨 아래 <strong>키 복사</strong> 버튼을 눌러 복사하고 아래 칸에 붙여넣어 <strong>저장</strong>합니다. <span class="text-slate-400">(키가 없으면 우측 상단 <strong>API 키 만들기</strong> 먼저)</span></li>
-          </ol>
-          <div class="rounded-lg bg-amber-50/90 border border-amber-200/80 px-2.5 py-1.5 text-[10px] text-amber-900 space-y-0.5 leading-relaxed">
-            <div>📱 <strong>모바일 팁</strong>: 키 목록이 비어 보이면 <strong>API 키</strong> 제목 바로 아래 <strong>모든 프로젝트 ⌄</strong> 버튼을 눌러 본인 프로젝트(예: <strong>Gemini</strong>)를 직접 선택하거나, 우측 상단 <strong>API 키 만들기</strong>를 바로 누르세요.</div>
-            <div>💡 <strong>permission denied</strong> 오류 시: 구글 계정이 여러 개 로그인된 상태일 때 자주 발생합니다. <strong>시크릿 탭</strong>에서 개인 <code class="px-0.5 rounded bg-amber-100">@gmail.com</code> 1개만 로그인해 보세요.</div>
+          <div class="rounded-xl bg-white border border-indigo-200/80 p-3 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[11px] font-extrabold text-slate-900">무료 API 키 발급 따라하기</span>
+                <span id="api-wiz-step-label" class="px-1.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-[10px] font-extrabold">1 / 4 단계</span>
+              </div>
+              <button id="api-wiz-all-btn" type="button" onclick="toggleApiWizardAll()" class="text-[10px] font-bold text-slate-400 hover:text-indigo-600 underline">전체 한눈에</button>
+            </div>
+            <div class="flex items-center gap-2">
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" data-api-wiz-pill="1" onclick="setApiWizardStep(1)" class="w-6 h-6 rounded-full bg-indigo-600 text-white text-[10px] font-extrabold shadow-xs">1</button>
+                <button type="button" data-api-wiz-pill="2" onclick="setApiWizardStep(2)" class="w-6 h-6 rounded-full bg-white text-slate-400 border border-slate-200 text-[10px] font-bold">2</button>
+                <button type="button" data-api-wiz-pill="3" onclick="setApiWizardStep(3)" class="w-6 h-6 rounded-full bg-white text-slate-400 border border-slate-200 text-[10px] font-bold">3</button>
+                <button type="button" data-api-wiz-pill="4" onclick="setApiWizardStep(4)" class="w-6 h-6 rounded-full bg-white text-slate-400 border border-slate-200 text-[10px] font-bold">4</button>
+              </div>
+              <div class="flex-1 h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                <div id="api-wiz-progress" class="h-full bg-indigo-600 rounded-full transition-all" style="width:25%"></div>
+              </div>
+            </div>
+
+            <!-- 1단계 -->
+            <div data-api-wiz-pane="1" class="space-y-2 pt-1">
+              <div class="text-xs font-extrabold text-slate-900">1단계. Google AI Studio 접속 &amp; 구글 로그인</div>
+              <p class="text-[11px] text-slate-600 leading-relaxed">아래 버튼으로 접속해 <strong>개인 구글 계정(@gmail.com)</strong>으로 로그인한 뒤, 환영 화면이 뜨면 검은색 <strong>시작하기 →</strong>를 누르세요.</p>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="flex-1 text-center py-2 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-extrabold no-underline shadow-xs">🔗 AI Studio 열기 ↗</a>
+                <button type="button" onclick="copyAiStudioUrl()" class="py-2 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-[11px] font-bold shrink-0">📋 주소 복사</button>
+              </div>
+              <p class="text-[10px] text-slate-500 leading-snug">📱 웹앱(홈 화면)에서 내부 창이 불편하면 <strong>주소 복사</strong> 후 Safari·Chrome에 붙여넣어 열어주세요.</p>
+              <div class="flex justify-end pt-1">
+                <button type="button" onclick="setApiWizardStep(2)" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-extrabold">로그인했어요 · 다음 →</button>
+              </div>
+            </div>
+
+            <!-- 2단계 -->
+            <div data-api-wiz-pane="2" class="hidden space-y-2 pt-1">
+              <div class="text-xs font-extrabold text-slate-900">2단계. 목적 선택 · 약관 동의 (빨간 네모만 클릭!)</div>
+              <p class="text-[11px] text-slate-600 leading-relaxed">① <strong>Gemini API 시작하기</strong> → <strong>계속 →</strong><br>② <strong>맨 위 필수(*) 체크박스</strong>만 체크 → <strong>계속 →</strong><br>③ 코드 화면은 무시하고 <strong>AI Studio로 이동 →</strong></p>
+              <div class="grid grid-cols-2 gap-1.5">
+                <img src="./assets/guide-api-m1.jpg" alt="Gemini API 시작하기 선택" loading="lazy" class="w-full max-h-[220px] object-contain rounded-lg border border-slate-200 bg-slate-50" />
+                <img src="./assets/guide-api-m2.jpg" alt="필수 체크박스 동의" loading="lazy" class="w-full max-h-[220px] object-contain rounded-lg border border-slate-200 bg-slate-50" />
+              </div>
+              <div class="flex items-center justify-between pt-1">
+                <button type="button" onclick="setApiWizardStep(1)" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-bold">← 이전</button>
+                <button type="button" onclick="setApiWizardStep(3)" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-extrabold">완료했어요 · 다음 →</button>
+              </div>
+            </div>
+
+            <!-- 3단계 -->
+            <div data-api-wiz-pane="3" class="hidden space-y-2 pt-1">
+              <div class="text-xs font-extrabold text-slate-900">3단계. API 키 만들기 &amp; 복사하기</div>
+              <p class="text-[11px] text-slate-600 leading-relaxed">① 우측 상단 <strong>API 키 만들기</strong> 클릭<br>② 프로젝트 선택에서 <strong>+ 프로젝트 만들기</strong>를 누를 때 기본 한글 이름(<code>Gemini 프로젝트</code>)을 <strong>영어(예: my-gemini)</strong>로 꼭 바꿔주세요!<br>③ 생성된 파란 키 이름을 눌러 <strong>API 키 세부정보</strong>에서 <strong>키 복사</strong> 클릭</p>
+              <div class="grid grid-cols-2 gap-1.5">
+                <img src="./assets/guide-api-m3.jpg" alt="API 키 만들기 위치" loading="lazy" class="w-full max-h-[220px] object-contain rounded-lg border border-slate-200 bg-slate-50" />
+                <img src="./assets/guide-api-m4.jpg" alt="프로젝트 이름 영어로 변경" loading="lazy" class="w-full max-h-[220px] object-contain rounded-lg border border-slate-200 bg-slate-50" />
+              </div>
+              <details class="rounded-lg bg-amber-50/90 border border-amber-200/80 px-2.5 py-1.5 text-[10px] text-amber-950">
+                <summary class="font-extrabold cursor-pointer select-none">❓ 키가 안 보이거나 오류가 나요 (눌러서 해결)</summary>
+                <div class="mt-1.5 space-y-1.5 leading-relaxed text-amber-900">
+                  <div>• <strong>“API 키를 만들 수 없음”</strong> 팝업이 뜨면: <a href="https://console.cloud.google.com" target="_blank" rel="noopener noreferrer" class="font-extrabold text-indigo-700 underline">Google Cloud 콘솔 ↗</a>에 들어가 <strong>서비스 약관 동의</strong> → 새 프로젝트 <strong>만들기</strong>(상단 $300 체험판 배너는 무시) 후 돌아와서 <strong>프로젝트 가져오기</strong>를 누르세요.</div>
+                  <div>• <strong>목록이 비어 보일 때</strong>: <strong>API 키</strong> 제목 아래 <strong>모든 프로젝트 ⌄</strong>를 눌러 본인 프로젝트(예: Gemini)를 직접 선택하세요.</div>
+                  <div>• <strong>permission denied</strong> 오류: 구글 계정이 여러 개 로그인된 상태입니다. <strong>시크릿 탭</strong>에서 개인 <code>@gmail.com</code> 1개만 로그인해 보세요.</div>
+                </div>
+              </details>
+              <div class="flex items-center justify-between pt-1">
+                <button type="button" onclick="setApiWizardStep(2)" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-bold">← 이전</button>
+                <button type="button" onclick="setApiWizardStep(4)" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-extrabold">키 복사했어요 · 다음 →</button>
+              </div>
+            </div>
+
+            <!-- 4단계 -->
+            <div data-api-wiz-pane="4" class="hidden space-y-2 pt-1">
+              <div class="text-xs font-extrabold text-emerald-700">4단계. 이제 붙여넣고 저장하면 끝! 🎉</div>
+              <p class="text-[11px] text-slate-600 leading-relaxed">바로 아래 <strong>📋 붙여넣기</strong> 버튼을 누르고 오른쪽 <strong>저장</strong>을 누르면 한 번 등록으로 모든 AI 기능이 계속 열립니다.</p>
+              <div class="flex items-center justify-between pt-1">
+                <button type="button" onclick="setApiWizardStep(3)" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-bold">← 이전</button>
+                <button type="button" onclick="setApiWizardStep(1)" class="text-[10px] font-bold text-slate-400 hover:text-indigo-600">처음부터 다시 보기</button>
+              </div>
+            </div>
           </div>
           <div class="rounded-lg bg-white border border-slate-200/80 px-2.5 py-2 space-y-1 text-[10px] text-slate-600">
             <div class="font-extrabold text-slate-800">등록하면 바로 열리는 AI 기능 8가지</div>
@@ -2903,15 +2970,15 @@
   <!-- =========================================================================
        분리된 7개 자바스크립트 모듈 로드 (순서 유지 · 캐시 방지 버전 적용)
        ========================================================================= -->
-  <script src="./js/core.js?v=20261220c"></script>
+  <script src="./js/core.js?v=20261221g"></script>
   <script src="./js/dashboard.js?v=20261221f"></script>
   <script src="./js/injections.js?v=20261221a"></script>
   <script src="./js/stock.js?v=20261221f"></script>
   <script src="./js/simulator.js?v=20261215"></script>
-  <script src="./js/body.js?v=20261221d"></script>
+  <script src="./js/body.js?v=20261221g"></script>
   <script src="./js/meals.js?v=20261221b"></script>
   <script src="./js/workouts.js?v=20261221d"></script>
-  <script src="./js/demo.js?v=20261221e"></script>
+  <script src="./js/demo.js?v=20261221g"></script>
   <script type="module" src="./js/cloud.js?v=20261221f"></script>
   <script>
     if (typeof renderCurrentTab === 'function') renderCurrentTab();

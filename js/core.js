@@ -713,16 +713,51 @@ async function triggerNativePwaInstall() {
   if (!deferredPwaPrompt) return;
   try { deferredPwaPrompt.prompt(); const c = await deferredPwaPrompt.userChoice; if (c?.outcome === 'accepted') { deferredPwaPrompt = null; closePwaInstallModal(); } } catch (_) {}
 }
+function isKakaoInApp() {
+  try { return /KAKAOTALK/i.test(navigator.userAgent || ''); } catch { return false; }
+}
+function openInExternalBrowser(targetUrl) {
+  const url = targetUrl || window.location.href;
+  if (isKakaoInApp()) {
+    window.location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(url);
+    return;
+  }
+  if (/Android/i.test(navigator.userAgent || '')) {
+    const clean = url.replace(/^https?:\/\//i, '');
+    window.location.href = `intent://${clean}#Intent;scheme=https;action=android.intent.action.VIEW;end`;
+    return;
+  }
+  if (navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(url).then(() => {
+      if (typeof showToast === 'function') showToast('주소를 복사했습니다! Safari·Chrome 주소창에 붙여넣어 열어주세요.');
+    }).catch(() => {});
+  }
+}
+(function tryKakaoAutoEscape() {
+  try {
+    if (!isKakaoInApp()) return;
+    if (sessionStorage.getItem('mj_kakao_escape_v1')) return;
+    sessionStorage.setItem('mj_kakao_escape_v1', '1');
+    window.location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(window.location.href);
+  } catch (_) {}
+})();
+
 function openPwaInstallModal() {
   const bodyEl = document.getElementById('pwa-install-modal-body'), nativeBtn = document.getElementById('pwa-modal-native-btn');
   if (!bodyEl) return;
-  if (nativeBtn) nativeBtn.classList.toggle('hidden', !deferredPwaPrompt);
+  if (nativeBtn) nativeBtn.classList.toggle('hidden', !deferredPwaPrompt || isKakaoInApp());
+  const kakaoBox = isKakaoInApp() ? `
+    <div class="rounded-xl bg-amber-50 border border-amber-300 p-3.5 space-y-2 text-amber-950">
+      <div class="font-extrabold text-xs">💬 카카오톡 브라우저로 열려 있어요</div>
+      <p class="text-[11px] leading-relaxed text-amber-900">카카오톡 안에서는 구글 로그인과 홈 화면 앱 설치가 제한됩니다. 아래 버튼으로 Safari·Chrome에서 먼저 연 뒤 설치해 주세요.</p>
+      <button type="button" onclick="openInExternalBrowser()" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold shadow-xs transition-colors">🚀 외부 브라우저(Safari·Chrome)로 열기</button>
+    </div>` : '';
   if (isStandaloneMode()) {
     bodyEl.innerHTML = `<div class="rounded-xl bg-emerald-50 border border-emerald-200 p-3.5 text-emerald-900"><div class="font-extrabold mb-1">✅ 이미 웹앱으로 실행 중입니다</div><p class="text-[11px] leading-relaxed">홈 화면에 추가된 앱 모드로 편리하게 이용하고 계십니다.</p></div>`;
   } else if (isIosDevice()) {
-    bodyEl.innerHTML = `<div class="rounded-xl bg-indigo-50/80 border border-indigo-200 p-3.5"><div class="font-extrabold text-indigo-900">🍎 아이폰 · 아이패드 (Safari) 홈 화면 추가</div></div><ol class="space-y-2 text-xs"><li class="rounded-xl bg-slate-50 border p-3"><strong>1단계.</strong> 하단 <strong>공유 버튼(□↑)</strong> 누르기</li><li class="rounded-xl bg-slate-50 border p-3"><strong>2단계.</strong> <strong>[홈 화면에 추가]</strong> 선택</li><li class="rounded-xl bg-slate-50 border p-3"><strong>3단계.</strong> 오른쪽 위 <strong>[추가]</strong> 누르기</li></ol>`;
+    bodyEl.innerHTML = `${kakaoBox}<div class="rounded-xl bg-indigo-50/80 border border-indigo-200 p-3.5"><div class="font-extrabold text-indigo-900">🍎 아이폰 · 아이패드 (Safari) 홈 화면 추가</div></div><ol class="space-y-2 text-xs"><li class="rounded-xl bg-slate-50 border p-3"><strong>1단계.</strong> 하단 <strong>공유 버튼(□↑)</strong> 누르기</li><li class="rounded-xl bg-slate-50 border p-3"><strong>2단계.</strong> <strong>[홈 화면에 추가]</strong> 선택</li><li class="rounded-xl bg-slate-50 border p-3"><strong>3단계.</strong> 오른쪽 위 <strong>[추가]</strong> 누르기</li></ol>`;
   } else {
-    bodyEl.innerHTML = `<div class="rounded-xl bg-indigo-50/80 border border-indigo-200 p-3.5"><div class="font-extrabold text-indigo-900">📱 안드로이드 · PC 설치 방법</div></div><div class="space-y-2"><div class="rounded-xl bg-slate-50 border p-3"><div class="font-extrabold mb-1">• 안드로이드 (크롬·삼성인터넷)</div><p class="text-[11px] text-slate-600">우측 상단 <strong>메뉴(⋮ 또는 ≡) → [앱 설치]</strong> 또는 <strong>[홈 화면에 추가]</strong> 선택</p></div><div class="rounded-xl bg-slate-50 border p-3"><div class="font-extrabold mb-1">• PC (Chrome·Edge)</div><p class="text-[11px] text-slate-600">주소창 오른쪽 끝 <strong>설치 아이콘(🖥️↓)</strong> 클릭</p></div></div>`;
+    bodyEl.innerHTML = `${kakaoBox}<div class="rounded-xl bg-indigo-50/80 border border-indigo-200 p-3.5"><div class="font-extrabold text-indigo-900">📱 안드로이드 · PC 설치 방법</div></div><div class="space-y-2"><div class="rounded-xl bg-slate-50 border p-3"><div class="font-extrabold mb-1">• 안드로이드 (크롬·삼성인터넷)</div><p class="text-[11px] text-slate-600">우측 상단 <strong>메뉴(⋮ 또는 ≡) → [앱 설치]</strong> 또는 <strong>[홈 화면에 추가]</strong> 선택</p></div><div class="rounded-xl bg-slate-50 border p-3"><div class="font-extrabold mb-1">• PC (Chrome·Edge)</div><p class="text-[11px] text-slate-600">주소창 오른쪽 끝 <strong>설치 아이콘(🖥️↓)</strong> 클릭</p></div></div>`;
   }
   document.getElementById('pwa-install-modal').classList.remove('hidden');
 }

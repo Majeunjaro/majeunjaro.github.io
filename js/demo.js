@@ -424,7 +424,21 @@ function exitDemoMode() {
   activeDemoTourTab = 'dashboard';
   renderDemoBanner();
   const hasRealInj = Array.isArray(state?.injections) && state.injections.length > 0;
-  if (!hasRealInj && typeof openConfirm === 'function') {
+  const inKakao = typeof isKakaoInApp === 'function' && isKakaoInApp();
+  const isPwa = typeof isStandaloneMode === 'function' && isStandaloneMode();
+  if (inKakao && typeof openConfirm === 'function') {
+    openConfirm(
+      '체험을 마치셨나요?',
+      '카카오톡 안에서는 구글 로그인과 홈 화면 앱 추가가 제한돼요. 지금 Safari·Chrome 외부 브라우저로 열어 웹앱으로 추가해 볼까요?',
+      () => { if (typeof openInExternalBrowser === 'function') openInExternalBrowser(); }
+    );
+  } else if (!isPwa && typeof openConfirm === 'function') {
+    openConfirm(
+      '체험을 마치셨나요?',
+      '홈 화면에 웹앱으로 추가해 두면 매일 1초 만에 열 수 있어요. 지금 앱 설치 안내를 볼까요?',
+      () => { if (typeof handlePwaInstallClick === 'function') handlePwaInstallClick(); }
+    );
+  } else if (!hasRealInj && typeof openConfirm === 'function') {
     openConfirm(
       '체험을 마치셨나요?',
       '내 기록은 아직 비어 있어요. 지금 [투약 기록] 탭으로 이동해 첫 주사일을 바로 등록해 볼까요?',

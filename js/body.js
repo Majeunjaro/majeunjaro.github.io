@@ -1943,3 +1943,55 @@ function switchBodySubtab(sub) {
     setTimeout(() => { try { charts.body?.resize?.(); } catch (_) {} }, 30);
   }
 }
+
+// =========================================================================
+// 무료 Gemini API 키 4단계 위저드 컨트롤러
+// =========================================================================
+let apiWizardStep = 1;
+let apiWizardShowAll = false;
+
+function setApiWizardStep(step) {
+  apiWizardShowAll = false;
+  apiWizardStep = Math.max(1, Math.min(4, Number(step) || 1));
+  renderApiWizardState();
+  if (apiWizardStep === 4) {
+    setTimeout(() => { document.getElementById('custom-api-key-input')?.focus(); }, 60);
+  }
+}
+
+function toggleApiWizardAll() {
+  apiWizardShowAll = !apiWizardShowAll;
+  renderApiWizardState();
+}
+
+function copyAiStudioUrl() {
+  const url = 'https://aistudio.google.com/apikey';
+  if (navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(url)
+      .then(() => { if (typeof showToast === 'function') showToast('주소를 복사했습니다! Safari·Chrome 주소창에 붙여넣어 열어주세요.'); })
+      .catch(() => { if (typeof showToast === 'function') showToast('aistudio.google.com/apikey 주소를 직접 입력해 주세요.', 'error'); });
+  }
+}
+
+function renderApiWizardState() {
+  const bar = document.getElementById('api-wiz-progress');
+  const label = document.getElementById('api-wiz-step-label');
+  const allBtn = document.getElementById('api-wiz-all-btn');
+  if (bar) bar.style.width = `${apiWizardShowAll ? 100 : (apiWizardStep * 25)}%`;
+  if (label) label.textContent = apiWizardShowAll ? '전체 4단계 보기' : `${apiWizardStep} / 4 단계`;
+  if (allBtn) allBtn.textContent = apiWizardShowAll ? '단계별로 보기' : '전체 한눈에';
+  document.querySelectorAll('[data-api-wiz-pill]').forEach(btn => {
+    const s = Number(btn.getAttribute('data-api-wiz-pill'));
+    const active = !apiWizardShowAll && s === apiWizardStep;
+    const done = !apiWizardShowAll && s < apiWizardStep;
+    btn.className = active
+      ? 'w-6 h-6 rounded-full bg-indigo-600 text-white text-[10px] font-extrabold shadow-xs transition-colors'
+      : done
+        ? 'w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-300 text-[10px] font-extrabold transition-colors'
+        : 'w-6 h-6 rounded-full bg-white text-slate-400 border border-slate-200 text-[10px] font-bold transition-colors';
+  });
+  document.querySelectorAll('[data-api-wiz-pane]').forEach(pane => {
+    const s = Number(pane.getAttribute('data-api-wiz-pane'));
+    pane.classList.toggle('hidden', !apiWizardShowAll && s !== apiWizardStep);
+  });
+}
