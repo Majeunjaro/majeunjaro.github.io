@@ -67,6 +67,105 @@
       if (pref.mode === 'dark') document.documentElement.classList.add('dark');
     } catch (_) {}
   </script>
+
+  <!-- Toss-Style Minimal Design Layer (Sub-pages) -->
+  <style id="mj-toss-skin-sub">
+    :root {
+      --mj-bg: #f2f4f6;
+      --mj-surface: #ffffff;
+      --mj-surface-sub: #f2f4f6;
+      --mj-ink: #191f28;
+      --mj-ink-sub: #4e5968;
+      --mj-line: #e5e8eb;
+      --mj-accent: #3182f6;
+      --mj-accent-hover: #1b64da;
+    }
+    html.dark {
+      --mj-bg: #101012;
+      --mj-surface: #1b1b1f;
+      --mj-surface-sub: #26262c;
+      --mj-ink: #f2f4f6;
+      --mj-ink-sub: #b0b8c1;
+      --mj-line: #2c2c34;
+    }
+    body {
+      background-color: var(--mj-bg) !important;
+      color: var(--mj-ink) !important;
+      letter-spacing: -0.015em;
+      -webkit-font-smoothing: antialiased;
+    }
+    header {
+      background: rgba(255, 255, 255, 0.92) !important;
+      backdrop-filter: saturate(180%) blur(16px);
+      -webkit-backdrop-filter: saturate(180%) blur(16px);
+      border-bottom: 1px solid var(--mj-line) !important;
+      box-shadow: none !important;
+    }
+    html.dark header {
+      background: rgba(27, 27, 31, 0.90) !important;
+    }
+    main .bg-white.rounded-2xl,
+    main .rounded-2xl.shadow-sm,
+    main article.bg-white,
+    main section.bg-white,
+    main .bg-gradient-to-r.rounded-2xl,
+    main .bg-gradient-to-br.rounded-2xl {
+      background: var(--mj-surface) !important;
+      border: 1px solid transparent !important;
+      box-shadow: none !important;
+      border-radius: 20px !important;
+    }
+    html.dark main .bg-white.rounded-2xl,
+    html.dark main .rounded-2xl.shadow-sm,
+    html.dark main article.bg-white,
+    html.dark main section.bg-white {
+      border-color: var(--mj-line) !important;
+    }
+    main h1, main h2, main h3, main h4 {
+      color: var(--mj-ink) !important;
+      letter-spacing: -0.025em;
+    }
+    main p, main li {
+      color: var(--mj-ink-sub);
+    }
+    main a.bg-indigo-600,
+    main button.bg-indigo-600,
+    header a.bg-indigo-600 {
+      background-color: var(--mj-accent) !important;
+      border-color: var(--mj-accent) !important;
+      color: #ffffff !important;
+      box-shadow: none !important;
+      border-radius: 12px !important;
+    }
+    main a.bg-indigo-600:hover,
+    main button.bg-indigo-600:hover,
+    header a.bg-indigo-600:hover {
+      background-color: var(--mj-accent-hover) !important;
+    }
+    main .shadow-sm,
+    main .shadow-xs {
+      box-shadow: none !important;
+    }
+    main input, main select, main textarea {
+      background-color: var(--mj-surface-sub) !important;
+      border: 1px solid transparent !important;
+      border-radius: 12px !important;
+      color: var(--mj-ink) !important;
+    }
+    main input:focus, main select:focus, main textarea:focus {
+      background-color: var(--mj-surface) !important;
+      border-color: var(--mj-accent) !important;
+      outline: none !important;
+    }
+    main .rounded-xl.border {
+      border-color: var(--mj-line) !important;
+      box-shadow: none !important;
+    }
+    footer {
+      border-top: 1px solid var(--mj-line) !important;
+      background: transparent !important;
+    }
+  </style>
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
 
