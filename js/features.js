@@ -12,9 +12,10 @@ const COST_STORAGE_KEY = 'mj_cost_config_v1';
 
 function defaultCostConfig() {
   return {
-    unit: 'pen', // 'pen' | 'box'
+    unit: 'pen', // 'pen' | 'box' | 'kwikpen'
     consultFee: 0,
     prices: { '2.5': 0, '5': 0, '7.5': 0, '10': 0, '12.5': 0, '15': 0 },
+    kwikpenPrices: { '2.5': 0, '5': 0, '7.5': 0, '10': 0, '12.5': 0, '15': 0 },
     fx: { jpy100: 950, cny1: 195, updatedAt: 0 },
     purchases: [] // [{ id, date, penType, dose, qty, unit, currency, amount, consultFee, fxRate, krwTotal, memo, stockHistoryId }]
   };
@@ -30,9 +31,10 @@ function getCostConfig() {
   }
   if (!src || typeof src !== 'object') return def;
   return {
-    unit: src.unit === 'box' ? 'box' : 'pen',
+    unit: (src.unit === 'box' || src.unit === 'kwikpen') ? src.unit : 'pen',
     consultFee: Math.max(0, Number(src.consultFee || 0)),
     prices: { ...def.prices, ...(src.prices || {}) },
+    kwikpenPrices: { ...def.kwikpenPrices, ...(src.kwikpenPrices || {}) },
     fx: {
       jpy100: Math.max(1, Number(src.fx?.jpy100 || def.fx.jpy100)),
       cny1: Math.max(1, Number(src.fx?.cny1 || def.fx.cny1)),

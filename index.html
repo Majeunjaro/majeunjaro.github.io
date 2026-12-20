@@ -1280,6 +1280,9 @@
               <p class="text-[11px] text-slate-500">개봉 중인 퀵펜 잔여량과 미개봉 퀵펜 재고를 클릭 수와 함께 일정으로 관리합니다.</p>
             </div>
             <div class="flex flex-wrap items-center gap-1.5">
+              <button id="kp-rm-btn-custom" type="button" onclick="toggleKpCustomRoadmapEditor()" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-bold transition-colors">✏️ 직접 설정</button>
+              <button id="kp-rm-btn-standard" type="button" onclick="applyKwikpenPreset('standard')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors">정량 (4회/펜)</button>
+              <button id="kp-rm-btn-split" type="button" onclick="toggleKpSplitBar()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors">나눠맞기</button>
               <span id="kp-roadmap-total-badge" class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700">0회분</span>
               <select id="kp-roadmap-ai-goal-select" class="px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50/70 text-indigo-800 text-xs font-bold focus:outline-none">
                 <option value="balanced">목표: 균형 감량</option>
@@ -1291,9 +1294,44 @@
               <button id="btn-kp-roadmap-ai" type="button" onclick="runKwikpenRoadmapAiRecommend()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-xs transition-colors disabled:opacity-60">✨ AI 로드맵 추천</button>
             </div>
           </div>
+          <div id="kp-split-bar" class="hidden rounded-xl bg-slate-50 border border-slate-200 p-3 flex flex-wrap items-center gap-2 text-xs">
+            <span class="font-extrabold text-slate-700">보유량 기준 나눠맞기:</span>
+            <select id="kp-split-dose-select" class="px-2 py-1.5 rounded-lg border border-slate-300 bg-white font-bold text-slate-800">
+              <option value="1.25">1.25 mg</option>
+              <option value="2.5">2.5 mg</option>
+              <option value="3.75">3.75 mg</option>
+              <option value="5" selected>5 mg</option>
+              <option value="6.25">6.25 mg</option>
+              <option value="7.5">7.5 mg</option>
+              <option value="10">10 mg</option>
+              <option value="12.5">12.5 mg</option>
+            </select>
+            <select id="kp-split-interval-select" class="px-2 py-1.5 rounded-lg border border-slate-300 bg-white font-bold text-slate-800">
+              <option value="3.5">3.5일 주기</option>
+              <option value="4">4일 주기</option>
+              <option value="5">5일 주기</option>
+              <option value="6">6일 주기</option>
+              <option value="7" selected>7일 주기</option>
+              <option value="10">10일 주기</option>
+              <option value="14">14일 주기</option>
+            </select>
+            <button type="button" onclick="applyKwikpenPreset('split')" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold">보유량으로 생성</button>
+            <button type="button" onclick="toggleKpSplitBar(false)" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-600 font-bold">닫기</button>
+          </div>
+          <div id="kp-custom-roadmap-editor" class="hidden rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-2.5 text-xs">
+            <div class="flex items-center justify-between">
+              <span class="font-extrabold text-slate-800">✏️ 퀵펜 단계별 직접 설정</span>
+              <button type="button" onclick="addKpCustomStageRow()" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-[11px] font-bold text-slate-700">+ 단계 추가</button>
+            </div>
+            <div id="kp-custom-roadmap-rows" class="space-y-2"></div>
+            <div class="flex items-center justify-end gap-2 pt-1">
+              <button type="button" onclick="toggleKpCustomRoadmapEditor(false)" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-600 font-bold">취소</button>
+              <button type="button" onclick="applyKpManualCustomRoadmap()" class="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold">로드맵 적용</button>
+            </div>
+          </div>
           <div id="kp-roadmap-ai-box" class="hidden rounded-xl bg-indigo-50/70 border border-indigo-200/80 p-3.5 text-xs leading-relaxed text-slate-800"></div>
           <div id="kp-roadmap-body" class="space-y-2"></div>
-          <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-100">
+          <div id="kp-roadmap-ics-wrap" class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-100">
             <button type="button" onclick="openIcsModal('kwikpen_roadmap')" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold transition-colors">📅 퀵펜 로드맵 캘린더 등록 (.ics)</button>
           </div>
         </div>
@@ -1352,8 +1390,8 @@
           <div id="kp-warning-box" class="hidden rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-xs text-amber-900 leading-relaxed"></div>
 
           <div class="flex flex-wrap items-center gap-2 pt-1">
-            <button type="button" onclick="applyKwikpenToRegimen()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition-colors">
-              내 기본 주기로 적용
+            <button id="kp-apply-regimen-btn" type="button" onclick="applyKwikpenToRegimen()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition-colors">
+              계산값으로 바로 적용
             </button>
             <button type="button" onclick="applyKwikpenToSim()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition-colors">
               📈 농도 시뮬레이터로 비교
@@ -3404,7 +3442,7 @@
   <script src="./js/core.js?v=20261221x"></script>
   <script src="./js/dashboard.js?v=20261221n"></script>
   <script src="./js/injections.js?v=20261221a"></script>
-  <script src="./js/stock.js?v=20261221y"></script>
+  <script src="./js/stock.js?v=20261221aa"></script>
   <script src="./js/simulator.js?v=20261215"></script>
   <script src="./js/body.js?v=20261221s"></script>
   <script src="./js/meals.js?v=20261221c"></script>
@@ -3461,7 +3499,7 @@
 
   <script src="./js/calendar-mini.js?v=20261221e"></script>
   <script src="./js/ai-chat.js?v=20261221b"></script>
-  <script src="./js/features.js?v=20261221h"></script>
+  <script src="./js/features.js?v=20261221i"></script>
   <!-- 대시보드 홈 구성(순서 변경 · 표시/숨김) 모달 -->
   <div id="dash-layout-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-3" onclick="closeDashLayoutModal()">
     <div class="bg-white rounded-2xl max-w-md w-full max-h-[88vh] flex flex-col overflow-hidden shadow-2xl" onclick="event.stopPropagation()">
