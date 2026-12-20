@@ -53,13 +53,14 @@ function quickAddPenStock(qty) {
   const dose = Number(document.getElementById('quick-add-dose').value);
   const penType = document.getElementById('stock-add-pentype')?.value === 'kwikpen' ? 'kwikpen' : 'prefilled';
   const k = String(dose);
+  const inDate = document.getElementById('stock-add-date')?.value || getTodayStr();
   const shId = `sh-${Date.now()}`;
   state.penStock.byDose[k] = Math.min(999, Number(state.penStock.byDose[k] || 0) + qty);
-  state.stockHistory.unshift({ id: shId, date: getTodayStr(), dose, qty, penType });
+  state.stockHistory.unshift({ id: shId, date: inDate, dose, qty, penType });
   if (state.stockHistory.length > 10) state.stockHistory = state.stockHistory.slice(0, 10);
   let purRec = null;
   if (typeof window.recordPurchaseFromStockAdd === 'function') {
-    purRec = window.recordPurchaseFromStockAdd({ penType, dose, qty, stockHistoryId: shId });
+    purRec = window.recordPurchaseFromStockAdd({ penType, dose, qty, stockHistoryId: shId, date: inDate });
   }
   saveAll();
   renderStock();
@@ -1255,4 +1256,16 @@ async function runKwikpenRoadmapAiRecommend() {
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = '✨ AI 로드맵 추천'; }
   }
+}
+
+function quickAddCustomPenStock() {
+  const raw = parseInt(document.getElementById('stock-custom-qty')?.value || '', 10);
+  if (isNaN(raw) || raw < 1) {
+    if (typeof showToast === 'function') showToast('추가할 개수를 1 이상 입력해 주세요.', 'error');
+    return;
+  }
+  const qty = Math.min(999, raw);
+  quickAddPenStock(qty);
+  const el = document.getElementById('stock-custom-qty');
+  if (el) el.value = '';
 }

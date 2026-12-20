@@ -170,21 +170,26 @@ function addCostPurchase(entry) {
   return rec;
 }
 
-function recordPurchaseFromStockAdd({ penType, dose, qty, stockHistoryId }) {
+function recordPurchaseFromStockAdd({ penType, dose, qty, stockHistoryId, date }) {
   const amtEl = document.getElementById('stock-add-price');
   const rawAmt = Number(String(amtEl?.value || '').replace(/[^0-9.]/g, '')) || 0;
   if (rawAmt <= 0) return null;
   const currency = document.getElementById('stock-add-currency')?.value || 'KRW';
   const memo = document.getElementById('stock-add-memo')?.value || '';
   const consultFee = Number(String(document.getElementById('stock-add-consult')?.value || '').replace(/[^0-9]/g, '')) || 0;
-  const rec = addCostPurchase({ penType, dose, qty, currency, amount: rawAmt, consultFee, memo, stockHistoryId });
+  const useDate = date || document.getElementById('stock-add-date')?.value || (typeof getTodayStr === 'function' ? getTodayStr() : new Date().toISOString().slice(0, 10));
+  const rec = addCostPurchase({ date: useDate, penType, dose, qty, currency, amount: rawAmt, consultFee, memo, stockHistoryId });
+  if (currency !== 'KRW') {
+    applyHistoricalFxToPurchase(rec.id).catch(() => {});
+  }
   if (amtEl) amtEl.value = '';
   const memoEl = document.getElementById('stock-add-memo'); if (memoEl) memoEl.value = '';
   const conEl = document.getElementById('stock-add-consult'); if (conEl) conEl.value = '';
+  const pEl = document.getElementById('stock-fx-preview'); if (pEl) { pEl.textContent = ''; pEl.classList.add('hidden'); }
   return rec;
 }
 
-function submitStandalonePurchase() {
+async function submitStandalonePurchase() {
   const date = document.getElementById('pur-date')?.value || '';
   const penType = document.getElementById('pur-pentype')?.value || 'prefilled';
   const dose = Number(document.getElementById('pur-dose')?.value || 5);
@@ -199,7 +204,12 @@ function submitStandalonePurchase() {
   }
   const rec = addCostPurchase({ date, penType, dose, qty, currency, amount, consultFee, memo });
   ['pur-amount', 'pur-consult', 'pur-memo'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
-  if (typeof showToast === 'function') showToast(`💰 구매 기록 저장됨 (${formatKrw(rec.krwTotal)})`);
+  if (currency !== 'KRW') {
+    await applyHistoricalFxToPurchase(rec.id);
+    const pEl = document.getElementById('pur-fx-preview'); if (pEl) { pEl.textContent = ''; pEl.classList.add('hidden'); }
+  } else if (typeof showToast === 'function') {
+    showToast(`💰 구매 기록 저장됨 (${formatKrw(rec.krwTotal)})`);
+  }
 }
 
 function deleteCostPurchase(id) {
@@ -371,12 +381,14 @@ function renderCostTracker(skipInputRebuild = false) {
                 <strong class="text-slate-900">${p.dose}mg × ${p.qty}펜</strong>
                 ${p.memo ? `<span class="text-[11px] text-slate-500 truncate">(${escapeHtml(p.memo)})</span>` : ''}
               </div>
-              <div class="text-[11px] text-slate-500">
-                ${origStr}${p.consultFee > 0 ? ` + 진료비 ${formatKrw(p.consultFee)}` : ''} · <strong>펜당 ${perPen}</strong>
+              <div class="text-[11px] text-slate-500 flex flex-wrap items-center gap-1.5">
+                <span>${origStr}${p.consultFee > 0 ? ` + 진료비 ${formatKrw(p.consultFee)}` : ''} · <strong>펜당 ${perPen}</strong></span>
+                ${p.currency !== 'KRW' && p.fxRate ? `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-bold">${p.currency === 'JPY' ? `100엔 ${p.fxRate}원` : `1위안 ${p.fxRate}원`}${p.fxDate ? ` (${p.fxDate})` : ''}</span>` : ''}
               </div>
             </div>
-            <div class="flex items-center gap-2 shrink-0">
+            <div class="flex items-center gap-1.5 shrink-0">
               <span class="font-black text-slate-900">${formatKrw(p.krwTotal)}</span>
+              ${p.currency !== 'KRW' ? `<button type="button" onclick="applyHistoricalFxToPurchase('${p.id}')" class="px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[10px] font-extrabold whitespace-nowrap">💱 그날 환율</button>` : ''}
               <button type="button" onclick="deleteCostPurchase('${p.id}')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-500 hover:text-rose-600 text-[10px] font-bold">삭제</button>
             </div>
           </div>`;
@@ -405,6 +417,77 @@ function renderCostTracker(skipInputRebuild = false) {
     } else {
       kpBox.classList.add('hidden');
     }
+  }
+}
+
+
+// --- 날짜별 과거 환율 조회 (Frankfurter API · 캐시) ---
+const fxHistoryCache = {}; // key: "YYYY-MM-DD|JPY" -> { rate, effectiveDate }
+
+async function fetchHistoricalFxRate(dateStr, currency) {
+  if (!currency || currency === 'KRW') return { rate: 1, effectiveDate: dateStr || '' };
+  const d = (dateStr && /^\d{4}-\d{2}-\d{2}$/.test(dateStr)) ? dateStr : (typeof getTodayStr === 'function' ? getTodayStr() : new Date().toISOString().slice(0, 10));
+  const cKey = `${d}|${currency}`;
+  if (fxHistoryCache[cKey]) return fxHistoryCache[cKey];
+  const cfg = getCostConfig();
+  try {
+    const res = await fetch(`https://api.frankfurter.app/${encodeURIComponent(d)}?from=KRW&to=${encodeURIComponent(currency)}`);
+    if (!res.ok) throw new Error('FX API error');
+    const data = await res.json();
+    const raw = Number(data?.rates?.[currency] || 0);
+    if (raw > 0) {
+      const rate = currency === 'JPY' ? Math.round((100 / raw) * 10) / 10 : Math.round((1 / raw) * 10) / 10;
+      const out = { rate, effectiveDate: data.date || d, isHistorical: true };
+      fxHistoryCache[cKey] = out;
+      return out;
+    }
+  } catch (_) {}
+  const fallbackRate = currency === 'JPY' ? cfg.fx.jpy100 : cfg.fx.cny1;
+  return { rate: fallbackRate, effectiveDate: d, isHistorical: false };
+}
+
+async function updateFxPreview(prefix) {
+  // prefix: 'stock' | 'pur'
+  const dateEl = document.getElementById(prefix === 'stock' ? 'stock-add-date' : 'pur-date');
+  const curEl = document.getElementById(prefix === 'stock' ? 'stock-add-currency' : 'pur-currency');
+  const amtEl = document.getElementById(prefix === 'stock' ? 'stock-add-price' : 'pur-amount');
+  const outEl = document.getElementById(prefix === 'stock' ? 'stock-fx-preview' : 'pur-fx-preview');
+  if (!outEl || !curEl) return;
+  const currency = curEl.value || 'KRW';
+  const dateStr = dateEl?.value || (typeof getTodayStr === 'function' ? getTodayStr() : new Date().toISOString().slice(0, 10));
+  const amount = Number(String(amtEl?.value || '').replace(/[^0-9.]/g, '')) || 0;
+  if (currency === 'KRW') {
+    outEl.textContent = amount > 0 ? `원화 결제: ${formatKrw(amount)}` : '';
+    outEl.classList.toggle('hidden', amount <= 0);
+    return;
+  }
+  outEl.classList.remove('hidden');
+  outEl.textContent = `⏳ ${dateStr} 기준 ${currency} 환율 조회 중...`;
+  const fxInfo = await fetchHistoricalFxRate(dateStr, currency);
+  const unitTxt = currency === 'JPY' ? `100엔 = ${fxInfo.rate}원` : `1위안 = ${fxInfo.rate}원`;
+  const estKrw = amount > 0 ? (currency === 'JPY' ? Math.round(amount * (fxInfo.rate / 100)) : Math.round(amount * fxInfo.rate)) : 0;
+  const srcTag = fxInfo.isHistorical ? (fxInfo.effectiveDate !== dateStr ? `${fxInfo.effectiveDate} 영업일 기준` : `${dateStr} 기준`) : '현재 적용 환율(조회 실패)';
+  outEl.textContent = amount > 0
+    ? `💱 ${srcTag} ${unitTxt} → 약 ${formatKrw(estKrw)}`
+    : `💱 ${srcTag} ${unitTxt}`;
+}
+
+async function applyHistoricalFxToPurchase(id) {
+  const cfg = getCostConfig();
+  const item = cfg.purchases.find(p => p.id === id);
+  if (!item || item.currency === 'KRW') return;
+  const fxInfo = await fetchHistoricalFxRate(item.date, item.currency);
+  const krwDrug = item.currency === 'JPY'
+    ? Math.round(Number(item.amount || 0) * (fxInfo.rate / 100))
+    : Math.round(Number(item.amount || 0) * fxInfo.rate);
+  item.fxRate = fxInfo.rate;
+  item.fxDate = fxInfo.effectiveDate || item.date;
+  item.krwTotal = krwDrug + Number(item.consultFee || 0);
+  saveCostConfig(cfg);
+  renderCostTracker(false);
+  if (typeof showToast === 'function') {
+    const u = item.currency === 'JPY' ? `100엔 ${fxInfo.rate}원` : `1위안 ${fxInfo.rate}원`;
+    showToast(`${item.date} 기준(${u})으로 재계산 완료: ${formatKrw(item.krwTotal)}`);
   }
 }
 
@@ -652,8 +735,11 @@ window.renderConcentrationOverlay = renderConcentrationOverlay;
 window.renderWashoutTimeline = renderWashoutTimeline;
 window.openClinicSummaryModal = openClinicSummaryModal;
 window.closeClinicSummaryModal = closeClinicSummaryModal;
+window.fetchHistoricalFxRate = fetchHistoricalFxRate;
+window.updateFxPreview = updateFxPreview;
+window.applyHistoricalFxToPurchase = applyHistoricalFxToPurchase;
 window.refreshAllExtensionFeatures = refreshAllExtensionFeatures;
 
 document.addEventListener('DOMContentLoaded', () => {
-  setTimeout(refreshAllExtensionFeatures, 400);
+  setTimeout(() => { const sd = document.getElementById('stock-add-date'); if (sd && !sd.value) sd.value = typeof getTodayStr === 'function' ? getTodayStr() : new Date().toISOString().slice(0, 10); refreshAllExtensionFeatures(); }, 400);
 });
