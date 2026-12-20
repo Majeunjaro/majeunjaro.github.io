@@ -2036,7 +2036,7 @@ function copyGuideUrl(url, labelText) {
 function openGuideExternalWithConfirm(url, labelText) {
   const ua = navigator.userAgent || '';
   const isAndroid = /Android/i.test(ua);
-  const isIOS = /iPhone|iPad|iPod/i.test(ua);
+  const isIOS = (typeof isIosDevice === 'function') ? isIosDevice() : /iPhone|iPad|iPod/i.test(ua);
   const isPwa = (typeof isStandaloneMode === 'function') && isStandaloneMode();
   const openNow = () => {
     if (typeof isKakaoInApp === 'function' && isKakaoInApp()) {
@@ -2054,7 +2054,7 @@ function openGuideExternalWithConfirm(url, labelText) {
   if (isAndroid) {
     tipLine = '\n\n📱 내부 창이 열리면 오른쪽 위 [⋮ → 삼성 브라우저에서 열기]를 누르세요!\n↩ 외부 창이 열리면 왼쪽 위 ✕를 눌러 다시 마즌자로로 돌아오세요.';
   } else if (isIOS && isPwa) {
-    tipLine = '\n\n🧭 아이폰 웹앱에서는 창이 열리면 오른쪽 아래 나침반(Safari) 아이콘을 눌러 Safari로 열어주세요.';
+    tipLine = '\n\n🧭 아이폰·아이패드 웹앱에서는 창이 열리면 오른쪽 아래 나침반(Safari) 아이콘을 눌러 Safari로 열어주세요.\n↩ 내부 창의 왼쪽 위 [완료]를 눌러 다시 마즌자로로 돌아오세요.';
   }
   if (typeof openConfirm === 'function') {
     openConfirm(
@@ -2098,7 +2098,11 @@ function renderApiWizardState() {
     pane.classList.toggle('hidden', !apiWizardShowAll && s !== apiWizardStep);
   });
   const isPwa = (typeof isStandaloneMode === 'function') && isStandaloneMode();
+  const isAndroid = /Android/i.test(navigator.userAgent || '');
+  const isIOS = (typeof isIosDevice === 'function') ? isIosDevice() : /iPhone|iPad|iPod/i.test(navigator.userAgent || '');
   document.querySelectorAll('[data-pwa-api-hint]').forEach(el => {
-    el.classList.toggle('hidden', !isPwa);
+    const os = el.getAttribute('data-pwa-api-hint');
+    const show = isPwa && ((os === 'android' && isAndroid) || (os === 'ios' && isIOS));
+    el.classList.toggle('hidden', !show);
   });
 }
