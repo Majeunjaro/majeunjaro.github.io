@@ -92,7 +92,15 @@ function computePenRoadmap(sortedInj) {
     : new Date(`${getTodayStr()}T18:00:00`).getTime();
   const stages = [];
 
-  if (state.roadmapPreset === 'manual') {
+  if (state.roadmapPreset === 'ai_custom' && Array.isArray(state.aiCustomRoadmapStages) && state.aiCustomRoadmapStages.length > 0) {
+    state.aiCustomRoadmapStages.forEach((st, i) => {
+      const dose = Number(st.dose);
+      const interval = Math.max(3.5, Math.min(21, Number(st.interval) || 7));
+      const count = Math.max(1, Math.round(Number(st.count) || 1));
+      const title = String(st.title || `${dose}mg AI 맞춤 ${i + 1}단계`).trim();
+      stages.push({ title, dose, interval, count, isAiCustom: true });
+    });
+  } else if (state.roadmapPreset === 'manual') {
     ownedDoses.forEach((item, idx) => {
       const role = idx === 0 ? '초기/시작 단계' : idx === ownedDoses.length - 1 ? '최종 유지 단계' : '단계별 증량';
       stages.push({ title: `${item.dose}mg 매뉴얼 정석 (7일 주기 · ${role})`, dose: item.dose, interval: 7, count: item.count });
@@ -138,7 +146,9 @@ function computePenRoadmap(sortedInj) {
     } else {
       const intervalConfig = {
         2.5: { s1: 7, s2: 5, label1: '초기 적응', label2: '3.5mg급 증량' },
-        5: { s1: 5, s2: 3.5, label1: '7.5mg급 적응', label2: '10mg급 본게임' },
+        5: state.roadmapPreset === 'balanced'
+          ? { s1: 7, s2: 5, label1: '5mg 정석 적응', label2: '7.5mg급 집중' }
+          : { s1: 5, s2: 3.5, label1: '7.5mg급 적응', label2: '10mg급 본게임' },
         7.5: { s1: 7, s2: 5, label1: '7.5mg 정석', label2: '10.5mg급 증량' },
         10: { s1: 7, s2: 5.5, label1: '10mg 본게임', label2: '12.5mg급 증량' },
         12.5: { s1: 7, s2: 6, label1: '12.5mg 적응', label2: '14.6mg급 증량' }
@@ -684,14 +694,50 @@ function renderStock() {
 
 
 // =========================================================================
-// ✨ 보유 펜 기반 단계별 로드맵 AI 추천 (객관적 데이터 독립 판정 + 바로 적용 버튼)
+// ✨ 보유 펜 기반 단계별 로드맵 AI 추천 (직접 단계 설계 + 바로 적용)
 // =========================================================================
-function applyAiRoadmapPreset(preset) {
-  const valid = ['manual', 'balanced', 'fast', 'long'];
-  const presetMap = { manual: '매뉴얼형 (7일)', balanced: '밸런스형', fast: '빠른 증량', long: '테이퍼링' };
-  if (!valid.includes(preset)) return;
-  setRoadmapPreset(preset);
-  showToast(`AI 추천 '${presetMap[preset]}' 로드맵을 적용했습니다.`);
+let pendingAiRoadmapStages = null;
+
+function applyAiCustomRoadmap() {
+  if (!Array.isArray(pendingAiRoadmapStages) || pendingAiRoadmapStages.length === 0) {
+    showToast('적용할 AI 맞춤 단계가 없습니다. 먼저 추천을 실행해 주세요.', 'error');
+    return;
+  }
+  state.aiCustomRoadmapStages = pendingAiRoadmapStages.map(st => ({ ...st }));
+  state.roadmapPreset = 'ai_custom';
+  if (typeof saveAll === 'function') saveAll();
+  if (state.activeTab === 'simulator' && typeof renderSimulator === 'function') renderSimulator();
+  else renderStock();
+  showToast('AI 맞춤 단계 로드맵을 적용했습니다.');
+}
+
+function normalizeAiRoadmapStages(rawStages, stockEntries) {
+  const allowed = new Map(stockEntries.map(x => [Number(x.dose), Number(x.cnt)]));
+  const used = new Map();
+  const out = [];
+
+  (Array.isArray(rawStages) ? rawStages : []).forEach((st, i) => {
+    const d = Number(st?.dose);
+    if (!allowed.has(d)) return;
+    const left = allowed.get(d) - (used.get(d) || 0);
+    if (left <= 0) return;
+    let cnt = Math.max(1, Math.round(Number(st?.count) || 1));
+    if (cnt > left) cnt = left;
+    const ivRaw = Number(st?.interval);
+    const iv = Number.isFinite(ivRaw) ? Math.max(3.5, Math.min(21, Math.round(ivRaw * 2) / 2)) : 7;
+    const title = String(st?.title || `${d}mg ${iv}일 주기 (${i + 1}단계)`).trim();
+    used.set(d, (used.get(d) || 0) + cnt);
+    out.push({ title, dose: d, interval: iv, count: cnt });
+  });
+
+  // Ensure 100% of owned pens are scheduled if AI missed any remainder
+  stockEntries.forEach(({ dose, cnt }) => {
+    const left = cnt - (used.get(dose) || 0);
+    if (left > 0) {
+      out.push({ title: `${dose}mg 잔여 소진 (7일 주기)`, dose, interval: 7, count: left });
+    }
+  });
+  return out;
 }
 
 async function runRoadmapAiRecommend() {
@@ -708,16 +754,15 @@ async function runRoadmapAiRecommend() {
 
   const btn = document.getElementById('btn-roadmap-ai');
   const box = document.getElementById('roadmap-ai-box');
-  if (btn) { btn.disabled = true; btn.textContent = '✨ 분석 중...'; }
+  if (btn) { btn.disabled = true; btn.textContent = '✨ 설계 중...'; }
   if (box) {
     box.classList.remove('hidden');
-    box.innerHTML = '<span class="text-indigo-700 font-bold">✨ 보유 펜 재고와 최근 기록만 기준으로 가장 적합한 전략을 독립 판정 중입니다...</span>';
+    box.innerHTML = '<span class="text-indigo-700 font-bold">✨ 보유 펜 재고와 최근 기록에 맞춰 AI가 단계별 로드맵을 직접 설계 중입니다...</span>';
   }
 
   try {
     const totalPens = stockEntries.reduce((s, x) => s + x.cnt, 0);
     const stockTxt = stockEntries.map(x => `${x.dose}mg × ${x.cnt}개`).join(', ');
-    const isSingleDose = stockEntries.length === 1;
 
     const allBody = typeof getSortedBodyLogs === 'function' ? getSortedBodyLogs() : [];
     const latestW = allBody.length > 0 ? Number(allBody[allBody.length - 1].weight) : null;
@@ -754,29 +799,31 @@ async function runRoadmapAiRecommend() {
       ? `총 ${allInj.length}회 투약 (최근: ${allInj[allInj.length - 1].date} ${allInj[allInj.length - 1].dose}mg)`
       : '투약 기록 없음';
 
-    const prompt = `당신은 마운자로(터제파타이드) 데이터 분석 도우미입니다. 의학적 진단/처방이 아닌 참고용 재고 활용 방향을 **오직 아래 객관적 데이터만 보고 독립적으로 판단**하세요. 현재 사용자가 어떤 프리셋 버튼을 눌러뒀는지는 전혀 주어지지 않으며, 데이터에 맞는 최적의 전략 1가지를 직접 고르세요.
+    const prompt = `당신은 마운자로(터제파타이드) 데이터 분석 도우미입니다. 의학적 진단/처방이 아닌 **참고용 보유 펜 소진 단계표**를 직접 설계하세요.
+현재 사용자가 어떤 버튼(매뉴얼/밸런스 등)을 눌러뒀는지는 제공되지 않으며, 오직 아래 객관적 데이터만 보고 **2~4단계의 현실적인 로드맵**을 직접 구성하세요.
 
 [객관적 데이터]
 - 현재 투약 설정: ${state.regimen?.dose || '-'}mg / ${state.regimen?.interval || '-'}일 주기
 - 최근 투약 이력: ${injSummary}
-- 보유 프리필드 펜 재고: 총 ${totalPens}개 (${stockTxt})${isSingleDose ? ' [단일 용량 구성]' : ' [복합 용량 구성]'}
+- 보유 프리필드 펜 재고: 총 ${totalPens}개 (${stockTxt})
 - 체중 추세: ${bodySummary}
 - 목표 체중까지 남은 양: ${remainW != null ? `${remainW}kg (목표 ${state.goalWeight}kg)` : '미설정'}
 - 식욕 억제 체감 점수: ${appSummary}
 - 기록된 부작용: ${seSummary}
 
-[선택지 (반드시 아래 영문 키 중 1개만 recommendedPreset으로 선택)]
-- "manual": 매뉴얼형 (7일 정석 주기, 부작용 우려가 있거나 표준 속도로 안정 소진할 때)
-- "balanced": 밸런스형 (주기·체감 균형 유지, 꾸준한 감량 중이며 보유 재고를 무난히 소진할 때)
-- "fast": 빠른 증량 (목표까지 많이 남고 정체/식욕 억제 부족이 뚜렷하며 부작용이 적고 상위 용량 펜이 있거나 적극 소진할 때)
-- "long": 테이퍼링 (목표 체중에 근접했거나 감량이 마무리 단계여서 서서히 간격을 늘려 유지할 때)
+[설계 규칙]
+1. 각 용량별 count의 합계는 반드시 위 보유 재고 개수와 정확히 일치해야 합니다. (없는 용량 사용 금지)
+2. interval은 5, 6, 7, 10, 14일 위주로 무리 없는 간격을 우선 사용하고, 꼭 필요한 경우에만 4~4.5일을 고려하세요. (3.5일 같은 과도한 주2회 고정은 지양)
+3. title은 한국어로 간결하게(예: "5mg 5일 주기 · 집중 감량기").
 
 반드시 순수 JSON으로만 응답하세요:
 {
-  "recommendedPreset": "manual | balanced | fast | long 중 하나",
-  "reason": "수치와 재고 구성을 근거로 이 전략을 1순위로 뽑은 이유 (2문장, 한국어 존댓말)",
-  "whyNotOthers": "나머지 전략 대신 이걸 선택한 구체적 차이 1~2문장",
-  "cautions": ["보유 재고·기록 기준 주의점 1", "주의점 2"]
+  "summaryTitle": "짧은 맞춤 전략명 (예: 5mg 안정 감량 후 유지 전환)",
+  "reason": "수치와 재고를 근거로 왜 이렇게 단계를 나눴는지 2문장 (한국어 존댓말)",
+  "cautions": ["보유 재고·기록 기준 주의점 1", "주의점 2"],
+  "stages": [
+    { "title": "단계 이름", "dose": 5, "interval": 7, "count": 4 }
+  ]
 }`;
 
     const resObj = typeof callGeminiAPI === 'function'
@@ -795,34 +842,48 @@ async function runRoadmapAiRecommend() {
     const jsonMatch = rawText.match(/\{[\s\S]*\}/);
     const parsed = JSON.parse(jsonMatch ? jsonMatch[0] : rawText);
 
-    const presetMap = { manual: '매뉴얼형 (7일)', balanced: '밸런스형', fast: '빠른 증량', long: '테이퍼링' };
-    const recPreset = presetMap[parsed.recommendedPreset] ? parsed.recommendedPreset : 'balanced';
-    const recLabel = presetMap[recPreset];
+    const stages = normalizeAiRoadmapStages(parsed.stages, stockEntries);
+    if (stages.length === 0) throw new Error('유효한 단계를 생성하지 못했습니다.');
+    pendingAiRoadmapStages = stages;
+
+    const titleTxt = escapeHtml(parsed.summaryTitle || 'AI 맞춤 보유 펜 로드맵');
     const reasonTxt = escapeHtml(parsed.reason || '');
-    const whyNotTxt = escapeHtml(parsed.whyNotOthers || '');
     const cautions = Array.isArray(parsed.cautions) ? parsed.cautions.slice(0, 3) : [];
+    const totalDays = Math.round(stages.reduce((s, st) => s + st.interval * st.count, 0));
+
+    const stagesPreviewHtml = stages.map((st, idx) => `
+      <div class="flex items-center justify-between gap-2 bg-white rounded-lg border border-indigo-100 px-3 py-2 text-[11px]">
+        <div class="min-w-0">
+          <span class="font-extrabold text-indigo-700 mr-1.5">${idx + 1}단계</span>
+          <span class="font-bold text-slate-800">${escapeHtml(st.title)}</span>
+          <span class="text-slate-500 ml-1">(${st.dose}mg · ${st.interval}일 주기)</span>
+        </div>
+        <span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-extrabold shrink-0">${st.count}개</span>
+      </div>`).join('');
+
     const cautionHtml = cautions.length > 0
-      ? `<ul class="list-disc list-inside space-y-0.5 text-slate-600 mt-1.5">${cautions.map(c => `<li>${escapeHtml(c)}</li>`).join('')}</ul>`
+      ? `<ul class="list-disc list-inside space-y-0.5 text-slate-600 mt-2 text-[11px]">${cautions.map(c => `<li>${escapeHtml(c)}</li>`).join('')}</ul>`
       : '';
 
-    const isAlreadySame = state.roadmapPreset === recPreset;
+    const isApplied = state.roadmapPreset === 'ai_custom';
 
     if (box) {
       box.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
           <div class="flex items-center gap-2">
-            <span class="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[11px] font-extrabold">🎯 AI 선정: ${recLabel}</span>
-            ${isAlreadySame ? '<span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">현재 적용 중</span>' : ''}
+            <span class="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[11px] font-extrabold">🤖 ${titleTxt}</span>
+            <span class="text-[10px] font-bold text-slate-500">총 ${totalPens}개 · 약 ${totalDays}일</span>
+            ${isApplied ? '<span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">적용됨</span>' : ''}
           </div>
           <button type="button" onclick="document.getElementById('roadmap-ai-box')?.classList.add('hidden')" class="text-[11px] font-bold text-slate-400 hover:text-slate-600">닫기</button>
         </div>
-        <p class="text-slate-800 font-semibold leading-relaxed">${reasonTxt}</p>
-        ${whyNotTxt ? `<p class="text-slate-600 leading-relaxed mt-1">• ${whyNotTxt}</p>` : ''}
+        <p class="text-slate-800 font-semibold leading-relaxed mb-2">${reasonTxt}</p>
+        <div class="space-y-1.5">${stagesPreviewHtml}</div>
         ${cautionHtml}
         <div class="mt-3 pt-2.5 border-t border-indigo-200/70 flex flex-wrap items-center justify-between gap-2">
           <span class="text-[10px] text-slate-500">※ 실제 용량 증감·투여 간격 변경은 반드시 처방 의료진과 상의하세요.</span>
-          <button type="button" onclick="applyAiRoadmapPreset('${recPreset}')" class="px-3.5 py-1.5 rounded-xl ${isAlreadySame ? 'bg-slate-200 text-slate-700 hover:bg-slate-300' : 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs'} text-xs font-extrabold transition-colors whitespace-nowrap">
-            ✅ '${recLabel}' 로드맵 적용하기
+          <button type="button" onclick="applyAiCustomRoadmap()" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-xs transition-colors whitespace-nowrap">
+            ✅ AI 맞춤 단계 적용하기
           </button>
         </div>`;
     }
