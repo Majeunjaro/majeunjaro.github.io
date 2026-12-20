@@ -923,7 +923,13 @@
         { key: 'demo_enter', label: '👀 체험 모드 진입', color: 'text-indigo-300' },
         { key: 'body_ai', label: '🤖 체성분 AI 의견', color: 'text-emerald-300' },
         { key: 'meal_ai', label: '📸 식단 AI 칼로리', color: 'text-amber-300' },
+        { key: 'meal_daily_ai', label: '🥗 식단 AI 의견', color: 'text-lime-300' },
+        { key: 'workout_ai', label: '🏋️ 운동 캡처 AI', color: 'text-orange-300' },
+        { key: 'roadmap_ai', label: '🧭 프리필드 AI 로드맵', color: 'text-violet-300' },
+        { key: 'kp_roadmap_ai', label: '🖊️ 퀵펜 AI 로드맵', color: 'text-fuchsia-300' },
         { key: 'meal_add', label: '🍽️ 식단 기록 추가', color: 'text-sky-300' },
+        { key: 'report_card_save', label: '🪪 인증카드 저장', color: 'text-teal-300' },
+        { key: 'report_card_share', label: '📤 인증카드 공유', color: 'text-cyan-300' },
         { key: 'share_click', label: '🔗 공유 버튼 클릭', color: 'text-rose-300' }
       ];
       document.getElementById('events-grid').innerHTML = coreEvents.map(e => `
@@ -948,7 +954,7 @@
           </div>`).join('')
         : `<div class="text-[11px] text-slate-500">아직 수집된 테마 변경 기록이 없습니다.</div>`;
 
-      const demoNames = { male: '남성 다이어트', female: '여성 다이어트', obese: '고도비만 감량', maintain: '유지기' };
+      const demoNames = { male: '남성 · 꾸준히 감량', female: '여성 · 2.5→5mg 증량', kwikpen_normal: '일반 · 퀵펜 1개', obese_prefilled: '고도비만 · 프리필드', obese_kwikpen: '고도비만 · 퀵펜 나눠맞기', obese: '고도비만 감량(구)', maintain: '유지기 · 간격 연장' };
       const demoEntries = Object.entries(eventCounts).filter(([k]) => k.startsWith('demo_') && k !== 'demo_enter').map(([k, v]) => [k.replace('demo_', ''), v]).sort((a, b) => b[1] - a[1]);
       const maxDemo = Math.max(1, ...(demoEntries.map(x => x[1])));
       document.getElementById('demo-presets-list').innerHTML = demoEntries.length > 0
@@ -973,7 +979,7 @@
 
     window.exportAnalyticsCsv = function () {
       const docs = getFilteredDocs(globalRange).slice().sort((a, b) => String(a.date || a.id).localeCompare(String(b.date || b.id)));
-      const header = ['date', 'uv', 'pv', 'newUv', 'retUv', 'src_direct', 'src_google', 'src_naver', 'src_kakao', 'src_other', 'dev_mobile', 'dev_pc', 'dev_pwa', 'tab_dashboard', 'tab_injections', 'tab_stock', 'tab_simulator', 'tab_body', 'tab_meals', 'evt_demo_enter', 'evt_body_ai', 'evt_meal_ai', 'evt_meal_add'];
+      const header = ['date', 'uv', 'pv', 'newUv', 'retUv', 'src_direct', 'src_google', 'src_naver', 'src_kakao', 'src_other', 'dev_mobile', 'dev_pc', 'dev_pwa', 'tab_dashboard', 'tab_injections', 'tab_stock', 'tab_simulator', 'tab_body', 'tab_meals', 'evt_demo_enter', 'evt_body_ai', 'evt_meal_ai', 'evt_meal_daily_ai', 'evt_workout_ai', 'evt_roadmap_ai', 'evt_kp_roadmap_ai', 'evt_meal_add', 'evt_report_card_save', 'evt_report_card_share', 'evt_share_click'];
       const rows = [header, ...docs.map(d => header.map(k => k === 'date' ? (d.date || d.id) : Number(d[k] || 0)))];
       downloadCsv(`majeunjaro_analytics_${globalRange}_${getDateStrOffset(0)}.csv`, rows);
       showToast('통계 CSV를 다운로드했습니다.');

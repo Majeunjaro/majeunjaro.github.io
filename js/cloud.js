@@ -208,7 +208,8 @@ async function trackTabUsage(tabId) {
 }
 
 async function trackCustomEvent(eventKey) {
-  if (!db || !eventKey || isAnalyticsExcluded() || window.__MJ_DEMO_MODE__) return;
+  const isDemoEvent = String(eventKey || '').startsWith('demo_');
+  if (!db || !eventKey || isAnalyticsExcluded() || (window.__MJ_DEMO_MODE__ && !isDemoEvent)) return;
   const clean = String(eventKey).toLowerCase().replace(/[^a-z0-9_]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '').slice(0, 32);
   if (!clean) return;
   try {

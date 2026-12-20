@@ -741,6 +741,7 @@ function normalizeAiRoadmapStages(rawStages, stockEntries) {
 }
 
 async function runRoadmapAiRecommend() {
+  window.CloudSync?.trackEvent?.('roadmap_ai');
   const byDose = state.penStock?.byDose || {};
   const stockEntries = Object.entries(byDose)
     .map(([dose, cnt]) => ({ dose: Number(dose), cnt: Number(cnt) || 0 }))
@@ -1002,6 +1003,7 @@ function applyAiKwikpenRecommendation(dose, interval) {
 }
 
 async function runKwikpenRoadmapAiRecommend() {
+  window.CloudSync?.trackEvent?.('kp_roadmap_ai');
   const ov = typeof getKwikpenOverview === 'function' ? getKwikpenOverview() : null;
   if (!ov || ov.totalRemMg <= 0) {
     showToast('개봉 중인 퀵펜 또는 미개봉 퀵펜 재고를 먼저 입력해 주세요.', 'error');
