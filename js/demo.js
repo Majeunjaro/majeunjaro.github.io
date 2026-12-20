@@ -233,11 +233,11 @@ function renderDemoBanner() {
     if (activeId) {
       topBtn.textContent = '⏹ 체험 종료';
       topBtn.onclick = exitDemoMode;
-      topBtn.className = 'px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold whitespace-nowrap transition-colors';
+      topBtn.className = 'px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold whitespace-nowrap shadow-xs transition-colors';
     } else {
-      topBtn.textContent = '👀 체험하기';
+      topBtn.textContent = '👀 가상 데이터로 전 기능 체험하기';
       topBtn.onclick = openDemoModal;
-      topBtn.className = 'px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/80 text-indigo-700 text-[11px] font-bold whitespace-nowrap transition-colors';
+      topBtn.className = 'px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-xs font-extrabold whitespace-nowrap shadow-xs transition-colors';
     }
   }
 

@@ -74,6 +74,8 @@
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .mj-guide-fade { background: linear-gradient(to left, #ffffff 15%, rgba(255,255,255,0)); }
+    html.dark .mj-guide-fade { background: linear-gradient(to left, #0f172a 15%, rgba(15,23,42,0)); }
 
     .bg-indigo-600 { background-color: var(--accent-600) !important; }
     .hover\:bg-indigo-700:hover { background-color: var(--accent-700) !important; }
@@ -395,22 +397,31 @@
          TAB 1: 오늘의 농도 (대시보드)
          ====================================================================== -->
     <section id="tab-dashboard" class="tab-panel space-y-5">
-      <!-- 서비스 한 줄 소개 & 핵심 가이드 바로가기 (SEO · 애드센스 탐색 구조 보강) -->
-      <div data-dash-block="guide_bar" class="bg-white rounded-2xl border border-slate-200 px-4 py-3 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-        <div class="flex items-center gap-2 shrink-0"><span class="text-[11px] font-bold text-slate-500 whitespace-nowrap">핵심 가이드</span><button id="top-demo-toggle-btn" type="button" onclick="openDemoModal()" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/80 text-indigo-700 text-[11px] font-bold whitespace-nowrap transition-colors">👀 체험하기</button></div>
-        <nav aria-label="마운자로 핵심 가이드 모음" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
-          <a href="./guide.html" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-bold whitespace-nowrap transition-colors">약동학·위고비 비교</a>
-          <a href="./dosing.html" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold whitespace-nowrap transition-colors">용량별 가이드</a>
-          <a href="./side-effects.html" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold whitespace-nowrap transition-colors">부작용 대처법</a>
-          <a href="./kwikpen.html" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold whitespace-nowrap transition-colors">퀵펜 클릭표</a>
-          <a href="./diet-tips.html" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold whitespace-nowrap transition-colors">근손실·정체기</a>
-          <a href="./injection-guide.html" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold whitespace-nowrap transition-colors">주사 부위</a>
-          <a href="./storage-travel.html" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold whitespace-nowrap transition-colors">보관·여행</a>
-          <a href="./stopping-maintenance.html" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold whitespace-nowrap transition-colors">중단·유지기</a>
-          <a href="./cost-insurance.html" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold whitespace-nowrap transition-colors">비용 계산</a>
-          <a href="./glossary.html" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold whitespace-nowrap transition-colors">용어 사전</a>
-          <a href="./faq.html" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold whitespace-nowrap transition-colors">FAQ</a>
-        </nav>
+      <!-- 서비스 한 줄 소개 & 핵심 가이드 바로가기 (항상 최상단 고정 · SEO/애드센스 탐색 구조) -->
+      <div class="bg-white rounded-2xl border border-slate-200 px-4 py-3 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div class="flex items-center justify-between sm:justify-start gap-2 shrink-0">
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-extrabold text-slate-500 whitespace-nowrap">핵심 가이드</span>
+            <button id="top-demo-toggle-btn" type="button" onclick="openDemoModal()" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-xs font-extrabold whitespace-nowrap shadow-xs transition-colors">👀 가상 데이터로 전 기능 체험하기</button>
+          </div>
+          <span class="sm:hidden text-[10px] font-bold text-slate-400 whitespace-nowrap shrink-0">좌우로 밀기 →</span>
+        </div>
+        <div class="relative min-w-0 sm:max-w-[68%] lg:max-w-none">
+          <nav aria-label="마운자로 핵심 가이드 모음" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pr-8 sm:pr-0">
+            <a href="./guide.html" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-bold whitespace-nowrap transition-colors shrink-0">약동학·위고비 비교</a>
+            <a href="./dosing.html" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold whitespace-nowrap transition-colors shrink-0">용량별 가이드</a>
+            <a href="./side-effects.html" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold whitespace-nowrap transition-colors shrink-0">부작용 대처법</a>
+            <a href="./kwikpen.html" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold whitespace-nowrap transition-colors shrink-0">퀵펜 클릭표</a>
+            <a href="./diet-tips.html" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold whitespace-nowrap transition-colors shrink-0">근손실·정체기</a>
+            <a href="./injection-guide.html" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold whitespace-nowrap transition-colors shrink-0">주사 부위</a>
+            <a href="./storage-travel.html" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold whitespace-nowrap transition-colors shrink-0">보관·여행</a>
+            <a href="./stopping-maintenance.html" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold whitespace-nowrap transition-colors shrink-0">중단·유지기</a>
+            <a href="./cost-insurance.html" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold whitespace-nowrap transition-colors shrink-0">비용 계산</a>
+            <a href="./glossary.html" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold whitespace-nowrap transition-colors shrink-0">용어 사전</a>
+            <a href="./faq.html" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold whitespace-nowrap transition-colors shrink-0">FAQ</a>
+          </nav>
+          <div class="sm:hidden mj-guide-fade pointer-events-none absolute inset-y-0 right-0 w-10 rounded-r-lg"></div>
+        </div>
       </div>
 
       <div class="flex items-center justify-end -mb-2">
@@ -423,7 +434,7 @@
         <!-- 좌측: 체내 농도 히어로 + 빠른 이동 -->
         <div class="lg:col-span-6 flex flex-col gap-2.5">
           <div class="rounded-2xl theme-hero-grad bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-700 text-white p-4 sm:p-5 shadow-md relative overflow-hidden flex-1 flex flex-col justify-between">
-            <div class="relative z-10 flex items-start justify-between gap-3">
+            <div class="relative z-10 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
               <div class="min-w-0">
                 <div id="dash-conc-title" class="text-indigo-100 text-xs font-extrabold mb-0.5 tracking-tight">오늘의 예상 체내 농도</div>
                 <div class="flex items-baseline gap-1.5">
@@ -435,14 +446,14 @@
                 </p>
               </div>
 
-              <div class="bg-white/15 backdrop-blur-sm rounded-xl p-2 border border-white/20 flex flex-col gap-1.5 min-w-[146px] shrink-0">
-                <span class="text-[10px] font-bold text-indigo-100">날짜별 농도 확인</span>
-                <div class="flex items-center gap-0.5">
-                  <button type="button" onclick="shiftInspectDate(-1)" class="px-1.5 py-1 rounded-lg bg-white/10 hover:bg-white/25 text-[11px] font-bold">◀</button>
-                  <input id="dash-date-input" type="date" onchange="setInspectDate(this.value)" class="bg-transparent text-white text-[11px] font-extrabold text-center flex-1 w-0 focus:outline-none [color-scheme:dark]" />
-                  <button type="button" onclick="shiftInspectDate(1)" class="px-1.5 py-1 rounded-lg bg-white/10 hover:bg-white/25 text-[11px] font-bold">▶</button>
+              <div class="w-full sm:w-auto sm:min-w-[172px] bg-white/20 backdrop-blur-sm rounded-xl p-2.5 border border-white/30 flex flex-col gap-1.5 shrink-0">
+                <span class="text-[11px] font-extrabold text-white/95">날짜별 농도 확인</span>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="shiftInspectDate(-1)" class="px-2.5 py-1.5 rounded-lg bg-white/20 hover:bg-white/30 text-xs font-extrabold shrink-0">◀</button>
+                  <input id="dash-date-input" type="date" onchange="setInspectDate(this.value)" class="bg-transparent text-white text-sm sm:text-xs font-extrabold text-center flex-1 min-w-0 focus:outline-none [color-scheme:dark]" />
+                  <button type="button" onclick="shiftInspectDate(1)" class="px-2.5 py-1.5 rounded-lg bg-white/20 hover:bg-white/30 text-xs font-extrabold shrink-0">▶</button>
                 </div>
-                <button id="dash-today-btn" type="button" onclick="setInspectDate(getTodayStr())" class="hidden text-[10px] font-bold bg-white/20 hover:bg-white/30 py-0.5 rounded-md">
+                <button id="dash-today-btn" type="button" onclick="setInspectDate(getTodayStr())" class="hidden text-[11px] font-extrabold bg-white/25 hover:bg-white/35 py-1 rounded-md">
                   오늘로 돌아가기
                 </button>
               </div>
@@ -2785,14 +2796,14 @@
        분리된 7개 자바스크립트 모듈 로드 (순서 유지 · 캐시 방지 버전 적용)
        ========================================================================= -->
   <script src="./js/core.js?v=20261220c"></script>
-  <script src="./js/dashboard.js?v=20261220c"></script>
+  <script src="./js/dashboard.js?v=20261220d"></script>
   <script src="./js/injections.js?v=20261219p"></script>
   <script src="./js/stock.js?v=20261215"></script>
   <script src="./js/simulator.js?v=20261215"></script>
   <script src="./js/body.js?v=20261220b"></script>
   <script src="./js/meals.js?v=20261219s"></script>
   <script src="./js/workouts.js?v=20261220c"></script>
-  <script src="./js/demo.js?v=20261219q"></script>
+  <script src="./js/demo.js?v=20261220a"></script>
   <script type="module" src="./js/cloud.js?v=20261220a"></script>
   <script>
     if (typeof renderCurrentTab === 'function') renderCurrentTab();
@@ -2842,7 +2853,7 @@
     </form>
   </div>
 
-  <script src="./js/calendar-mini.js?v=20261220a"></script>
+  <script src="./js/calendar-mini.js?v=20261220b"></script>
   <script src="./js/ai-chat.js?v=20261220a"></script>
   <!-- 대시보드 홈 구성(순서 변경 · 표시/숨김) 모달 -->
   <div id="dash-layout-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-3" onclick="closeDashLayoutModal()">

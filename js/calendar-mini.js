@@ -1,4 +1,4 @@
-// ===== 각 탭 하단 통합 월간 달력 (투약 · 식단 · 운동 요약, 기본 열림 + 접힘/펼침 토글 + 날짜 상세 모달) =====
+// ===== 각 탭 하단 통합 월간 달력 (투약 · 체성분 · 식단 · 운동 요약, 기본 열림 + 접힘/펼침 토글 + 날짜 상세 모달) =====
 
 const CAL_MINI_COLLAPSE_KEY = 'mj_mini_cal_collapsed_v1';
 let miniCalYear = new Date().getFullYear();
@@ -51,7 +51,7 @@ function buildUnifiedCalendarHtml() {
     <div class="flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-2">
         <h3 class="text-sm font-extrabold text-slate-900">📅 통합 달력</h3>
-        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">투약 · 식단 · 운동</span>
+        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">투약 · 체성분 · 식단 · 운동</span>
       </div>
       <div class="flex items-center gap-1.5">
         ${!miniCalCollapsed ? `
@@ -71,7 +71,7 @@ function buildUnifiedCalendarHtml() {
 
   let cells = '';
   for (let i = 0; i < firstDay; i++) {
-    cells += '<div class="min-h-[58px] sm:min-h-[68px] rounded-lg bg-slate-50/40"></div>';
+    cells += '<div class="min-h-[76px] sm:min-h-[86px] rounded-lg bg-slate-50/40"></div>';
   }
   for (let d = 1; d <= daysInMonth; d++) {
     const dStr = `${miniCalYear}-${pad2Cal(miniCalMonth + 1)}-${pad2Cal(d)}`;
@@ -84,6 +84,9 @@ function buildUnifiedCalendarHtml() {
     if (sum.inj.length > 0) {
       badges.push(`<div class="truncate text-[9px] font-extrabold px-1 rounded bg-indigo-100 text-indigo-800">💉${sum.inj.map(x => x.dose).join(',')}</div>`);
     }
+    if (sum.body && sum.body.weight != null && sum.body.weight !== '') {
+      badges.push(`<div class="truncate text-[9px] font-bold px-1 rounded bg-rose-100 text-rose-800">⚖${sum.body.weight}</div>`);
+    }
     if (sum.meals.length > 0) {
       const mTxt = sum.mealKcal >= 1000 ? `${(sum.mealKcal / 1000).toFixed(1)}k` : `${sum.mealKcal}`;
       badges.push(`<div class="truncate text-[9px] font-bold px-1 rounded bg-amber-100 text-amber-800">🍽${mTxt}</div>`);
@@ -95,7 +98,7 @@ function buildUnifiedCalendarHtml() {
 
     cells += `
       <button type="button" onclick="openUnifiedCalendarDayModal('${dStr}')"
-        class="min-h-[58px] sm:min-h-[68px] p-1 rounded-lg border text-left flex flex-col gap-0.5 transition-colors hover:border-indigo-300 hover:bg-indigo-50/40 ${isToday ? 'border-indigo-500 bg-indigo-50/50 ring-1 ring-indigo-400' : 'border-slate-200/80 bg-white'}">
+        class="min-h-[76px] sm:min-h-[86px] p-1 rounded-lg border text-left flex flex-col gap-0.5 transition-colors hover:border-indigo-300 hover:bg-indigo-50/40 ${isToday ? 'border-indigo-500 bg-indigo-50/50 ring-1 ring-indigo-400' : 'border-slate-200/80 bg-white'}">
         <span class="text-[10px] font-extrabold leading-none ${isToday ? 'text-indigo-700' : numColor}">${d}</span>
         ${badges.join('')}
       </button>`;
@@ -113,6 +116,7 @@ function buildUnifiedCalendarHtml() {
       <div class="flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-500 font-semibold pt-1">
         <div class="flex items-center gap-2">
           <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-indigo-500"></span>투약(mg)</span>
+          <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500"></span>체성분(kg)</span>
           <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-500"></span>식단(kcal)</span>
           <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>운동(분)</span>
         </div>

@@ -1502,7 +1502,6 @@ async function shareWeeklyCard() {
 // ===== 대시보드 홈 순서 · 표시/숨김 커스터마이저 (localStorage 영구 저장) =====
 const DASH_LAYOUT_KEY = 'mj_dash_layout_v1';
 const DEFAULT_DASH_LAYOUT = [
-  { id: 'guide_bar', label: '핵심 가이드 바로가기 바', visible: true },
   { id: 'hero', label: '체내농도 히어로 · KPI · 빠른 버튼', visible: true },
   { id: 'chart', label: '농도 변화 그래프', visible: true },
   { id: 'meds', label: '투약 기록 · 컨디션 (식욕/부작용/퀵펜)', visible: true },
@@ -1550,18 +1549,19 @@ function applyDashLayout() {
     if (child.querySelector?.('button[onclick*="openDashLayoutModal"]')) { anchor = child; break; }
   }
   const parent = container;
-  let ref = anchor ? anchor.nextSibling : parent.firstChild;
-  // Move blocks in exact configured order right after the top config bar
-  const orderedEls = [];
+  // Move blocks in exact configured order using a DocumentFragment to avoid ref shifting bugs
+  const frag = document.createDocumentFragment();
   layout.forEach(item => {
     const el = container.querySelector(`[data-dash-block="${item.id}"]`);
     if (!el) return;
     el.classList.toggle('hidden', !item.visible);
-    orderedEls.push(el);
+    frag.appendChild(el);
   });
-  orderedEls.forEach(el => {
-    parent.insertBefore(el, ref);
-  });
+  if (anchor) {
+    anchor.after(frag);
+  } else {
+    parent.appendChild(frag);
+  }
   if (typeof renderUnifiedCalendars === 'function') renderUnifiedCalendars();
 }
 
