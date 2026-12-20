@@ -271,6 +271,63 @@ async function runBodyAiOpinion() {
   }
   const btn = document.getElementById('btn-body-ai-opinion');
   const box = document.getElementById('body-ai-opinion-box');
+  const isDemoOrNoKey = (typeof isDemoModeActive === 'function' && isDemoModeActive()) || !getStoredGeminiApiKey();
+  if (isDemoOrNoKey) {
+    const analyzed = analyzeBodyLogsWithAnomalyFilter(sortedBody);
+    const first = sortedBody[0];
+    const latest = sortedBody[sortedBody.length - 1];
+    const wDelta = Number((latest.weight - first.weight).toFixed(1));
+    const firstFat = analyzed[0]?.effBodyFat;
+    const latestFat = analyzed[analyzed.length - 1]?.effBodyFat;
+    const fatDelta = (firstFat != null && latestFat != null) ? Number((latestFat - firstFat).toFixed(1)) : null;
+    const firstMus = analyzed[0]?.effMuscle;
+    const latestMus = analyzed[analyzed.length - 1]?.effMuscle;
+    const musDelta = (firstMus != null && latestMus != null) ? Number((latestMus - firstMus).toFixed(1)) : null;
+
+    let sampleLines = [];
+    if (wDelta <= -0.8) {
+      sampleLines = [
+        `• 감량 흐름: ${rangeLabel} 동안 ${first.weight}kg → ${latest.weight}kg (${wDelta}kg)로 안정적인 감량 추세를 보이고 있어요.`,
+        fatDelta != null && musDelta != null
+          ? `• 지방 vs 근육: 체지방 ${fatDelta > 0 ? '+' : ''}${fatDelta}kg, 골격근 ${musDelta > 0 ? '+' : ''}${musDelta}kg으로 ${Math.abs(musDelta) <= 0.6 ? '근육 보존이 매우 양호합니다.' : '근력 운동과 단백질 섭취 보강이 좋아요.'}`
+          : '• 지방 vs 근육: 감량 속도가 무리 없는 구간에 있어 체지방 위주 감량을 기대하기 좋아요.',
+        '• 체크포인트: 수분 섭취(1.5~2L)와 끼니당 단백질 20~30g을 유지하면 피로감과 근손실 방어에 유리합니다.',
+        '• 이번 주 행동: 주 2~3회 30분 이상 근력·경사 걷기를 배치해 체중보다 허리둘레·컨디션 변화를 함께 체크해 보세요.'
+      ];
+    } else if (Math.abs(wDelta) < 0.8) {
+      sampleLines = [
+        `• 유지 흐름: ${rangeLabel} 동안 ${first.weight}kg → ${latest.weight}kg (${wDelta > 0 ? '+' : ''}${wDelta}kg)로 안정적인 유지 구간입니다.`,
+        musDelta != null
+          ? `• 근육 보존: 골격근 변화(${musDelta > 0 ? '+' : ''}${musDelta}kg)가 크지 않아 기초대사량 방어 흐름이 좋아요.`
+          : '• 체크포인트: 유지기에는 식욕 마지노선과 수분·나트륨 변동에 따른 일시적 체중 흔들림을 구분해 보세요.',
+        '• 이번 주 행동: 투약 간격을 급격히 바꾸기보다 단백질·수면 리듬을 고정한 채 주간 평균 체중 추세를 확인해 보세요.'
+      ];
+    } else {
+      sampleLines = [
+        `• 초기·변동 구간: ${rangeLabel} 동안 ${first.weight}kg → ${latest.weight}kg (${wDelta > 0 ? '+' : ''}${wDelta}kg) 변동이 감지되었습니다.`,
+        '• 체크포인트: 단기간의 체중 상승은 체지방보다 수분·나트륨·변비 등 일시적 요인일 가능성이 높아요.',
+        '• 이번 주 행동: 3~4일 간격으로 같은 시간(아침 공복)에 체중을 재고 수분 1.8L 이상과 식단 기록을 함께 남겨 보세요.'
+      ];
+    }
+
+    if (box) {
+      box.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+          <div class="flex items-center gap-1.5">
+            <span class="px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[10px] font-extrabold">예시 결과</span>
+            <span class="text-[10px] font-bold text-indigo-600">AI 체성분 코멘트 (${escapeHtml(rangeLabel)})</span>
+          </div>
+          <span class="text-[10px] text-slate-400">API 키 미등록 · 체험용</span>
+        </div>
+        <div class="text-xs text-slate-700 leading-relaxed whitespace-pre-line">${escapeHtml(sampleLines.join('\n'))}</div>
+        <div class="mt-2.5 pt-2 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
+          <span class="text-[10px] text-slate-500">Google 무료 등급 · 카드 불필요 · 내 브라우저에만 저장</span>
+          <button type="button" onclick="if(typeof openMealApiSettings==='function'){openMealApiSettings();}else if(typeof openAuthModalWithApiKey==='function'){openAuthModalWithApiKey();}" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-extrabold whitespace-nowrap">무료 API 키 등록 →</button>
+        </div>`;
+    }
+    showToast('예시 AI 체성분 의견을 표시했습니다. (API 키 등록 시 실시간 맞춤 분석)');
+    return;
+  }
   if (btn) { btn.disabled = true; btn.textContent = '✨ 분석 중...'; }
   if (box) box.innerHTML = `<span class="text-indigo-600 font-bold">✨ AI가 ${rangeLabel} 체성분 추세를 분석하고 있습니다...</span>`;
 

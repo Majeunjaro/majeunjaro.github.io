@@ -556,17 +556,48 @@ function getTodayMealCaloriesSafe(dateStr) {
 // ===== 운동 데이터 기반 AI 코칭 =====
 async function runWorkoutAiOpinion() {
   if (isRunningWorkoutAi) return;
-  if (!hasSharedGeminiKey()) {
-    if (typeof openMealApiSettings === 'function') openMealApiSettings();
-    showToast('AI 운동 코칭을 쓰려면 먼저 Gemini API 키를 등록해 주세요.', 'error');
-    return;
-  }
   const box = document.getElementById('workout-ai-opinion-box');
   const btn = document.getElementById('btn-workout-ai');
   const today = getTodayStr();
   const start = addDays(today, -6);
   const wStats = getWorkoutStatsForRange(start, today);
   const body = getLatestBodyMetricsForWorkout();
+
+  const isDemoOrNoKey = (typeof isDemoModeActive === 'function' && isDemoModeActive()) || !hasSharedGeminiKey();
+  if (isDemoOrNoKey) {
+    const mins = wStats.minutes || 0;
+    const kcal = wStats.calories || 0;
+    const strCnt = wStats.strengthSessions || 0;
+    const days = wStats.days || 0;
+    let coaching = '';
+    if (mins >= 150 && strCnt >= 2) {
+      coaching = `최근 7일간 ${days}일 운동(${mins}분 · 약 ${kcal.toLocaleString()}kcal 소모, 근력 ${strCnt}회)으로 감량기 근손실 방어 균형이 아주 좋아요. 다음 주에는 현재 빈도를 유지하되 투약 다음 날처럼 컨디션이 낮은 날은 가벼운 걷기 20분으로 강도를 조절해 보세요.`;
+    } else if (mins > 0 && strCnt === 0) {
+      coaching = `최근 7일간 ${days}일 운동(${mins}분 · 약 ${kcal.toLocaleString()}kcal 소모)으로 유산소 루틴이 꾸준히 쌓이고 있어요. 다만 근력 운동이 아직 0회이므로, 주 2회 스쿼트·푸시업 같은 짧은 근력 세션 20분을 추가하면 근육 보존에 훨씬 유리합니다.`;
+    } else if (mins > 0) {
+      coaching = `최근 7일간 ${days}일 운동(${mins}분 · 약 ${kcal.toLocaleString()}kcal 소모, 근력 ${strCnt}회)으로 좋은 출발을 하고 있어요. 다음 주에는 총 운동 시간을 30분만 더 늘리거나 근력 1회를 추가해 에너지 소비와 근육 방어를 함께 챙겨 보세요.`;
+    } else {
+      coaching = `최근 7일 운동 기록이 아직 비어 있어요. 거창한 운동보다 하루 15~20분 가벼운 산책부터 시작하고, 일주일에 2번은 10분 맨몸 근력으로 리듬을 열어 두면 감량 중 근손실을 줄이는 데 큰 도움이 됩니다.`;
+    }
+    if (box) {
+      box.classList.remove('hidden');
+      box.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+          <div class="flex items-center gap-1.5">
+            <span class="px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[10px] font-extrabold">예시 결과</span>
+            <span class="text-[10px] font-bold text-indigo-600">최근 7일 AI 운동 코칭</span>
+          </div>
+          <span class="text-[10px] text-slate-400">API 키 미등록 · 체험용</span>
+        </div>
+        <p class="text-xs text-slate-700 leading-relaxed">${escapeHtml(coaching)}</p>
+        <div class="mt-2.5 pt-2 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
+          <span class="text-[10px] text-slate-500">Google 무료 등급 · 카드 불필요 · 내 브라우저에만 저장</span>
+          <button type="button" onclick="if(typeof openMealApiSettings==='function')openMealApiSettings();" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-extrabold whitespace-nowrap">무료 API 키 등록 →</button>
+        </div>`;
+    }
+    showToast('예시 AI 운동 의견을 표시했습니다. (API 키 등록 시 실시간 코칭)');
+    return;
+  }
 
   isRunningWorkoutAi = true;
   if (btn) { btn.disabled = true; btn.textContent = '✨ 분석 중...'; }

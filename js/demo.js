@@ -13,28 +13,42 @@ const DEMO_SCENARIOS = [
     title: '남성 · 꾸준히 감량 중',
     badge: '175cm · 89 → 83.2kg',
     tag: '입문 추천',
-    desc: '가장 무난한 예시예요. 체내 농도 그래프, 체성분 변화, 다음 투약일을 한눈에 보기 좋습니다.'
+    desc: '프리필드 5mg×4 · 7.5mg×4 재고 포함. 체내 농도 그래프, 체성분 변화, 다음 투약일을 한눈에 보기 좋습니다.'
   },
   {
     id: 'female',
     title: '여성 · 2.5 → 5mg 증량기',
     badge: '162cm · 68 → 63.4kg',
     tag: '식단·부작용',
-    desc: '용량을 올릴 때 농도가 어떻게 뛰는지, 울렁거림·단백질 식단 기록을 함께 볼 수 있어요.'
+    desc: '프리필드 2.5mg×4 · 5mg×4. 용량을 올릴 때 농도 변화와 울렁거림·단백질 식단 기록을 함께 볼 수 있어요.'
   },
   {
-    id: 'obese',
-    title: '고도비만 · 퀵펜 관리 포함',
+    id: 'kwikpen_normal',
+    title: '일반 · 퀵펜 1개 (1개월치)',
+    badge: '170cm · 78 → 74.1kg',
+    tag: '퀵펜 입문',
+    desc: '5mg 퀵펜 1개로 정석 주 1회(4회) 사용 중(개봉 10일 차 · 2회 완료)인 예시예요. 잔량·30일 기한을 바로 확인해 보세요.'
+  },
+  {
+    id: 'obese_prefilled',
+    title: '고도비만 · 프리필드 집중 감량',
     badge: '172cm · 118 → 108.5kg',
-    tag: '퀵펜·루틴',
-    desc: '퀵펜 잔량·개봉 30일 기한 관리와 수분·공복 타이머 루틴을 체험하기 좋은 예시예요.'
+    tag: '프리필드·루틴',
+    desc: '프리필드 7.5mg×4 · 10mg×4 재고와 수분·단백질·공복 타이머 루틴을 체험하기 좋은 예시예요.'
+  },
+  {
+    id: 'obese_kwikpen',
+    title: '고도비만 · 퀵펜 나눠맞기',
+    badge: '176cm · 114 → 106.2kg',
+    tag: '퀵펜 클릭',
+    desc: '10mg 퀵펜 클릭 나눠맞기 2주차 사용 중(개봉 14일 차 · 2회 완료)인 예시예요. 잔여 클릭·30일 기한 관리를 볼 수 있어요.'
   },
   {
     id: 'maintain',
     title: '유지기 · 주 7일 간격 연장',
     badge: '168cm · 62.5kg 유지',
-    tag: '유지기·분석',
-    desc: '목표 체중 달성 후 주기를 늘렸을 때 식욕 마지노선과 체중 유지 흐름을 볼 수 있어요.'
+    tag: '유지·분석',
+    desc: '프리필드 5mg×4. 목표 체중 달성 후 주기를 늘렸을 때 식욕 마지노선과 체중 유지 흐름을 볼 수 있어요.'
   }
 ];
 
@@ -44,7 +58,7 @@ const DEMO_TOUR_STEPS = [
   { tab: 'stock', label: '③ 퀵펜·재고', hint: '보유 펜·퀵펜을 넣으면 소진 예정일과 클릭 수 나눠맞기 표를 자동으로 계산해 줍니다.' },
   { tab: 'simulator', label: '④ 시뮬레이터', hint: '플랜 A와 플랜 B의 용량·주기를 다르게 넣어 앞으로 8주 농도 곡선을 비교해 보세요.' },
   { tab: 'body', label: '⑤ 체성분·인증카드', hint: '인바디 사진 인식·수치 입력 칸이 맨 위에 있어요. 아래 리포트에서 [인증카드 만들기]도 눌러보세요!' },
-  { tab: 'meals', label: '⑥ 식단·루틴', hint: '식단을 입력하면 홈의 오늘 식단 요약과 단백질 체크가 자동으로 연동됩니다.' }
+  { tab: 'meals', label: '⑥ 식단·운동', hint: '식단 사진·운동을 기록하면 홈 요약, 단백질 체크, 통합 달력(섭취+/소모-)과 진료 리포트에 자동 연동됩니다.' }
 ];
 
 let activeDemoTourTab = 'dashboard';
@@ -94,6 +108,7 @@ function buildDemoPayload(scenarioId) {
   const sideEffectLogs = {};
   const dailyHabits = {};
   const mealLogs = {};
+  const workoutLogs = {};
 
   const cfg = {
     male: {
@@ -101,28 +116,84 @@ function buildDemoPayload(scenarioId) {
       startFat: 25.8, endFat: 20.6, startMus: 35.4, endMus: 35.0, bmr: 1760,
       regimen: { dose: 5, interval: 5 },
       dosesByIdx: () => 5,
-      penStock: { 5: 3, 7.5: 1 }
+      penStock: { byDose: { '5': 4, '7.5': 4 } },
+      penType: 'prefilled',
+      kwikpen: { penDose: 10, targetDose: 5, interval: 5, includeGoldenDose: false, stock: {}, activePen: null }
     },
     female: {
       gender: 'female', height: 162, goalWeight: 56, startW: 68.0, endW: 63.4,
       startFat: 23.4, endFat: 19.3, startMus: 24.1, endMus: 23.8, bmr: 1380,
       regimen: { dose: 5, interval: 7 },
       dosesByIdx: (i) => i < 2 ? 2.5 : 5,
-      penStock: { 2.5: 1, 5: 3 }
+      penStock: { byDose: { '2.5': 4, '5': 4 } },
+      penType: 'prefilled',
+      kwikpen: { penDose: 5, targetDose: 5, interval: 7, includeGoldenDose: false, stock: {}, activePen: null }
     },
-    obese: {
+    kwikpen_normal: {
+      gender: 'female', height: 170, goalWeight: 66, startW: 78.2, endW: 74.1,
+      startFat: 27.6, endFat: 24.1, startMus: 25.2, endMus: 25.0, bmr: 1490,
+      regimen: { dose: 5, interval: 7 },
+      dosesByIdx: () => 5,
+      penStock: { byDose: { '5': 4 } },
+      penType: 'kwikpen',
+      kwikpenDose: 5,
+      kwikpen: {
+        penDose: 5,
+        targetDose: 5,
+        interval: 7,
+        includeGoldenDose: false,
+        stock: { '5': 0 },
+        activePen: {
+          penDose: 5,
+          totalMg: 20,
+          usedMg: 10,
+          openedDate: addDays(today, -10),
+          shotsCount: 2,
+          includeGoldenDose: false
+        }
+      }
+    },
+    obese_prefilled: {
       gender: 'male', height: 172, goalWeight: 82, startW: 118.4, endW: 108.5,
       startFat: 47.2, endFat: 38.4, startMus: 38.8, endMus: 38.2, bmr: 1980,
       regimen: { dose: 7.5, interval: 5 },
       dosesByIdx: (i) => i < 3 ? 5 : 7.5,
-      penStock: { 5: 1, 7.5: 3 }
+      penStock: { byDose: { '7.5': 4, '10': 4 } },
+      penType: 'prefilled',
+      kwikpen: { penDose: 10, targetDose: 7.5, interval: 5, includeGoldenDose: false, stock: {}, activePen: null }
+    },
+    obese_kwikpen: {
+      gender: 'male', height: 176, goalWeight: 84, startW: 114.2, endW: 106.2,
+      startFat: 44.5, endFat: 37.1, startMus: 39.2, endMus: 38.9, bmr: 2010,
+      regimen: { dose: 7.5, interval: 7 },
+      dosesByIdx: (i) => i < 2 ? 5 : 7.5,
+      penStock: { byDose: { '7.5': 4, '10': 4 } },
+      penType: 'kwikpen',
+      kwikpenDose: 10,
+      kwikpen: {
+        penDose: 10,
+        targetDose: 7.5,
+        interval: 7,
+        includeGoldenDose: false,
+        stock: { '10': 1 },
+        activePen: {
+          penDose: 10,
+          totalMg: 40,
+          usedMg: 15,
+          openedDate: addDays(today, -14),
+          shotsCount: 2,
+          includeGoldenDose: false
+        }
+      }
     },
     maintain: {
       gender: 'female', height: 168, goalWeight: 62, startW: 63.1, endW: 62.4,
       startFat: 17.6, endFat: 17.0, startMus: 24.8, endMus: 24.9, bmr: 1410,
       regimen: { dose: 5, interval: 7 },
       dosesByIdx: () => 5,
-      penStock: { 5: 4 }
+      penStock: { byDose: { '5': 4 } },
+      penType: 'prefilled',
+      kwikpen: { penDose: 5, targetDose: 5, interval: 7, includeGoldenDose: false, stock: {}, activePen: null }
     }
   }[scenarioId] || null;
 
@@ -143,9 +214,9 @@ function buildDemoPayload(scenarioId) {
       dose,
       site: sites[idx % sites.length],
       memo: idx === injDates.length - 1 ? '체험용 최근 투약' : '',
-      penType: scenarioId === 'obese' ? 'kwikpen' : 'prefilled',
-      kwikpenDose: scenarioId === 'obese' ? 10 : null,
-      clicks: scenarioId === 'obese' ? Math.round((dose / 10) * 60) : null
+      penType: cfg.penType || 'prefilled',
+      kwikpenDose: cfg.penType === 'kwikpen' ? (cfg.kwikpenDose || 10) : null,
+      clicks: cfg.penType === 'kwikpen' ? Math.round((dose / (cfg.kwikpenDose || 10)) * 60) : null
     });
   });
 
@@ -204,6 +275,36 @@ function buildDemoPayload(scenarioId) {
         createdAt: Date.now() - day * 86400000 + idx * 1000
       }));
     }
+
+    // 최근 14일 운동 샘플 (유산소 + 근력 혼합)
+    if (day <= 13 && (day % 2 === 0 || day === 1)) {
+      const wList = [];
+      if (day % 4 === 0) {
+        wList.push({
+          id: `demo_wo_${day}_s`,
+          date: d,
+          type: 'strength',
+          title: day % 8 === 0 ? '하체·코어 근력 루틴' : '상체·등 근력 운동',
+          minutes: 35,
+          calories: 210,
+          steps: 1200,
+          distanceKm: 0,
+          createdAt: Date.now() - day * 86400000 + 3600000
+        });
+      }
+      wList.push({
+        id: `demo_wo_${day}_c`,
+        date: d,
+        type: 'cardio',
+        title: day % 3 === 0 ? '빠르게 걷기 (경사)' : '야외 산책 걷기',
+        minutes: day % 3 === 0 ? 40 : 30,
+        calories: day % 3 === 0 ? 250 : 160,
+        steps: day % 3 === 0 ? 6800 : 5100,
+        distanceKm: day % 3 === 0 ? 3.8 : 2.9,
+        createdAt: Date.now() - day * 86400000 + 7200000
+      });
+      workoutLogs[d] = wList;
+    }
   }
 
   return {
@@ -214,11 +315,12 @@ function buildDemoPayload(scenarioId) {
     profile: { gender: cfg.gender, height: cfg.height, age: 34 },
     penStock: cfg.penStock,
     stockHistory: [],
-    kwikpen: { penDose: 10, targetDose: cfg.regimen.dose, interval: cfg.regimen.interval, includeGoldenDose: false, pens: [] },
+    kwikpen: cfg.kwikpen,
     appetiteLogs,
     sideEffectLogs,
     dailyHabits,
     mealLogs,
+    workoutLogs,
     fasting: { active: false, startTs: null, goalHours: 16 }
   };
 }

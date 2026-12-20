@@ -810,6 +810,55 @@ async function runRoadmapAiRecommend() {
     };
     const desiredGoalTxt = goalLabelMap[goalKey] || goalLabelMap.balanced;
 
+    const isDemoOrNoKey = (typeof isDemoModeActive === 'function' && isDemoModeActive()) || (typeof hasSharedGeminiKey === 'function' && !hasSharedGeminiKey());
+    let parsed = null;
+    if (isDemoOrNoKey) {
+      const intervalByGoal = {
+        balanced: 7,
+        fast: 5,
+        gentle: 7,
+        save: 10,
+        maintain: 10
+      };
+      const baseInt = intervalByGoal[goalKey] || 7;
+      const sampleStages = stockEntries.map((entry, idx) => {
+        const isLast = idx === stockEntries.length - 1;
+        let iv = baseInt;
+        if (goalKey === 'balanced' && isLast && stockEntries.length > 1) iv = 7;
+        if (goalKey === 'balanced' && !isLast && stockEntries.length > 1) iv = 5;
+        if (goalKey === 'maintain' && isLast) iv = 14;
+        if (goalKey === 'gentle' && idx === 0 && entry.dose <= 5) iv = 7;
+        const stageTag =
+          goalKey === 'fast' ? '집중 감량' :
+          goalKey === 'gentle' ? '완만 적응' :
+          goalKey === 'save' ? '재고 절약' :
+          goalKey === 'maintain' ? (isLast ? '유지·연장' : '안정 전환') :
+          (isLast ? '유지·안정' : '균형 감량');
+        return {
+          title: `${entry.dose}mg ${iv}일 주기 · ${stageTag}`,
+          dose: entry.dose,
+          interval: iv,
+          count: entry.cnt
+        };
+      });
+      const goalTitleMap = {
+        balanced: '보유 펜 균형 감량 로드맵',
+        fast: '보유 펜 집중 감량 로드맵',
+        gentle: '보유 펜 완만 적응 로드맵',
+        save: '보유 펜 장기 절약 로드맵',
+        maintain: '보유 펜 유지 · 테이퍼링 로드맵'
+      };
+      parsed = {
+        __isSample: true,
+        summaryTitle: goalTitleMap[goalKey] || goalTitleMap.balanced,
+        reason: `보유 재고(${stockTxt}, 총 ${totalPens}개)와 선택하신 목표(${desiredGoalTxt.split(' (')[0]})를 기준으로 각 펜을 빠짐없이 배분한 예시 단계표입니다.`,
+        cautions: [
+          '예시 결과는 보유 재고와 목표 프리셋을 바탕으로 계산된 참고용 배분표입니다.',
+          '실제 투약 기록·부작용·식욕 점수까지 반영한 실시간 분석은 무료 API 키 등록 후 이용할 수 있어요.'
+        ],
+        stages: sampleStages
+      };
+    } else {
     const prompt = `당신은 마운자로(터제파타이드) 데이터 분석 도우미입니다. 의학적 진단/처방이 아닌 **참고용 보유 펜 소진 단계표**를 직접 설계하세요.
 아래 **사용자의 희망 목표**와 **객관적 데이터**를 함께 반영해 **2~4단계의 현실적인 로드맵**을 직접 구성하세요.
 
@@ -854,7 +903,8 @@ async function runRoadmapAiRecommend() {
     if (!rawText) throw new Error('응답이 비어 있습니다.');
 
     const jsonMatch = rawText.match(/\{[\s\S]*\}/);
-    const parsed = JSON.parse(jsonMatch ? jsonMatch[0] : rawText);
+    parsed = JSON.parse(jsonMatch ? jsonMatch[0] : rawText);
+    }
 
     const stages = normalizeAiRoadmapStages(parsed.stages, stockEntries);
     if (stages.length === 0) throw new Error('유효한 단계를 생성하지 못했습니다.');
@@ -907,6 +957,7 @@ async function runRoadmapAiRecommend() {
       box.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
           <div class="flex items-center gap-2">
+            ${parsed.__isSample ? '<span class="px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[10px] font-extrabold">예시 결과</span>' : ''}
             <span class="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[11px] font-extrabold">🤖 ${titleTxt}</span>
             <span class="text-[10px] font-bold text-slate-500">총 ${totalPens}개 · 약 ${totalDays}일</span>
             ${isApplied ? '<span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">적용됨</span>' : ''}
@@ -917,7 +968,10 @@ async function runRoadmapAiRecommend() {
         <div class="space-y-1.5">${stagesPreviewHtml}</div>
         ${cautionHtml}
         <div class="mt-3 pt-2.5 border-t border-indigo-200/70 flex flex-wrap items-center justify-between gap-2">
-          <span class="text-[10px] text-slate-500">※ 실제 용량 증감·투여 간격 변경은 반드시 처방 의료진과 상의하세요.</span>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-[10px] text-slate-500">${parsed.__isSample ? 'Google 무료 등급 · 카드 불필요 · 내 브라우저에만 저장' : '※ 실제 용량 증감·투여 간격 변경은 반드시 처방 의료진과 상의하세요.'}</span>
+            ${parsed.__isSample ? `<button type="button" onclick="if(typeof openMealApiSettings==='function')openMealApiSettings();" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-extrabold whitespace-nowrap">무료 API 키 등록 →</button>` : ''}
+          </div>
           <button type="button" onclick="applyAiCustomRoadmap()" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-xs transition-colors whitespace-nowrap">
             ✅ AI 맞춤 단계 적용하기
           </button>
