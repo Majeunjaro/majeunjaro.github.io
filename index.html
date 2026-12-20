@@ -1338,7 +1338,10 @@
 
         <div id="roadmap-both-bar" class="hidden flex flex-wrap items-center justify-between gap-2 rounded-xl bg-indigo-50 border border-indigo-200 p-3.5 text-xs">
           <div id="roadmap-both-summary" class="font-bold text-indigo-900">프리필드 펜 소진 후 퀵펜 재고를 이어서 등록합니다.</div>
-          <button type="button" onclick="openIcsModal('both_roadmap')" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold shadow-xs whitespace-nowrap">📅 통합 로드맵 캘린더 등록 (.ics)</button>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" onclick="openRoadmapInSimulator()" class="px-3.5 py-2 rounded-xl bg-white hover:bg-indigo-100 border border-indigo-200 text-indigo-700 font-extrabold whitespace-nowrap transition-colors">📈 플랜 A로 비교 시뮬레이션</button>
+            <button type="button" onclick="openIcsModal('both_roadmap')" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold shadow-xs whitespace-nowrap">📅 통합 로드맵 캘린더 등록 (.ics)</button>
+          </div>
         </div>
       </div>
 
@@ -3442,7 +3445,7 @@
   <script src="./js/core.js?v=20261221x"></script>
   <script src="./js/dashboard.js?v=20261221n"></script>
   <script src="./js/injections.js?v=20261221a"></script>
-  <script src="./js/stock.js?v=20261221aa"></script>
+  <script src="./js/stock.js?v=20261221ab"></script>
   <script src="./js/simulator.js?v=20261215"></script>
   <script src="./js/body.js?v=20261221s"></script>
   <script src="./js/meals.js?v=20261221c"></script>

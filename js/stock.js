@@ -128,6 +128,9 @@ function syncUnifiedRoadmapSourceUI() {
   document.getElementById('roadmap-kwikpen-wrap')?.classList.toggle('hidden', src === 'prefilled');
   document.getElementById('roadmap-both-bar')?.classList.toggle('hidden', src !== 'both');
   document.getElementById('kp-roadmap-ics-wrap')?.classList.toggle('hidden', src === 'both');
+  document.getElementById('pf-roadmap-actions-wrap')?.classList.toggle('hidden', src === 'both');
+  document.getElementById('btn-kp-roadmap-ai')?.classList.toggle('hidden', src === 'both');
+  document.getElementById('kp-roadmap-ai-goal-select')?.classList.toggle('hidden', src === 'both');
   if (src === 'both') {
     const sumEl = document.getElementById('roadmap-both-summary');
     const rmBoth = computeCombinedRoadmap(getSortedInjections());
@@ -445,7 +448,7 @@ function applyKwikpenCustomRoadmap() {
     state.regimen.interval = Number(firstSt.interval);
     if (state.kwikpen) state.kwikpen.targetDose = Number(firstSt.dose);
   }
-  state.roadmapSource = 'kwikpen';
+  if (state.roadmapSource !== 'both') state.roadmapSource = 'kwikpen';
   state.activeRoadmapStage = 1;
   state.icsExportedStages = [];
   saveAll();
@@ -1257,7 +1260,7 @@ function renderStock() {
     ${warnHtml}
     <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 rounded-xl px-3.5 py-2.5 border border-slate-200/70 text-xs">
       <div class="text-slate-700"><strong>${rm.summaryLabel} (총 ${rm.totalPens}개 · ${rm.totalMg}mg)</strong> · 완주 예정 <strong class="text-indigo-700">${rm.endDate}</strong> (총 ${rm.totalDays}일)</div>
-      <div class="flex items-center gap-1.5 flex-wrap">
+      <div id="pf-roadmap-actions-wrap" class="flex items-center gap-1.5 flex-wrap${state.roadmapSource === 'both' ? ' hidden' : ''}">
         <button type="button" onclick="openRoadmapInSimulator()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold transition-colors">📈 플랜 A로 비교 시뮬레이션</button>
         <button type="button" onclick="downloadRoadmapIcs()" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold transition-colors">📅 전체 로드맵 캘린더 등록 (.ics)</button>
       </div>
@@ -1753,9 +1756,17 @@ async function runKwikpenRoadmapAiRecommend() {
     const nextSchedKw = (allInjSorted.length > 0 && typeof getNextInjectionSchedule === 'function')
       ? getNextInjectionSchedule(allInjSorted)
       : null;
-    const firstSchedTsKw = nextSchedKw?.date
+    let firstSchedTsKw = nextSchedKw?.date
       ? new Date(`${nextSchedKw.date}T${nextSchedKw.time || '18:00'}:00`).getTime()
       : null;
+    if (state.roadmapSource === 'both' && typeof computePenRoadmap === 'function') {
+      const rmPfAi = computePenRoadmap(allInjSorted);
+      if (rmPfAi?.schedule?.length) {
+        const lastEvAi = rmPfAi.schedule[rmPfAi.schedule.length - 1];
+        firstSchedTsKw = lastEvAi.ts + Number(lastEvAi.interval || 7) * 86400000;
+        cursorTs = lastEvAi.ts;
+      }
+    }
     const fmtDatePreview = (ts) => {
       const dt = new Date(ts);
       return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
