@@ -1258,8 +1258,19 @@
               <h3 class="text-base font-bold text-slate-900">🧭 퀵펜 보유 재고 완주 로드맵</h3>
               <p class="text-xs text-slate-500 mt-0.5">개봉 중인 퀵펜 잔여량과 미개봉 퀵펜 재고를 현재 설정(투여량·주기)으로 완주할 때의 일정입니다.</p>
             </div>
-            <span id="kp-roadmap-total-badge" class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700">0회분</span>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span id="kp-roadmap-total-badge" class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700">0회분</span>
+              <select id="kp-roadmap-ai-goal-select" class="px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50/70 text-indigo-800 text-xs font-bold focus:outline-none">
+                <option value="balanced">목표: 균형 감량</option>
+                <option value="fast">목표: 빠른 감량</option>
+                <option value="gentle">목표: 완만 적응</option>
+                <option value="save">목표: 재고 장기 절약</option>
+                <option value="maintain">목표: 유지 · 테이퍼링</option>
+              </select>
+              <button id="btn-kp-roadmap-ai" type="button" onclick="runKwikpenRoadmapAiRecommend()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-xs transition-colors disabled:opacity-60">✨ AI 로드맵 추천</button>
+            </div>
           </div>
+          <div id="kp-roadmap-ai-box" class="hidden rounded-xl bg-indigo-50/70 border border-indigo-200/80 p-3.5 text-xs leading-relaxed text-slate-800"></div>
           <div id="kp-roadmap-body" class="space-y-2"></div>
         </div>
 
@@ -2880,12 +2891,12 @@
   <script src="./js/core.js?v=20261220c"></script>
   <script src="./js/dashboard.js?v=20261221a"></script>
   <script src="./js/injections.js?v=20261221a"></script>
-  <script src="./js/stock.js?v=20261221d"></script>
+  <script src="./js/stock.js?v=20261221e"></script>
   <script src="./js/simulator.js?v=20261215"></script>
   <script src="./js/body.js?v=20261221d"></script>
   <script src="./js/meals.js?v=20261221b"></script>
   <script src="./js/workouts.js?v=20261221d"></script>
-  <script src="./js/demo.js?v=20261221d"></script>
+  <script src="./js/demo.js?v=20261221e"></script>
   <script type="module" src="./js/cloud.js?v=20261221a"></script>
   <script>
     if (typeof renderCurrentTab === 'function') renderCurrentTab();

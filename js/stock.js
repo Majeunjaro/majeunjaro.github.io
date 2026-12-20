@@ -985,3 +985,246 @@ async function runRoadmapAiRecommend() {
     if (btn) { btn.disabled = false; btn.textContent = '✨ AI 로드맵 추천'; }
   }
 }
+
+
+// =========================================================================
+// 퀵펜 AI 로드맵 추천 (실제 Gemini API + 체험/미등록 예시 결과 지원)
+// =========================================================================
+function applyAiKwikpenRecommendation(dose, interval) {
+  const d = Number(dose);
+  const iv = Number(interval);
+  if (!state.kwikpen) return;
+  if (Number.isFinite(d) && d > 0) state.kwikpen.targetDose = d;
+  if (Number.isFinite(iv) && iv > 0) state.kwikpen.interval = iv;
+  saveAll();
+  renderStock();
+  showToast(`퀵펜 설정에 ${state.kwikpen.targetDose}mg · ${state.kwikpen.interval}일 주기를 적용했습니다!`);
+}
+
+async function runKwikpenRoadmapAiRecommend() {
+  const ov = typeof getKwikpenOverview === 'function' ? getKwikpenOverview() : null;
+  if (!ov || ov.totalRemMg <= 0) {
+    showToast('개봉 중인 퀵펜 또는 미개봉 퀵펜 재고를 먼저 입력해 주세요.', 'error');
+    return;
+  }
+
+  const kp = state.kwikpen || {};
+  const btn = document.getElementById('btn-kp-roadmap-ai');
+  const box = document.getElementById('kp-roadmap-ai-box');
+  if (btn) { btn.disabled = true; btn.textContent = '✨ 설계 중...'; }
+  if (box) {
+    box.classList.remove('hidden');
+    box.innerHTML = '<span class="text-indigo-700 font-bold">✨ 퀵펜 잔량·개봉 30일 기한과 목표에 맞춰 AI 로드맵을 설계 중입니다...</span>';
+  }
+
+  try {
+    const goalKey = document.getElementById('kp-roadmap-ai-goal-select')?.value || 'balanced';
+    const goalLabelMap = {
+      balanced: '균형 감량 (속도와 내약성의 균형)',
+      fast: '빠른 감량 (부작용이 적다는 전제로 적극적 감량 속도)',
+      gentle: '부작용 최소화 · 완만한 적응 (표준 7일 이상 안정 위주)',
+      save: '재고 장기 절약 (보유 퀵펜을 최대한 오래 나눠 쓰며 감량/유지)',
+      maintain: '유지 · 테이퍼링 (서서히 간격을 늘려 마무리)'
+    };
+    const desiredGoalTxt = goalLabelMap[goalKey] || goalLabelMap.balanced;
+    const basePenDose = Number(ov.ap?.penDose || kp.penDose || 5);
+    const curTarget = Number(kp.targetDose || basePenDose || 5);
+    const curInterval = Number(kp.interval || 7);
+
+    const stockDescParts = [];
+    if (ov.ap) {
+      stockDescParts.push(`개봉 중 ${ov.ap.penDose}mg 퀵펜(잔여 ${ov.activeRemMg}mg, 개봉일 ${ov.ap.openedDate}, 30일 기한까지 ${ov.daysLeft30 != null ? `${ov.daysLeft30}일 남음` : '미확인'})`);
+    }
+    const unopenedParts = [];
+    DOSES.forEach(d => {
+      const cnt = Number(kp.stock?.[String(d)] || 0);
+      if (cnt > 0) unopenedParts.push(`${d}mg × ${cnt}개`);
+    });
+    if (unopenedParts.length > 0) {
+      stockDescParts.push(`미개봉 예비 퀵펜(${unopenedParts.join(', ')})`);
+    }
+    const stockSummary = stockDescParts.join(' + ');
+
+    const isDemoOrNoKey = (typeof isDemoModeActive === 'function' && isDemoModeActive()) || (typeof hasSharedGeminiKey === 'function' && !hasSharedGeminiKey());
+    let parsed = null;
+
+    if (isDemoOrNoKey) {
+      const ivByGoal = { balanced: 7, fast: 5, gentle: 7, save: 10, maintain: 10 };
+      const recIv = ivByGoal[goalKey] || 7;
+      const recDose = goalKey === 'save' ? Math.max(2.5, Number((curTarget * 0.75).toFixed(1))) : curTarget;
+      const activeShots = ov.ap && ov.activeRemMg > 0 ? Math.max(1, Math.floor(ov.activeRemMg / recDose)) : 0;
+      const unopenedShots = ov.unopenedMg > 0 ? Math.floor(ov.unopenedMg / recDose) : 0;
+
+      const sampleStages = [];
+      if (activeShots > 0) {
+        sampleStages.push({
+          title: `개봉 ${ov.ap.penDose}mg 잔여 소진`,
+          penDose: Number(ov.ap.penDose),
+          dose: recDose,
+          interval: recIv,
+          shots: activeShots
+        });
+      }
+      if (unopenedShots > 0) {
+        const lastIv = goalKey === 'maintain' ? 14 : recIv;
+        sampleStages.push({
+          title: goalKey === 'maintain' ? '예비 퀵펜 유지·연장' : '예비 퀵펜 이어가기',
+          penDose: basePenDose,
+          dose: recDose,
+          interval: lastIv,
+          shots: unopenedShots
+        });
+      }
+      const goalTitleMap = {
+        balanced: '퀵펜 균형 감량 로드맵',
+        fast: '퀵펜 집중 감량 로드맵',
+        gentle: '퀵펜 완만 적응 로드맵',
+        save: '퀵펜 장기 절약 로드맵',
+        maintain: '퀵펜 유지 · 테이퍼링 로드맵'
+      };
+      parsed = {
+        __isSample: true,
+        summaryTitle: goalTitleMap[goalKey] || goalTitleMap.balanced,
+        recommendedDose: recDose,
+        recommendedInterval: recIv,
+        reason: `${stockSummary} 기준으로 선택하신 목표(${desiredGoalTxt.split(' (')[0]})에 맞춘 예시 퀵펜 일정입니다.`,
+        cautions: [
+          ov.ap && ov.daysLeft30 != null
+            ? `개봉 중인 ${ov.ap.penDose}mg 퀵펜은 30일 사용 기한(${ov.expiryDate}, ${ov.daysLeft30}일 남음)을 먼저 확인하세요.`
+            : '개봉 후에는 30일 사용 기한과 냉장/보관 온도를 함께 관리해 주세요.',
+          '실제 투약 기록·부작용·식욕 점수까지 반영한 실시간 AI 설계는 무료 API 키 등록 후 이용할 수 있어요.'
+        ],
+        stages: sampleStages
+      };
+    } else {
+      const allBody = typeof getSortedBodyLogs === 'function' ? getSortedBodyLogs() : [];
+      const latestW = allBody.length > 0 ? Number(allBody[allBody.length - 1].weight) : null;
+      const firstW = allBody.length > 0 ? Number(allBody[0].weight) : null;
+      const bodySummary = allBody.length >= 2
+        ? `총 ${allBody.length}회 측정, ${firstW}kg → ${latestW}kg (${(latestW - firstW).toFixed(1)}kg)`
+        : (latestW != null ? `현재 체중 ${latestW}kg` : '기록 없음');
+
+      const prompt = `당신은 마운자로 퀵펜(KwikPen) 데이터 분석 도우미입니다. 의학적 처방이 아닌 **참고용 퀵펜 소진 단계표**를 설계하세요.
+[사용자 희망 목표]
+- ${desiredGoalTxt}
+
+[현재 퀵펜 상태]
+- 보유 퀵펜: ${stockSummary}
+- 총 잔여 약물량: ${ov.totalRemMg}mg (골든도즈 포함: ${kp.includeGoldenDose ? '예' : '아니오'})
+- 현재 설정: 1회 ${curTarget}mg / ${curInterval}일 주기
+- 체중 추세: ${bodySummary}
+
+[설계 규칙]
+1. 개봉 퀵펜이 있다면 첫 단계에서 잔여량을 우선 소진하도록 구성하세요.
+2. 각 단계의 dose * shots 합계는 총 잔여 약물량(${ov.totalRemMg}mg)을 넘지 않아야 합니다.
+3. interval은 5, 6, 7, 10, 14일 위주로 무리 없는 간격을 사용하세요.
+
+반드시 순수 JSON으로만 응답하세요:
+{
+  "summaryTitle": "짧은 퀵펜 전략명",
+  "recommendedDose": ${curTarget},
+  "recommendedInterval": ${curInterval},
+  "reason": "잔량·30일 기한·목표를 근거로 2문장 설명 (한국어 존댓말)",
+  "cautions": ["주의점 1", "주의점 2"],
+  "stages": [
+    { "title": "단계 이름", "penDose": ${basePenDose}, "dose": ${curTarget}, "interval": 7, "shots": 2 }
+  ]
+}`;
+      const resObj = typeof callGeminiAPI === 'function'
+        ? await callGeminiAPI({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { responseMimeType: 'application/json' }
+          })
+        : null;
+      const rawText = (typeof resObj === 'string'
+        ? resObj
+        : (resObj?.text || resObj?.candidates?.[0]?.content?.parts?.[0]?.text || '')).trim();
+      if (!rawText) throw new Error('응답이 비어 있습니다.');
+      const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+      parsed = JSON.parse(jsonMatch ? jsonMatch[0] : rawText);
+    }
+
+    const stages = Array.isArray(parsed.stages) ? parsed.stages.filter(s => Number(s.dose) > 0 && Number(s.shots) > 0) : [];
+    if (stages.length === 0) throw new Error('유효한 퀵펜 단계를 생성하지 못했습니다.');
+
+    const titleTxt = escapeHtml(parsed.summaryTitle || 'AI 퀵펜 맞춤 로드맵');
+    const reasonTxt = escapeHtml(parsed.reason || '');
+    const cautions = Array.isArray(parsed.cautions) ? parsed.cautions.slice(0, 3) : [];
+    const totalShots = stages.reduce((s, st) => s + Number(st.shots || 0), 0);
+    const totalDays = Math.round(stages.reduce((s, st) => s + Number(st.interval || 7) * Number(st.shots || 0), 0));
+    const recDose = Number(parsed.recommendedDose || curTarget);
+    const recIv = Number(parsed.recommendedInterval || curInterval);
+
+    const allInjSorted = typeof getSortedInjections === 'function' ? getSortedInjections() : [];
+    let cursorTs = allInjSorted.length > 0
+      ? getInjTimestamp(allInjSorted[allInjSorted.length - 1])
+      : new Date(`${getTodayStr()}T18:00:00`).getTime();
+    const fmtDatePreview = (ts) => {
+      const dt = new Date(ts);
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    };
+
+    const stagesPreviewHtml = stages.map((st, idx) => {
+      const pDose = Number(st.penDose || basePenDose);
+      const dMg = Number(st.dose);
+      const iv = Number(st.interval || 7);
+      const cnt = Number(st.shots);
+      const clicks = Math.round((dMg / pDose) * 60);
+      const firstTs = cursorTs + iv * 86400000;
+      const lastTs = firstTs + (cnt - 1) * iv * 86400000;
+      const stageDays = Math.round(cnt * iv);
+      cursorTs = lastTs;
+      const r = Math.pow(0.5, iv / 5);
+      const steadyPeak = dMg / (1 - r);
+      const steadyTrough = steadyPeak * r;
+      const weeklyEq = dMg * (7 / iv);
+      const overExpiry = idx === 0 && ov.ap && ov.expiryDate && fmtDatePreview(lastTs) > ov.expiryDate;
+      return `
+      <div class="bg-white rounded-xl border ${overExpiry ? 'border-rose-200' : 'border-indigo-100'} px-3.5 py-2.5 text-xs space-y-0.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="font-extrabold text-slate-900">
+            <span class="text-indigo-700">${idx + 1}단계</span> · ${escapeHtml(st.title || `${dMg}mg 투여`)}
+            <span class="text-[11px] font-bold text-slate-400 ml-1">(${pDose}mg 펜 · ${dMg}mg · ${clicks}클릭 · ${iv}일)</span>
+          </div>
+          <span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-extrabold shrink-0">${cnt}회</span>
+        </div>
+        <div class="text-[11px] font-semibold text-slate-700 tabular-nums">${fmtDatePreview(firstTs)} ~ ${fmtDatePreview(lastTs)} (${stageDays}일)${overExpiry ? ' <span class="text-rose-600 font-extrabold">· 30일 기한 초과 주의</span>' : ''}</div>
+        <div class="text-[10px] text-slate-500 tabular-nums">안정기 ${steadyTrough.toFixed(2)} ~ ${steadyPeak.toFixed(2)}mg (주간 환산 ${weeklyEq.toFixed(2)}mg)</div>
+      </div>`;
+    }).join('');
+
+    const cautionHtml = cautions.length > 0
+      ? `<ul class="list-disc list-inside space-y-0.5 text-slate-600 mt-2 text-[11px]">${cautions.map(c => `<li>${escapeHtml(c)}</li>`).join('')}</ul>`
+      : '';
+
+    if (box) {
+      box.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div class="flex items-center gap-2">
+            ${parsed.__isSample ? '<span class="px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[10px] font-extrabold">예시 결과</span>' : ''}
+            <span class="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[11px] font-extrabold">🤖 ${titleTxt}</span>
+            <span class="text-[10px] font-bold text-slate-500">총 ${totalShots}회 · 약 ${totalDays}일</span>
+          </div>
+          <button type="button" onclick="document.getElementById('kp-roadmap-ai-box')?.classList.add('hidden')" class="text-[11px] font-bold text-slate-400 hover:text-slate-600">닫기</button>
+        </div>
+        <p class="text-slate-800 font-semibold leading-relaxed mb-2">${reasonTxt}</p>
+        <div class="space-y-1.5">${stagesPreviewHtml}</div>
+        ${cautionHtml}
+        <div class="mt-3 pt-2.5 border-t border-indigo-200/70 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-[10px] text-slate-500">${parsed.__isSample ? 'Google 무료 등급 · 카드 불필요 · 내 브라우저에만 저장' : '※ 실제 용량 증감·투여 간격 변경은 반드시 처방 의료진과 상의하세요.'}</span>
+            ${parsed.__isSample ? `<button type="button" onclick="if(typeof openMealApiSettings==='function')openMealApiSettings();" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-extrabold whitespace-nowrap">무료 API 키 등록 →</button>` : ''}
+          </div>
+          <button type="button" onclick="applyAiKwikpenRecommendation(${recDose}, ${recIv})" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-xs transition-colors whitespace-nowrap">
+            ✅ 추천 설정(${recDose}mg · ${recIv}일) 적용
+          </button>
+        </div>`;
+    }
+  } catch (err) {
+    if (box) {
+      box.innerHTML = `<span class="text-rose-600 font-bold">퀵펜 AI 추천을 불러오지 못했습니다. (${escapeHtml(err?.message || '오류')})</span>`;
+    }
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '✨ AI 로드맵 추천'; }
+  }
+}

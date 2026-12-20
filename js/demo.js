@@ -41,7 +41,7 @@ const DEMO_SCENARIOS = [
     title: '고도비만 · 퀵펜 나눠맞기',
     badge: '176cm · 114 → 106.2kg',
     tag: '퀵펜 클릭',
-    desc: '10mg 퀵펜 클릭 나눠맞기 2주차 사용 중(개봉 14일 차 · 2회 완료)인 예시예요. 잔여 클릭·30일 기한 관리를 볼 수 있어요.'
+    desc: '10mg 퀵펜 나눠맞기 2주차 사용 중(개봉 14일 차 · 2회 완료) + 미개봉 10mg 예비 1개 재고 예시예요. 잔여 클릭·30일 기한을 바로 볼 수 있어요.'
   },
   {
     id: 'maintain',
@@ -134,7 +134,7 @@ function buildDemoPayload(scenarioId) {
       startFat: 27.6, endFat: 24.1, startMus: 25.2, endMus: 25.0, bmr: 1490,
       regimen: { dose: 5, interval: 7 },
       dosesByIdx: () => 5,
-      penStock: { byDose: { '5': 4 } },
+      penStock: { byDose: {} },
       penType: 'kwikpen',
       kwikpenDose: 5,
       kwikpen: {
@@ -167,7 +167,7 @@ function buildDemoPayload(scenarioId) {
       startFat: 44.5, endFat: 37.1, startMus: 39.2, endMus: 38.9, bmr: 2010,
       regimen: { dose: 7.5, interval: 7 },
       dosesByIdx: (i) => i < 2 ? 5 : 7.5,
-      penStock: { byDose: { '7.5': 4, '10': 4 } },
+      penStock: { byDose: {} },
       penType: 'kwikpen',
       kwikpenDose: 10,
       kwikpen: {
