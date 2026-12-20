@@ -446,15 +446,18 @@
          ====================================================================== -->
     <section id="tab-dashboard" class="tab-panel space-y-5">
       <!-- 서비스 한 줄 소개 & 핵심 가이드 바로가기 (항상 최상단 고정 · SEO/애드센스 탐색 구조) -->
-      <div id="core-guide-card" class="bg-white rounded-2xl border border-slate-200 px-4 py-3 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-        <div class="flex items-center justify-between sm:justify-start gap-2 shrink-0">
-          <div class="flex items-center gap-2">
-            <span class="text-[11px] font-extrabold text-slate-500 whitespace-nowrap">핵심 가이드</span>
-            <button id="top-demo-toggle-btn" type="button" onclick="openDemoModal()" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-xs font-extrabold whitespace-nowrap shadow-xs transition-colors">👀 가상 데이터로 전 기능 체험하기</button>
+      <div id="core-guide-card" class="bg-white rounded-2xl border border-slate-200 px-4 py-3 shadow-xs flex flex-col gap-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="text-[11px] font-extrabold text-slate-500 whitespace-nowrap shrink-0">핵심 가이드</span>
+            <button id="top-demo-toggle-btn" type="button" onclick="openDemoModal()" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-[11px] sm:text-xs font-extrabold whitespace-nowrap shadow-xs transition-colors truncate">👀 가상 데이터로 체험하기</button>
           </div>
-          <div class="flex items-center gap-1.5 shrink-0"><span class="sm:hidden text-[10px] font-bold text-slate-400 whitespace-nowrap">좌우로 밀기 →</span><button type="button" onclick="toggleCoreGuideBar(true)" class="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-500 text-[10px] font-extrabold whitespace-nowrap">접기 ▴</button></div>
+          <button type="button" onclick="toggleCoreGuideBar(true)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-[11px] font-extrabold whitespace-nowrap shrink-0">접기 ▴</button>
         </div>
-        <div class="relative min-w-0 sm:max-w-[68%] lg:max-w-none">
+        <div class="flex items-center justify-end sm:hidden -mb-1.5 -mt-1">
+          <span class="text-[10px] font-bold text-slate-400 whitespace-nowrap">좌우로 밀기 →</span>
+        </div>
+        <div class="relative min-w-0 w-full">
           <nav aria-label="마운자로 핵심 가이드 모음" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pr-8 sm:pr-0">
             <a href="./guide.html" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-bold whitespace-nowrap transition-colors shrink-0">약동학·위고비 비교</a>
             <a href="./dosing.html" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold whitespace-nowrap transition-colors shrink-0">용량별 가이드</a>
@@ -3144,7 +3147,7 @@
   <script src="./js/injections.js?v=20261221a"></script>
   <script src="./js/stock.js?v=20261221m"></script>
   <script src="./js/simulator.js?v=20261215"></script>
-  <script src="./js/body.js?v=20261221n"></script>
+  <script src="./js/body.js?v=20261221p"></script>
   <script src="./js/meals.js?v=20261221b"></script>
   <script src="./js/workouts.js?v=20261221d"></script>
   <script src="./js/demo.js?v=20261221j"></script>

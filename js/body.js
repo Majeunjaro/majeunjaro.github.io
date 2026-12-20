@@ -2039,11 +2039,15 @@ function openGuideExternalWithConfirm(url, labelText) {
   const isIOS = /iPhone|iPad|iPod/i.test(ua);
   const isPwa = (typeof isStandaloneMode === 'function') && isStandaloneMode();
   const openNow = () => {
-    if (isAndroid) {
+    if (typeof isKakaoInApp === 'function' && isKakaoInApp()) {
+      window.location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(url);
+      return;
+    }
+    const win = window.open(url, '_blank', 'noopener,noreferrer');
+    if (!win && isAndroid) {
       const clean = String(url).replace(/^https?:\/\//i, '');
-      window.location.href = `intent://${clean}#Intent;scheme=https;action=android.intent.action.VIEW;end`;
-    } else {
-      window.open(url, '_blank', 'noopener,noreferrer');
+      const sep = clean.includes('/') ? '' : '/';
+      window.location.href = `intent://${clean}${sep}#Intent;scheme=https;action=android.intent.action.VIEW;S.browser_fallback_url=${encodeURIComponent(url)};end`;
     }
   };
   let tipLine = '';
