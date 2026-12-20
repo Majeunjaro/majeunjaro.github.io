@@ -722,6 +722,10 @@ function renderWashoutTimeline() {
 // 5. 병원 진료용 1장 요약 모달 (#clinic-summary-modal)
 // =========================================================================
 function openClinicSummaryModal() {
+  if (typeof openClinicReportModal === 'function') {
+    openClinicReportModal();
+    return;
+  }
   const modal = document.getElementById('clinic-summary-modal');
   const body = document.getElementById('clinic-summary-body');
   if (!modal || !body || typeof state === 'undefined') return;

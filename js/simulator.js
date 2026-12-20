@@ -283,7 +283,12 @@ function renderSimulator(disableAnim = false) {
     });
 
     const sortedInj = getSortedInjections();
-    const rm = typeof computePenRoadmap === 'function' ? computePenRoadmap(sortedInj) : null;
+    const rmSrc = state.roadmapSource || 'prefilled';
+    const rm = rmSrc === 'both' && typeof computeCombinedRoadmap === 'function'
+      ? computeCombinedRoadmap(sortedInj)
+      : rmSrc === 'kwikpen' && typeof computeKwikpenRoadmap === 'function'
+        ? computeKwikpenRoadmap(sortedInj)
+        : (typeof computePenRoadmap === 'function' ? computePenRoadmap(sortedInj) : null);
     const sumEl = document.getElementById('sim-roadmap-summary');
 
     if (!rm || rm.schedule.length === 0) {

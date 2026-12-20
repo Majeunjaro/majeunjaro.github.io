@@ -313,7 +313,7 @@ function renderDashboardKwikpenCard() {
           }</p>
         </div>
       </div>
-      <button type="button" onclick="state.stockSubTab='kwikpen'; switchTab('stock');" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-xs font-bold transition-colors">재고/나눠맞기 →</button>
+      <button type="button" onclick="openStockKwikpenSection()" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-xs font-bold transition-colors">재고/나눠맞기 →</button>
     </div>
     ${ov.ap ? `
       <div class="space-y-1">
@@ -392,9 +392,9 @@ function promptNextQuickStartStep(justFinishedKey) {
   if (isDemo || typeof openConfirm !== 'function') return;
   const st = getQuickStartStatus();
   const order = [
-    { key: 'profile', done: st.profileDone, title: '내 신체 정보 등록', go: () => switchTab('body') },
+    { key: 'profile', done: st.profileDone, title: '내 신체 정보 등록', go: () => openBodyWithProfile() },
     { key: 'inj', done: st.injDone, title: '첫 투약 기록 등록', go: () => switchTab('injections') },
-    { key: 'stock', done: st.stockDone, title: '보유 재고 · 퀵펜 등록', go: () => switchTab('stock') },
+    { key: 'stock', done: st.stockDone, title: '보유 재고 · 퀵펜 등록', go: () => openStockWithAdd() },
     { key: 'api', done: st.apiKeyDone, title: '무료 AI API 키 등록', go: () => openAuthModalWithApiKey() }
   ];
   const next = order.find(it => !it.done && it.key !== justFinishedKey);
@@ -440,7 +440,7 @@ function renderQuickStartChecklist() {
       title: '내 신체 정보 등록',
       desc: profileDone ? '성별 · 키 · 체중 입력 완료!' : '성별 · 키 · 현재/목표 체중을 입력하면 BMI와 감량률을 계산해 드려요.',
       cta: '입력하러 가기 →',
-      action: "switchTab('body')"
+      action: "openBodyWithProfile()"
     },
     {
       done: injDone,
@@ -456,7 +456,7 @@ function renderQuickStartChecklist() {
       title: '보유 재고 · 퀵펜 등록',
       desc: stockDone ? '보유 재고 등록 완료!' : '프리필드 펜 또는 퀵펜 재고를 넣으면 소진 예정일을 알려드려요.',
       cta: '재고 등록하기 →',
-      action: "switchTab('stock')"
+      action: "openStockWithAdd()"
     },
     {
       done: apiKeyDone,
@@ -1666,13 +1666,10 @@ function renderWeeklyCardCanvas() {
 
 function openWeeklyCardModal() {
   try {
-    updateWeeklyCardStyleButtons();
     const chk = document.getElementById('wc-hide-weight-chk');
     if (chk) chk.checked = weeklyCardHideWeight;
-    const { canvas } = renderWeeklyCardCanvas();
-    const img = document.getElementById('weekly-card-preview');
-    if (img) img.src = canvas.toDataURL('image/png');
-    document.getElementById('weekly-card-modal')?.classList.remove('hidden');
+    document.getElementById('report-card-modal')?.classList.remove('hidden');
+    if (typeof switchUnifiedCardModalTab === 'function') switchUnifiedCardModalTab('weekly');
   } catch (err) {
     console.error(err);
     showToast('주간 카드를 생성하지 못했습니다.');
@@ -1680,7 +1677,7 @@ function openWeeklyCardModal() {
 }
 
 function closeWeeklyCardModal() {
-  document.getElementById('weekly-card-modal')?.classList.add('hidden');
+  document.getElementById('report-card-modal')?.classList.add('hidden');
 }
 
 function downloadWeeklyCardPng() {

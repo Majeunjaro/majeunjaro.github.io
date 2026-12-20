@@ -1128,10 +1128,13 @@ function openReportCardModal() {
   const modal = document.getElementById('report-card-modal');
   if (!modal) return;
   modal.classList.remove('hidden');
-  updateReportCardStyleButtons();
   const chk = document.getElementById('rc-hide-weight-chk');
   if (chk) chk.checked = reportCardHideWeights;
-  renderReportCardCanvas();
+  if (typeof switchUnifiedCardModalTab === 'function') switchUnifiedCardModalTab('report');
+  else {
+    updateReportCardStyleButtons();
+    renderReportCardCanvas();
+  }
 }
 
 function closeReportCardModal() {
@@ -1788,15 +1791,6 @@ function toggleExcelTranspose() {
   ex.isTransposed = !ex.isTransposed; ex.rows = ex.isTransposed ? transposeRows(ex.rawRows) : ex.rawRows;
   ex.headerRowIdx = 0; ex.headers = (ex.rows[0] || []).map((h, idx) => String(h ?? '').trim() || `열 ${idx + 1}`);
   ex.colMap = detectColumnsFromHeader(ex.headers, ex.rows.slice(1, 12)); recalculateExcelRecords(); renderExcelModal();
-}
-
-function toggleExcelMapper() { if (!state.excel) return; state.excel.showMapper = !state.excel.showMapper; renderExcelModal(); }
-
-function changeExcelHeaderRow(rowIdx) {
-  if (!state.excel) return;
-  state.excel.headerRowIdx = rowIdx;
-  state.excel.headers = (state.excel.rows[rowIdx] || []).map((h, idx) => String(h ?? '').trim() || `열 ${idx + 1}`);
-  state.excel.colMap = detectColumnsFromHeader(state.excel.headers, ex.rows.slice(rowIdx + 1, rowIdx + 12)); recalculateExcelRecords(); renderExcelModal();
 }
 
 function toggleExcelMapper() { if (!state.excel) return; state.excel.showMapper = !state.excel.showMapper; renderExcelModal(); }

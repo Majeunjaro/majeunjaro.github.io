@@ -186,6 +186,8 @@ const STORAGE_KEYS = {
   ICS_EXPORTED_STAGES: 'mj_ics_exported_stages_v1',
   ROADMAP_SOURCE: 'mj_roadmap_source_v1',
   KP_ROADMAP_STAGES: 'mj_kp_roadmap_stages_v1',
+  ROADMAP_PRESET: 'mj_roadmap_preset_v1',
+  AI_CUSTOM_ROADMAP_STAGES: 'mj_ai_custom_roadmap_stages_v1',
   MEAL_LOGS: 'mj_apk_meals_v1',
   WORKOUT_LOGS: 'mj_apk_workouts_v1'
 };
@@ -320,7 +322,8 @@ const state = {
   icsExportedStages: loadStorage(STORAGE_KEYS.ICS_EXPORTED_STAGES, []),
   roadmapSource: loadStorage(STORAGE_KEYS.ROADMAP_SOURCE, 'prefilled'),
   kwikpenRoadmapStages: loadStorage(STORAGE_KEYS.KP_ROADMAP_STAGES, []),
-  roadmapPreset: 'balanced',
+  roadmapPreset: loadStorage(STORAGE_KEYS.ROADMAP_PRESET, 'balanced'),
+  aiCustomRoadmapStages: loadStorage(STORAGE_KEYS.AI_CUSTOM_ROADMAP_STAGES, []),
   inspectDate: getTodayStr(),
   sim: { doseA: 5, intervalA: 5, compare: true, doseB: 7.5, intervalB: 7 },
   planAMode: 'custom',
@@ -375,6 +378,8 @@ function exportStatePayload(includePhotos = false) {
     icsExportedStages: Array.isArray(state.icsExportedStages) ? state.icsExportedStages : [],
     roadmapSource: state.roadmapSource || 'prefilled',
     kwikpenRoadmapStages: Array.isArray(state.kwikpenRoadmapStages) ? state.kwikpenRoadmapStages : [],
+    roadmapPreset: state.roadmapPreset || 'balanced',
+    aiCustomRoadmapStages: Array.isArray(state.aiCustomRoadmapStages) ? state.aiCustomRoadmapStages : [],
     updatedAt: Date.now()
   }));
 }
@@ -401,6 +406,8 @@ function applyCloudPayload(d, resetIfEmpty = false) {
       state.icsExportedStages = [];
       state.roadmapSource = 'prefilled';
       state.kwikpenRoadmapStages = [];
+      state.roadmapPreset = 'balanced';
+      state.aiCustomRoadmapStages = [];
       saveAll(true);
       renderAll();
     }
@@ -425,6 +432,8 @@ function applyCloudPayload(d, resetIfEmpty = false) {
   if (Array.isArray(d.icsExportedStages)) state.icsExportedStages = d.icsExportedStages;
   if (d.roadmapSource) state.roadmapSource = d.roadmapSource;
   if (Array.isArray(d.kwikpenRoadmapStages)) state.kwikpenRoadmapStages = d.kwikpenRoadmapStages;
+  if (typeof d.roadmapPreset === 'string' && d.roadmapPreset) state.roadmapPreset = d.roadmapPreset;
+  if (Array.isArray(d.aiCustomRoadmapStages)) state.aiCustomRoadmapStages = d.aiCustomRoadmapStages;
   saveAll(true);
   renderAll();
 }
@@ -452,6 +461,8 @@ function saveAll(skipCloudSync = false) {
     localStorage.setItem(STORAGE_KEYS.ICS_EXPORTED_STAGES, JSON.stringify(Array.isArray(state.icsExportedStages) ? state.icsExportedStages : []));
     localStorage.setItem(STORAGE_KEYS.ROADMAP_SOURCE, JSON.stringify(state.roadmapSource || 'prefilled'));
     localStorage.setItem(STORAGE_KEYS.KP_ROADMAP_STAGES, JSON.stringify(Array.isArray(state.kwikpenRoadmapStages) ? state.kwikpenRoadmapStages : []));
+    localStorage.setItem(STORAGE_KEYS.ROADMAP_PRESET, JSON.stringify(state.roadmapPreset || 'balanced'));
+    localStorage.setItem(STORAGE_KEYS.AI_CUSTOM_ROADMAP_STAGES, JSON.stringify(Array.isArray(state.aiCustomRoadmapStages) ? state.aiCustomRoadmapStages : []));
   } catch (e) {
     showToast('저장 공간이 부족합니다. 오래된 사진을 정리해 주세요.', 'error');
   }
@@ -1264,4 +1275,75 @@ function saveQuickProfileFromModal() {
   if (typeof renderAll === 'function') renderAll();
   toggleQuickProfileBox(false);
   showToast('내 신체정보를 저장했습니다.');
+}
+
+// =========================================================================
+// 공용 접기/펼치기 & 빠른 시작 가이드 자동 펼침 헬퍼
+// =========================================================================
+function toggleUiFold(panelId, labelId, openTxt = '접기 ▴', closeTxt = '펼치기 ▾', forceOpen) {
+  const panel = document.getElementById(panelId);
+  if (!panel) return;
+  const open = typeof forceOpen === 'boolean' ? forceOpen : panel.classList.contains('hidden');
+  panel.classList.toggle('hidden', !open);
+  if (labelId) {
+    const lbl = document.getElementById(labelId);
+    if (lbl) lbl.textContent = open ? openTxt : closeTxt;
+  }
+}
+
+function openBodyWithProfile() {
+  switchTab('body');
+  const bodyEl = document.getElementById('profile-card-body');
+  const btn = document.getElementById('profile-toggle-btn');
+  if (bodyEl) bodyEl.classList.remove('hidden');
+  if (btn) btn.textContent = '접기 ▴';
+  window.__mjProfileUserToggled = true;
+}
+
+function openStockWithAdd() {
+  switchTab('stock');
+  toggleUiFold('stock-add-body', 'stock-add-toggle-label', '접기 ▴', '＋ 재고 추가 ▾', true);
+}
+
+function openStockKwikpenSection() {
+  switchTab('stock');
+  toggleUiFold('stock-adjust-body', 'stock-adjust-toggle-label', '접기 ▴', '수량 직접 수정 ▾', true);
+  setTimeout(() => {
+    document.getElementById('stock-panel-kwikpen')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 80);
+}
+
+function switchUnifiedCardModalTab(mode) {
+  const isWeekly = mode === 'weekly';
+  document.getElementById('card-modal-panel-weekly')?.classList.toggle('hidden', !isWeekly);
+  document.getElementById('card-modal-panel-report')?.classList.toggle('hidden', isWeekly);
+  const wBtn = document.getElementById('card-modal-tab-weekly');
+  const rBtn = document.getElementById('card-modal-tab-report');
+  const act = 'flex-1 py-1.5 px-3 rounded-lg text-xs font-extrabold bg-white text-slate-900 shadow-xs transition-all';
+  const idle = 'flex-1 py-1.5 px-3 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-700 transition-all';
+  if (wBtn) wBtn.className = isWeekly ? act : idle;
+  if (rBtn) rBtn.className = isWeekly ? idle : act;
+  if (isWeekly) {
+    if (typeof updateWeeklyCardStyleButtons === 'function') updateWeeklyCardStyleButtons();
+    if (typeof renderWeeklyCardCanvas === 'function') {
+      try {
+        const { canvas } = renderWeeklyCardCanvas();
+        const img = document.getElementById('weekly-card-preview');
+        if (img) img.src = canvas.toDataURL('image/png');
+      } catch (_) {}
+    }
+  } else {
+    const sortedBody = typeof getSortedBodyLogs === 'function' ? getSortedBodyLogs() : [];
+    const emptyEl = document.getElementById('report-card-empty-msg');
+    const canvasWrap = document.getElementById('report-card-canvas-wrap');
+    if (sortedBody.length < 2) {
+      if (emptyEl) emptyEl.classList.remove('hidden');
+      if (canvasWrap) canvasWrap.classList.add('hidden');
+    } else {
+      if (emptyEl) emptyEl.classList.add('hidden');
+      if (canvasWrap) canvasWrap.classList.remove('hidden');
+      if (typeof updateReportCardStyleButtons === 'function') updateReportCardStyleButtons();
+      if (typeof renderReportCardCanvas === 'function') renderReportCardCanvas();
+    }
+  }
 }

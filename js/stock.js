@@ -1,3 +1,12 @@
+function isStageActive(kind, stageNum) {
+  const cur = state.activeRoadmapStage;
+  if (cur === null || cur === undefined || cur === '') return false;
+  const s = String(cur);
+  if (s.includes(':')) return s === `${kind}:${stageNum}`;
+  const defKind = state.roadmapSource === 'kwikpen' ? 'kp' : 'pf';
+  return kind === defKind && Number(cur) === Number(stageNum);
+}
+
 let customRoadmapDraft = [];
 
 function toggleCustomRoadmapEditor(forceOpen) {
@@ -88,7 +97,7 @@ function applyManualCustomRoadmap() {
   state.roadmapPreset = 'ai_custom';
   state.regimen.dose = Number(state.aiCustomRoadmapStages[0].dose);
   state.regimen.interval = Number(state.aiCustomRoadmapStages[0].interval);
-  state.activeRoadmapStage = 1;
+  state.activeRoadmapStage = 'pf:1';
   state.icsExportedStages = [];
   saveAll();
   toggleCustomRoadmapEditor(false);
@@ -335,7 +344,7 @@ function applyKpManualCustomRoadmap() {
     state.kwikpen.targetDose = Number(first.dose);
     state.kwikpen.interval = Number(first.interval);
   }
-  state.activeRoadmapStage = 1;
+  state.activeRoadmapStage = 'kp:1';
   state.icsExportedStages = [];
   saveAll();
   toggleKpCustomRoadmapEditor(false);
@@ -399,7 +408,7 @@ function applyKwikpenPreset(mode) {
     state.kwikpen.targetDose = Number(first.dose);
     state.kwikpen.interval = Number(first.interval);
   }
-  state.activeRoadmapStage = 1;
+  state.activeRoadmapStage = 'kp:1';
   state.icsExportedStages = [];
   saveAll();
   toggleKpSplitBar(false);
@@ -429,11 +438,11 @@ function applyKwikpenRoadmapStage(stageNum) {
     state.kwikpen.targetDose = Number(st.dose);
     state.kwikpen.interval = Number(st.interval);
   }
-  state.activeRoadmapStage = Number(st.stageNum);
+  state.activeRoadmapStage = `kp:${st.stageNum}`;
   saveAll();
   if (typeof renderAll === 'function') renderAll();
   else renderStock();
-  showToast(`${st.stageNum}단계 (${st.dose}mg · ${st.interval}일 주기)를 기본 주기로 적용했습니다.`);
+  showToast(`퀵펜 ${st.stageNum}단계 (${st.dose}mg · ${st.interval}일 주기)를 기본 주기로 적용했습니다.`);
 }
 
 function applyKwikpenCustomRoadmap() {
@@ -449,7 +458,7 @@ function applyKwikpenCustomRoadmap() {
     if (state.kwikpen) state.kwikpen.targetDose = Number(firstSt.dose);
   }
   if (state.roadmapSource !== 'both') state.roadmapSource = 'kwikpen';
-  state.activeRoadmapStage = 1;
+  state.activeRoadmapStage = 'kp:1';
   state.icsExportedStages = [];
   saveAll();
   if (typeof renderAll === 'function') renderAll();
@@ -1004,7 +1013,7 @@ function renderKwikpenRoadmap() {
 
   const cardsHtml = rm.stages.map((st, idx) => {
     const sty = stageStyles[idx % stageStyles.length];
-    const isActiveStage = Number(state.activeRoadmapStage) === Number(st.stageNum);
+    const isActiveStage = isStageActive('kp', st.stageNum);
     const isIcsDone = Array.isArray(state.icsExportedStages) && state.icsExportedStages.map(Number).includes(Number(st.stageNum));
     const statusBadge = isActiveStage
       ? '<span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-extrabold shrink-0">● 진행 중</span>'
@@ -1133,6 +1142,14 @@ function renderKwikpenPanel() {
 
   renderKwikpenActiveCard();
   renderKwikpenRoadmap();
+  const compactSumEl = document.getElementById('stock-compact-summary-text');
+  if (compactSumEl) {
+    const pfCnt = DOSES.reduce((s, d) => s + Number(state.penStock?.byDose?.[String(d)] || 0), 0);
+    const kpOvBar = typeof getKwikpenOverview === 'function' ? getKwikpenOverview() : { unopenedPens: 0, totalShotsLeft: 0 };
+    const pfTxt = pfCnt > 0 ? `프리필드 ${pfCnt}개` : '프리필드 없음';
+    const kpTxt = kpOvBar.totalShotsLeft > 0 ? `퀵펜 ${kpOvBar.unopenedPens}개(${kpOvBar.totalShotsLeft}회분)` : '퀵펜 없음';
+    compactSumEl.textContent = `${pfTxt} · ${kpTxt}`;
+  }
   syncUnifiedRoadmapSourceUI();
 }
 
@@ -1227,7 +1244,7 @@ function renderStock() {
   ];
   const cardsHtml = rm.stages.map((st, idx) => {
     const sty = stageStyles[idx % stageStyles.length];
-      const isActiveStage = Number(state.activeRoadmapStage) === Number(st.stageNum);
+      const isActiveStage = isStageActive('pf', st.stageNum);
       const isIcsDone = Array.isArray(state.icsExportedStages) && state.icsExportedStages.map(Number).includes(Number(st.stageNum));
       const statusBadge = isActiveStage
         ? '<span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-extrabold shrink-0">● 진행 중</span>'
@@ -1272,6 +1289,7 @@ function renderStock() {
 // ✨ 보유 펜 기반 단계별 로드맵 AI 추천 (직접 단계 설계 + 바로 적용)
 // =========================================================================
 let pendingAiRoadmapStages = null;
+let pendingAiCombinedKpStages = null;
 
 function applyAiCustomRoadmap() {
   if (!Array.isArray(pendingAiRoadmapStages) || pendingAiRoadmapStages.length === 0) {
@@ -1280,18 +1298,23 @@ function applyAiCustomRoadmap() {
   }
   state.aiCustomRoadmapStages = pendingAiRoadmapStages.map(st => ({ ...st }));
   state.roadmapPreset = 'ai_custom';
+  if (state.roadmapSource === 'both' && Array.isArray(pendingAiCombinedKpStages) && pendingAiCombinedKpStages.length > 0) {
+    state.kwikpenRoadmapStages = pendingAiCombinedKpStages.map(st => ({ ...st }));
+  }
   const firstSt = state.aiCustomRoadmapStages[0];
   if (firstSt && firstSt.dose && firstSt.interval) {
     state.regimen.dose = Number(firstSt.dose);
     state.regimen.interval = Number(firstSt.interval);
-    state.activeRoadmapStage = 1;
+    state.activeRoadmapStage = 'pf:1';
   }
   state.icsExportedStages = [];
   if (typeof saveAll === 'function') saveAll();
   if (typeof renderAll === 'function') renderAll();
   else if (state.activeTab === 'simulator' && typeof renderSimulator === 'function') renderSimulator();
   else renderStock();
-  showToast('AI 맞춤 단계 로드맵과 기본 투약 주기를 적용했습니다.');
+  showToast(state.roadmapSource === 'both' && Array.isArray(pendingAiCombinedKpStages) && pendingAiCombinedKpStages.length > 0
+    ? '프리필드 + 퀵펜 통합 AI 로드맵과 기본 투약 주기를 적용했습니다.'
+    : 'AI 맞춤 단계 로드맵과 기본 투약 주기를 적용했습니다.');
 }
 
 function normalizeAiRoadmapStages(rawStages, stockEntries) {
@@ -1394,6 +1417,24 @@ async function runRoadmapAiRecommend() {
     };
     const desiredGoalTxt = goalLabelMap[goalKey] || goalLabelMap.balanced;
 
+    const kpOvForAi = (state.roadmapSource === 'both' && typeof getKwikpenOverview === 'function') ? getKwikpenOverview() : null;
+    const includeKpInAi = Boolean(kpOvForAi && kpOvForAi.totalRemMg > 0);
+    const kpStockPartsForAi = [];
+    let kpDefaultPenDoseForAi = Number(state.kwikpen?.penDose || 5);
+    if (includeKpInAi) {
+      if (kpOvForAi.ap && kpOvForAi.activeRemMg > 0) {
+        kpStockPartsForAi.push(`개봉 중 ${kpOvForAi.ap.penDose}mg 퀵펜 잔여 ${kpOvForAi.activeRemMg}mg`);
+        kpDefaultPenDoseForAi = Number(kpOvForAi.ap.penDose);
+      }
+      DOSES.forEach(d => {
+        const c = Number(state.kwikpen?.stock?.[String(d)] || 0);
+        if (c > 0) {
+          kpStockPartsForAi.push(`미개봉 ${d}mg 퀵펜 × ${c}개`);
+          if (!kpOvForAi.ap) kpDefaultPenDoseForAi = d;
+        }
+      });
+    }
+    const kpStockDescForAi = kpStockPartsForAi.join(', ');
     const isDemoOrNoKey = (typeof isDemoModeActive === 'function' && isDemoModeActive()) || (typeof hasSharedGeminiKey === 'function' && !hasSharedGeminiKey());
     let parsed = null;
     if (isDemoOrNoKey) {
@@ -1452,7 +1493,7 @@ async function runRoadmapAiRecommend() {
 [객관적 데이터]
 - 현재 투약 설정: ${state.regimen?.dose || '-'}mg / ${state.regimen?.interval || '-'}일 주기
 - 최근 투약 이력: ${injSummary}
-- 보유 프리필드 펜 재고: 총 ${totalPens}개 (${stockTxt})
+- 보유 프리필드 펜 재고: 총 ${totalPens}개 (${stockTxt})${includeKpInAi ? `\n- 이어서 사용할 보유 퀵펜 재고: 총 ${kpOvForAi.totalRemMg}mg (${kpStockDescForAi}) — 프리필드 소진 후 이어쓰기 단계로 kwikpenStages 배열에 설계하세요.` : ''}
 - 체중 추세: ${bodySummary}
 - 목표 체중까지 남은 양: ${remainW != null ? `${remainW}kg (목표 ${state.goalWeight}kg)` : '미설정'}
 - 식욕 억제 체감 점수: ${appSummary}
@@ -1470,7 +1511,10 @@ async function runRoadmapAiRecommend() {
   "cautions": ["보유 재고·기록 기준 주의점 1", "주의점 2"],
   "stages": [
     { "title": "단계 이름", "dose": 5, "interval": 7, "count": 4 }
-  ]
+  ]${includeKpInAi ? `,
+  "kwikpenStages": [
+    { "title": "퀵펜 이어쓰기 단계", "penDose": ${kpDefaultPenDoseForAi}, "dose": 5, "interval": 7, "shots": 4 }
+  ]` : ''}
 }`;
 
     const resObj = typeof callGeminiAPI === 'function'
@@ -1493,6 +1537,34 @@ async function runRoadmapAiRecommend() {
     const stages = normalizeAiRoadmapStages(parsed.stages, stockEntries);
     if (stages.length === 0) throw new Error('유효한 단계를 생성하지 못했습니다.');
     pendingAiRoadmapStages = stages;
+    pendingAiCombinedKpStages = null;
+    if (includeKpInAi) {
+      const rawKp = Array.isArray(parsed.kwikpenStages) ? parsed.kwikpenStages : [];
+      const normKp = rawKp
+        .map(ks => {
+          const pDose = Number(ks?.penDose || kpDefaultPenDoseForAi || 5);
+          const dMg = Number(ks?.dose || pDose);
+          const iv = Math.max(3.5, Math.min(21, Number(ks?.interval) || 7));
+          const shots = Math.max(1, Math.round(Number(ks?.shots || ks?.count || 1)));
+          return { title: String(ks?.title || `${pDose}mg 퀵펜 → ${dMg}mg`), penDose: pDose, dose: dMg, interval: iv, count: shots };
+        })
+        .filter(ks => ks.dose > 0 && ks.count > 0);
+      if (normKp.length > 0) {
+        pendingAiCombinedKpStages = normKp;
+      } else {
+        const lastPf = stages[stages.length - 1];
+        const fbDose = Math.min(kpDefaultPenDoseForAi, Number(lastPf?.dose || kpDefaultPenDoseForAi));
+        const fbIv = Number(lastPf?.interval || 7);
+        const fbShots = Math.max(1, Math.floor(kpOvForAi.totalRemMg / fbDose + 1e-6));
+        pendingAiCombinedKpStages = [{
+          title: `${kpDefaultPenDoseForAi}mg 퀵펜 이어쓰기 (${fbDose}mg · ${fbIv}일 주기)`,
+          penDose: kpDefaultPenDoseForAi,
+          dose: fbDose,
+          interval: fbIv,
+          count: fbShots
+        }];
+      }
+    }
 
     const titleTxt = escapeHtml(parsed.summaryTitle || 'AI 맞춤 보유 펜 로드맵');
     const reasonTxt = escapeHtml(parsed.reason || '');
@@ -1539,6 +1611,33 @@ async function runRoadmapAiRecommend() {
       </div>`;
     }).join('');
 
+    let kpPreviewHtml = '';
+    let kpTotalShotsAi = 0;
+    let kpTotalDaysAi = 0;
+    if (Array.isArray(pendingAiCombinedKpStages) && pendingAiCombinedKpStages.length > 0) {
+      kpPreviewHtml = pendingAiCombinedKpStages.map((ks, kIdx) => {
+        const firstTs = cursorTs + ks.interval * 86400000;
+        const lastTs = firstTs + (ks.count - 1) * ks.interval * 86400000;
+        const stageDays = Math.round(ks.count * ks.interval);
+        cursorTs = lastTs;
+        kpTotalShotsAi += ks.count;
+        kpTotalDaysAi += stageDays;
+        const clicks = Math.round((ks.dose / ks.penDose) * 60);
+        return `
+      <div class="bg-white rounded-xl border border-amber-200 px-3.5 py-2.5 text-xs space-y-0.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="font-extrabold text-slate-900">
+            <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] mr-1">퀵펜 이어쓰기</span>
+            <span class="text-indigo-700">${stages.length + kIdx + 1}단계</span> · ${escapeHtml(ks.title)}
+            <span class="text-[11px] font-bold text-slate-400 ml-1">(${ks.penDose}mg 펜 · ${ks.dose}mg · ${clicks}클릭 · ${ks.interval}일)</span>
+          </div>
+          <span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 text-[11px] font-extrabold shrink-0">${ks.count}회</span>
+        </div>
+        <div class="text-[11px] font-semibold text-slate-700 tabular-nums">${fmtDatePreview(firstTs)} ~ ${fmtDatePreview(lastTs)} (${stageDays}일)</div>
+      </div>`;
+      }).join('');
+    }
+
     const cautionHtml = cautions.length > 0
       ? `<ul class="list-disc list-inside space-y-0.5 text-slate-600 mt-2 text-[11px]">${cautions.map(c => `<li>${escapeHtml(c)}</li>`).join('')}</ul>`
       : '';
@@ -1551,13 +1650,13 @@ async function runRoadmapAiRecommend() {
           <div class="flex items-center gap-2">
             ${parsed.__isSample ? '<span class="px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[10px] font-extrabold">예시 결과</span>' : ''}
             <span class="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[11px] font-extrabold">🤖 ${titleTxt}</span>
-            <span class="text-[10px] font-bold text-slate-500">총 ${totalPens}개 · 약 ${totalDays}일</span>
+            <span class="text-[10px] font-bold text-slate-500">${kpTotalShotsAi > 0 ? `프리필드 ${totalPens}개 + 퀵펜 ${kpTotalShotsAi}회 · 약 ${totalDays + kpTotalDaysAi}일` : `총 ${totalPens}개 · 약 ${totalDays}일`}</span>
             ${isApplied ? '<span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">적용됨</span>' : ''}
           </div>
           <button type="button" onclick="document.getElementById('roadmap-ai-box')?.classList.add('hidden')" class="text-[11px] font-bold text-slate-400 hover:text-slate-600">닫기</button>
         </div>
         <p class="text-slate-800 font-semibold leading-relaxed mb-2">${reasonTxt}</p>
-        <div class="space-y-1.5">${stagesPreviewHtml}</div>
+        <div class="space-y-1.5">${stagesPreviewHtml}${kpPreviewHtml}</div>
         ${cautionHtml}
         <div class="mt-3 pt-2.5 border-t border-indigo-200/70 flex flex-wrap items-center justify-between gap-2">
           <div class="flex flex-wrap items-center gap-2">
