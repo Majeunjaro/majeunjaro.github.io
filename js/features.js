@@ -165,6 +165,7 @@ function addCostPurchase(entry) {
     stockHistoryId: entry.stockHistoryId || null
   };
   cfg.purchases.unshift(rec);
+  cfg.purchases.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || String(b.id || '').localeCompare(String(a.id || '')));
   saveCostConfig(cfg);
   renderCostTracker(false);
   return rec;
@@ -202,7 +203,20 @@ async function submitStandalonePurchase() {
     if (typeof showToast === 'function') showToast('결제 금액을 입력해 주세요.', 'error');
     return;
   }
-  const rec = addCostPurchase({ date, penType, dose, qty, currency, amount, consultFee, memo });
+  const syncStock = Boolean(document.getElementById('pur-sync-stock')?.checked);
+  let shId = null;
+  if (syncStock && typeof state !== 'undefined' && state.penStock?.byDose) {
+    const useDate = date || (typeof getTodayStr === 'function' ? getTodayStr() : new Date().toISOString().slice(0, 10));
+    shId = `sh-${Date.now()}`;
+    const k = String(dose);
+    state.penStock.byDose[k] = Math.min(999, Number(state.penStock.byDose[k] || 0) + qty);
+    if (!Array.isArray(state.stockHistory)) state.stockHistory = [];
+    state.stockHistory.unshift({ id: shId, date: useDate, dose, qty, penType });
+    state.stockHistory.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || String(b.id || '').localeCompare(String(a.id || '')));
+    if (state.stockHistory.length > 20) state.stockHistory = state.stockHistory.slice(0, 20);
+  }
+  const rec = addCostPurchase({ date, penType, dose, qty, currency, amount, consultFee, memo, stockHistoryId: shId });
+  if (syncStock && typeof renderStock === 'function') renderStock();
   ['pur-amount', 'pur-consult', 'pur-memo'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
   if (currency !== 'KRW') {
     await applyHistoricalFxToPurchase(rec.id);
@@ -214,10 +228,39 @@ async function submitStandalonePurchase() {
 
 function deleteCostPurchase(id) {
   const cfg = getCostConfig();
-  cfg.purchases = cfg.purchases.filter(p => p.id !== id);
-  saveCostConfig(cfg);
-  renderCostTracker(false);
-  if (typeof showToast === 'function') showToast('구매 기록을 삭제했습니다.');
+  const target = cfg.purchases.find(p => p.id === id);
+  if (!target) return;
+  const doRemove = (deductStock) => {
+    cfg.purchases = cfg.purchases.filter(p => p.id !== id);
+    if (target.stockHistoryId && typeof state !== 'undefined' && Array.isArray(state.stockHistory)) {
+      const shItem = state.stockHistory.find(h => h.id === target.stockHistoryId);
+      if (shItem) {
+        if (deductStock && state.penStock?.byDose) {
+          const k = String(shItem.dose);
+          state.penStock.byDose[k] = Math.max(0, Number(state.penStock.byDose[k] || 0) - Number(shItem.qty || 0));
+        }
+        state.stockHistory = state.stockHistory.filter(h => h.id !== target.stockHistoryId);
+      }
+    }
+    saveCostConfig(cfg);
+    if (typeof renderStock === 'function') renderStock();
+    renderCostTracker(false);
+    if (typeof showToast === 'function') showToast(deductStock ? '구매 기록과 연결된 재고를 함께 삭제했습니다.' : '구매 기록을 삭제했습니다.');
+  };
+  if (target.stockHistoryId && typeof state !== 'undefined' && state.stockHistory?.some(h => h.id === target.stockHistoryId)) {
+    if (typeof openConfirm === 'function') {
+      openConfirm(
+        '연결된 재고도 함께 차감할까요?',
+        `이 기록은 [재고 · 퀵펜] 입고 내역(${target.dose}mg +${target.qty}개)과 연결되어 있습니다.\n[확인]을 누르면 최근 입고 내역과 보유 재고도 함께 차감·삭제합니다.`,
+        () => doRemove(true)
+      );
+      return;
+    }
+    const deduct = confirm(`연결된 최근 입고 내역(${target.dose}mg +${target.qty}개)도 재고에서 함께 차감·삭제할까요?`);
+    doRemove(deduct);
+    return;
+  }
+  doRemove(false);
 }
 
 function removePurchaseByStockId(stockHistoryId) {
@@ -293,7 +336,7 @@ function renderCostTracker(skipInputRebuild = false) {
   if (consultEl && !skipInputRebuild) consultEl.value = cfg.consultFee > 0 ? cfg.consultFee : '';
 
   // Cumulative spent: prefer real purchase records if any exist
-  const purchases = Array.isArray(cfg.purchases) ? cfg.purchases : [];
+  const purchases = Array.isArray(cfg.purchases) ? [...cfg.purchases].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || String(b.id || '').localeCompare(String(a.id || ''))) : [];
   const injs = (typeof state !== 'undefined' && Array.isArray(state.injections)) ? state.injections : [];
   let totalSpent = 0;
   let totalSub = '';

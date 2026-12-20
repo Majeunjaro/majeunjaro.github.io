@@ -57,7 +57,8 @@ function quickAddPenStock(qty) {
   const shId = `sh-${Date.now()}`;
   state.penStock.byDose[k] = Math.min(999, Number(state.penStock.byDose[k] || 0) + qty);
   state.stockHistory.unshift({ id: shId, date: inDate, dose, qty, penType });
-  if (state.stockHistory.length > 10) state.stockHistory = state.stockHistory.slice(0, 10);
+  state.stockHistory.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || String(b.id || '').localeCompare(String(a.id || '')));
+  if (state.stockHistory.length > 20) state.stockHistory = state.stockHistory.slice(0, 20);
   let purRec = null;
   if (typeof window.recordPurchaseFromStockAdd === 'function') {
     purRec = window.recordPurchaseFromStockAdd({ penType, dose, qty, stockHistoryId: shId, date: inDate });
@@ -630,22 +631,37 @@ function renderStock() {
   });
   document.getElementById('stock-panel-prefilled').classList.toggle('hidden', isKwik);
   document.getElementById('stock-panel-kwikpen').classList.toggle('hidden', !isKwik);
-  if (isKwik) { renderKwikpenPanel(); return; }
+  const ptSel = document.getElementById('stock-add-pentype');
+  if (ptSel) ptSel.value = isKwik ? 'kwikpen' : 'prefilled';
 
-  const sorted = getSortedInjections();
   const histWrap = document.getElementById('stock-history-wrap');
   const histList = document.getElementById('stock-history-list');
-  if (state.stockHistory?.length > 0) {
-    histWrap.classList.remove('hidden');
-    histList.innerHTML = state.stockHistory.slice(0, 6).map(h => `
-      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-indigo-100 text-[11px] font-bold text-slate-700">
-        <span class="text-slate-400">${formatShortDate(h.date)}</span>
-        <span class="text-indigo-700">${h.dose}mg +${h.qty}개</span>
-        <button type="button" onclick="undoStockHistory('${h.id}')" class="text-slate-400 hover:text-rose-600 ml-0.5">✕</button>
-      </span>`).join('');
-  } else {
-    histWrap.classList.add('hidden');
+  if (histWrap && histList) {
+    if (state.stockHistory?.length > 0) {
+      histWrap.classList.remove('hidden');
+      const sortedHist = [...state.stockHistory].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || String(b.id || '').localeCompare(String(a.id || '')));
+      const costList = Array.isArray(state.costConfig?.purchases) ? state.costConfig.purchases : [];
+      histList.innerHTML = sortedHist.slice(0, 10).map(h => {
+        const linked = costList.find(p => p.stockHistoryId && p.stockHistoryId === h.id);
+        const typeBadge = h.penType === 'kwikpen' ? '<span class="text-violet-700 font-extrabold">퀵펜</span> ' : '';
+        const priceBadge = linked && Number(linked.krwTotal) > 0
+          ? `<span class="text-emerald-700 font-extrabold">· ${Math.round(Number(linked.krwTotal)).toLocaleString()}원</span>`
+          : '';
+        return `
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-indigo-100 text-[11px] font-bold text-slate-700">
+          <span class="text-slate-400">${formatShortDate(h.date)}</span>
+          <span class="text-indigo-700">${typeBadge}${h.dose}mg +${h.qty}개</span>
+          ${priceBadge}
+          <button type="button" onclick="undoStockHistory('${h.id}')" class="text-slate-400 hover:text-rose-600 ml-0.5">✕</button>
+        </span>`;
+      }).join('');
+    } else {
+      histWrap.classList.add('hidden');
+    }
   }
+
+  if (isKwik) { renderKwikpenPanel(); return; }
+  const sorted = getSortedInjections();
 
   document.getElementById('pen-stock-grid').innerHTML = DOSES.map(d => {
     const cnt = Number(state.penStock.byDose[String(d)] || 0);
