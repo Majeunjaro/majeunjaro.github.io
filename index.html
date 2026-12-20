@@ -2654,17 +2654,26 @@
         <button type="button" onclick="closeClinicReportModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-200/70 font-bold">✕</button>
       </div>
 
-      <div class="px-5 py-2.5 border-b border-slate-100 bg-white flex flex-wrap items-center justify-between gap-2">
-        <div class="inline-flex bg-slate-100 p-0.5 rounded-lg text-xs">
-          <button type="button" data-clinic-range="28" onclick="setClinicReportRange(28)" class="clinic-range-btn px-3 py-1 rounded-md font-bold transition-all">최근 4주</button>
-          <button type="button" data-clinic-range="56" onclick="setClinicReportRange(56)" class="clinic-range-btn px-3 py-1 rounded-md font-bold transition-all">최근 8주</button>
-          <button type="button" data-clinic-range="0" onclick="setClinicReportRange(0)" class="clinic-range-btn px-3 py-1 rounded-md font-bold transition-all">전체 기간</button>
-        </div>
-        <div class="flex items-center gap-1.5 flex-wrap">
+      <div class="px-5 py-2.5 border-b border-slate-100 bg-white flex flex-col gap-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="inline-flex flex-wrap bg-slate-100 p-0.5 rounded-lg text-xs">
+            <button type="button" data-clinic-range="28" onclick="setClinicReportRange(28)" class="clinic-range-btn px-2.5 sm:px-3 py-1 rounded-md font-bold transition-all">최근 4주</button>
+            <button type="button" data-clinic-range="56" onclick="setClinicReportRange(56)" class="clinic-range-btn px-2.5 sm:px-3 py-1 rounded-md font-bold transition-all">최근 8주</button>
+            <button type="button" data-clinic-range="0" onclick="setClinicReportRange(0)" class="clinic-range-btn px-2.5 sm:px-3 py-1 rounded-md font-bold transition-all">전체 기간</button>
+            <button type="button" data-clinic-range="-1" onclick="setClinicReportRange(-1)" class="clinic-range-btn px-2.5 sm:px-3 py-1 rounded-md font-bold transition-all">직접 설정</button>
+          </div>
+          <div class="flex items-center gap-1.5 flex-wrap">
           <button type="button" onclick="copyClinicReportText()" class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition-colors">📋 복사</button>
           <button type="button" onclick="downloadClinicReportPng()" class="px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-bold transition-colors">💾 PNG 저장</button>
           <button type="button" onclick="shareClinicReport()" class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold transition-colors">📤 공유</button>
           <button type="button" onclick="printClinicReport()" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-colors">🖨️ 인쇄 / PDF</button>
+          </div>
+        </div>
+        <div id="clinic-custom-range-wrap" class="hidden flex flex-wrap items-center gap-2 pt-1 text-xs">
+          <span class="font-bold text-slate-500">조회 기간:</span>
+          <input id="clinic-range-start" type="date" onchange="applyClinicCustomRange()" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-xs font-bold text-slate-800" />
+          <span class="text-slate-400 font-bold">~</span>
+          <input id="clinic-range-end" type="date" onchange="applyClinicCustomRange()" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-xs font-bold text-slate-800" />
         </div>
       </div>
 
@@ -2796,7 +2805,7 @@
        분리된 7개 자바스크립트 모듈 로드 (순서 유지 · 캐시 방지 버전 적용)
        ========================================================================= -->
   <script src="./js/core.js?v=20261220c"></script>
-  <script src="./js/dashboard.js?v=20261220d"></script>
+  <script src="./js/dashboard.js?v=20261220e"></script>
   <script src="./js/injections.js?v=20261219p"></script>
   <script src="./js/stock.js?v=20261215"></script>
   <script src="./js/simulator.js?v=20261215"></script>
@@ -2853,7 +2862,7 @@
     </form>
   </div>
 
-  <script src="./js/calendar-mini.js?v=20261220b"></script>
+  <script src="./js/calendar-mini.js?v=20261220c"></script>
   <script src="./js/ai-chat.js?v=20261220a"></script>
   <!-- 대시보드 홈 구성(순서 변경 · 표시/숨김) 모달 -->
   <div id="dash-layout-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-3" onclick="closeDashLayoutModal()">

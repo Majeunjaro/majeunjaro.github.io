@@ -602,23 +602,59 @@ function closeClinicReportModal() {
   document.getElementById('clinic-report-modal')?.classList.add('hidden');
 }
 
+let clinicReportCustomStart = '';
+let clinicReportCustomEnd = '';
+
 function setClinicReportRange(days) {
-  clinicReportRangeDays = Number(days) || 0;
+  clinicReportRangeDays = Number(days);
+  if (Number.isNaN(clinicReportRangeDays)) clinicReportRangeDays = 0;
+  if (clinicReportRangeDays === -1) {
+    const today = getTodayStr();
+    if (!clinicReportCustomEnd) clinicReportCustomEnd = today;
+    if (!clinicReportCustomStart) clinicReportCustomStart = addDays(today, -27);
+    const sEl = document.getElementById('clinic-range-start');
+    const eEl = document.getElementById('clinic-range-end');
+    if (sEl) sEl.value = clinicReportCustomStart;
+    if (eEl) eEl.value = clinicReportCustomEnd;
+  }
+  renderClinicReportContent();
+}
+
+function applyClinicCustomRange() {
+  const sEl = document.getElementById('clinic-range-start');
+  const eEl = document.getElementById('clinic-range-end');
+  if (sEl?.value) clinicReportCustomStart = sEl.value;
+  if (eEl?.value) clinicReportCustomEnd = eEl.value;
+  if (clinicReportCustomStart && clinicReportCustomEnd && clinicReportCustomStart > clinicReportCustomEnd) {
+    const tmp = clinicReportCustomStart;
+    clinicReportCustomStart = clinicReportCustomEnd;
+    clinicReportCustomEnd = tmp;
+    if (sEl) sEl.value = clinicReportCustomStart;
+    if (eEl) eEl.value = clinicReportCustomEnd;
+  }
+  clinicReportRangeDays = -1;
   renderClinicReportContent();
 }
 
 function buildClinicReportData(rangeDays) {
   const today = getTodayStr();
-  const cutoffDate = rangeDays > 0 ? addDays(today, -(rangeDays - 1)) : null;
+  let cutoffDate = null;
+  let endDate = today;
+  if (rangeDays === -1) {
+    cutoffDate = clinicReportCustomStart || null;
+    endDate = clinicReportCustomEnd || today;
+  } else if (rangeDays > 0) {
+    cutoffDate = addDays(today, -(rangeDays - 1));
+  }
 
   const allInj = getSortedInjections();
-  const filteredInj = cutoffDate ? allInj.filter(i => i.date >= cutoffDate) : allInj;
+  const filteredInj = allInj.filter(i => (!cutoffDate || i.date >= cutoffDate) && (!endDate || i.date <= endDate));
 
   const allBody = getSortedBodyLogs();
   const analyzedAllBody = typeof analyzeBodyLogsWithAnomalyFilter === 'function'
     ? analyzeBodyLogsWithAnomalyFilter(allBody)
     : allBody.map(b => ({ ...b, effBodyFat: b.bodyFat, effMuscle: b.muscle, effBmr: b.bmr }));
-  const filteredBody = cutoffDate ? analyzedAllBody.filter(b => b.date >= cutoffDate) : analyzedAllBody;
+  const filteredBody = analyzedAllBody.filter(b => (!cutoffDate || b.date >= cutoffDate) && (!endDate || b.date <= endDate));
 
   // 체중·체지방·골격근·BMR 기간 변화 계산
   const calcChange = (list, field) => {
@@ -673,9 +709,15 @@ function buildClinicReportData(rangeDays) {
   const currentBmi = (h && latestWeight) ? Number((latestWeight / ((h / 100) ** 2)).toFixed(1)) : null;
   const todayConc = calcConcOnDate(allInj, today, true);
 
+  const rangeLabel = rangeDays === -1
+    ? `직접 설정 (${cutoffDate || '처음'} ~ ${endDate})`
+    : (rangeDays > 0 ? `최근 ${Math.round(rangeDays / 7)}주 (${cutoffDate} ~ ${today})` : '전체 기록 기간');
+
   return {
     today,
-    rangeLabel: rangeDays > 0 ? `최근 ${Math.round(rangeDays / 7)}주 (${cutoffDate} ~ ${today})` : '전체 기록 기간',
+    cutoffDate,
+    endDate,
+    rangeLabel,
     allInjCount: allInj.length,
     filteredInj,
     uniqueDoses,
@@ -695,15 +737,15 @@ function buildClinicReportData(rangeDays) {
   };
 }
 
-function buildClinicDailyMealWorkoutTableHtml(cutoffDate, todayStr) {
+function buildClinicDailyMealWorkoutTableHtml(cutoffDate, endDateStr, sectionNum = 5) {
   const dateSet = new Set();
   Object.keys(state.mealLogs || {}).forEach(d => {
-    if ((!cutoffDate || d >= cutoffDate) && d <= todayStr && Array.isArray(state.mealLogs[d]) && state.mealLogs[d].length > 0) dateSet.add(d);
+    if ((!cutoffDate || d >= cutoffDate) && (!endDateStr || d <= endDateStr) && Array.isArray(state.mealLogs[d]) && state.mealLogs[d].length > 0) dateSet.add(d);
   });
   Object.keys(state.workoutLogs || {}).forEach(d => {
-    if ((!cutoffDate || d >= cutoffDate) && d <= todayStr && Array.isArray(state.workoutLogs[d]) && state.workoutLogs[d].length > 0) dateSet.add(d);
+    if ((!cutoffDate || d >= cutoffDate) && (!endDateStr || d <= endDateStr) && Array.isArray(state.workoutLogs[d]) && state.workoutLogs[d].length > 0) dateSet.add(d);
   });
-  const dates = Array.from(dateSet).sort((a, b) => b.localeCompare(a)).slice(0, 14);
+  const dates = Array.from(dateSet).sort((a, b) => b.localeCompare(a));
   if (dates.length === 0) return '';
   const rows = dates.map(d => {
     const meals = Array.isArray(state.mealLogs?.[d]) ? state.mealLogs[d] : [];
@@ -714,19 +756,22 @@ function buildClinicDailyMealWorkoutTableHtml(cutoffDate, todayStr) {
     const net = intake - wKcal;
     return `
       <tr class="border-t border-slate-100">
-        <td class="py-1.5 px-2 font-semibold text-slate-700">${d.slice(5)}</td>
+        <td class="py-1.5 px-2 font-semibold text-slate-700 whitespace-nowrap">${d.slice(5)}</td>
         <td class="py-1.5 px-2 text-right font-bold text-amber-700">${intake > 0 ? intake.toLocaleString() : '-'}</td>
         <td class="py-1.5 px-2 text-right font-bold text-emerald-700">${wMin > 0 || wKcal > 0 ? `${wMin}분 / ${wKcal}` : '-'}</td>
         <td class="py-1.5 px-2 text-right font-extrabold text-slate-900">${intake > 0 || wKcal > 0 ? net.toLocaleString() : '-'}</td>
       </tr>`;
   }).join('');
   return `
-    <div class="rounded-xl border border-slate-200 p-3 space-y-2">
-      <div class="font-extrabold text-slate-900 text-xs">🍽️·🏃 일별 섭취 · 운동 칼로리 요약 (최근 최대 14일)</div>
-      <div class="overflow-x-auto">
+    <div class="rounded-xl border border-slate-200 p-3.5 space-y-2">
+      <div class="flex items-center justify-between gap-2">
+        <span class="font-extrabold text-slate-900 text-sm">${sectionNum}. 🍽️·🏃 일별 섭취 · 운동 칼로리 요약</span>
+        <span class="text-[11px] font-bold text-slate-500">총 ${dates.length}일 기록</span>
+      </div>
+      <div class="overflow-x-auto max-h-64 overflow-y-auto rounded-lg border border-slate-100">
         <table class="w-full text-[11px] border-collapse">
-          <thead>
-            <tr class="bg-slate-50 text-slate-500">
+          <thead class="sticky top-0 bg-slate-50">
+            <tr class="text-slate-500">
               <th class="py-1.5 px-2 text-left font-bold">날짜</th>
               <th class="py-1.5 px-2 text-right font-bold">섭취(kcal)</th>
               <th class="py-1.5 px-2 text-right font-bold">운동(분/kcal)</th>
@@ -746,10 +791,12 @@ function renderClinicReportContent() {
 
   document.querySelectorAll('.clinic-range-btn').forEach(btn => {
     const active = Number(btn.dataset.clinicRange) === clinicReportRangeDays;
-    btn.className = `clinic-range-btn px-3 py-1 rounded-md font-bold transition-all ${
+    btn.className = `clinic-range-btn px-2.5 sm:px-3 py-1 rounded-md font-bold transition-all ${
       active ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-500 hover:text-slate-800'
     }`;
   });
+  const customWrap = document.getElementById('clinic-custom-range-wrap');
+  if (customWrap) customWrap.classList.toggle('hidden', clinicReportRangeDays !== -1);
 
   const d = buildClinicReportData(clinicReportRangeDays);
   if (metaEl) metaEl.textContent = `기준일: ${d.today} · 조회 구간: ${d.rangeLabel}`;
@@ -864,6 +911,7 @@ function renderClinicReportContent() {
       </div>
     </div>
 
+    ${(d.seSummaryList.length > 0 || d.appetiteEntries.length > 0) ? `
     <!-- 4. 위장 부작용 및 식욕 억제 체감 요약 -->
     <div class="rounded-xl bg-rose-50/50 border border-rose-200/70 p-3.5 space-y-2">
       <div class="flex flex-wrap items-center justify-between gap-2">
@@ -871,8 +919,9 @@ function renderClinicReportContent() {
         <span class="text-[11px] font-bold text-slate-600">${d.avgAppetite != null ? `평균 식욕 억제 ${d.avgAppetite} / 5점 (${d.appetiteEntries.length}일)` : '식욕 점수 기록 없음'}</span>
       </div>
       ${seHtml}
-    </div>`;
-  const dailyMwHtml = buildClinicDailyMealWorkoutTableHtml(d.cutoffDate, d.today);
+    </div>` : ''}`;
+  const hasSec4 = d.seSummaryList.length > 0 || d.appetiteEntries.length > 0;
+  const dailyMwHtml = buildClinicDailyMealWorkoutTableHtml(d.cutoffDate, d.endDate, hasSec4 ? 5 : 4);
   if (dailyMwHtml) bodyEl.insertAdjacentHTML('beforeend', dailyMwHtml);
 }
 

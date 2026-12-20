@@ -82,7 +82,7 @@ function buildUnifiedCalendarHtml() {
 
     const badges = [];
     if (sum.inj.length > 0) {
-      badges.push(`<div class="truncate text-[9px] font-extrabold px-1 rounded bg-indigo-100 text-indigo-800">💉${sum.inj.map(x => x.dose).join(',')}</div>`);
+      badges.push(`<div class="truncate text-[9px] font-extrabold px-1 rounded bg-sky-100 text-sky-800">💉${sum.inj.map(x => x.dose).join(',')}</div>`);
     }
     if (sum.body && sum.body.weight != null && sum.body.weight !== '') {
       badges.push(`<div class="truncate text-[9px] font-bold px-1 rounded bg-rose-100 text-rose-800">⚖${sum.body.weight}</div>`);
@@ -115,7 +115,7 @@ function buildUnifiedCalendarHtml() {
       </div>
       <div class="flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-500 font-semibold pt-1">
         <div class="flex items-center gap-2">
-          <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-indigo-500"></span>투약(mg)</span>
+          <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-sky-500"></span>투약(mg)</span>
           <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500"></span>체성분(kg)</span>
           <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-500"></span>식단(kcal)</span>
           <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>운동(분)</span>
