@@ -1973,18 +1973,37 @@ const API_WIZARD_TOTAL = 14;
 let apiWizardStep = 1;
 let apiWizardShowAll = false;
 
+function openApiWizardModal(step) {
+  const modal = document.getElementById('api-wiz-modal');
+  if (modal) modal.classList.remove('hidden');
+  if (typeof step === 'number') setApiWizardStep(step);
+  else renderApiWizardState();
+}
+
+function closeApiWizardModal() {
+  const modal = document.getElementById('api-wiz-modal');
+  if (modal) modal.classList.add('hidden');
+}
+
+function finishApiWizardToInput() {
+  closeApiWizardModal();
+  setTimeout(() => {
+    const inp = document.getElementById('custom-api-key-input');
+    if (inp) {
+      inp.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      inp.focus();
+    }
+  }, 80);
+}
+
 function setApiWizardStep(step) {
   apiWizardShowAll = false;
   apiWizardStep = Math.max(1, Math.min(API_WIZARD_TOTAL, Number(step) || 1));
   renderApiWizardState();
+  // 전용 팝업이 닫혀 있을 때만 입력칸으로 스크롤·포커스
   if (apiWizardStep === 14) {
-    setTimeout(() => {
-      const inp = document.getElementById('custom-api-key-input');
-      if (inp) {
-        inp.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        inp.focus();
-      }
-    }, 80);
+    const modal = document.getElementById('api-wiz-modal');
+    if (!modal || modal.classList.contains('hidden')) finishApiWizardToInput();
   }
 }
 
@@ -2015,13 +2034,28 @@ function copyGuideUrl(url, labelText) {
 
 
 function openGuideExternalWithConfirm(url, labelText) {
-  const openNow = () => { window.open(url, '_blank', 'noopener,noreferrer'); };
+  const ua = navigator.userAgent || '';
+  const isAndroid = /Android/i.test(ua);
+  const isIOS = /iPhone|iPad|iPod/i.test(ua);
   const isPwa = (typeof isStandaloneMode === 'function') && isStandaloneMode();
-  const pwaNote = isPwa ? '\n\n📱 홈 화면 웹앱에서는 내부 창으로 열릴 수 있어 불편하면 [주소 복사] 후 Safari·Chrome에 붙여넣어 열어주세요.' : '';
+  const openNow = () => {
+    if (isAndroid) {
+      const clean = String(url).replace(/^https?:\/\//i, '');
+      window.location.href = `intent://${clean}#Intent;scheme=https;action=android.intent.action.VIEW;end`;
+    } else {
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+  };
+  let tipLine = '';
+  if (isAndroid) {
+    tipLine = '\n\n🔄 별도 브라우저 앱으로 열립니다! 작업 후 하단 바를 좌우로 밀어(최근 앱) 마즌자로로 바로 돌아오세요.';
+  } else if (isIOS && isPwa) {
+    tipLine = '\n\n🧭 아이폰 웹앱에서는 창이 열리면 오른쪽 아래 나침반(Safari) 아이콘을 눌러 Safari로 열어주세요.';
+  }
   if (typeof openConfirm === 'function') {
     openConfirm(
       `${labelText} 열기`,
-      `새 창으로 이동해요! 이 단계를 마친 뒤 꼭 다시 마즌자로로 돌아와 [다음 →]을 눌러주세요.\n\n※ 안내: 새로 만든 구글 계정은 무료 등급이 막히는 경우가 많아 기존에 쓰던 @gmail.com 계정을 권장해요.\n🔒 안심하세요: 마즌자로는 비밀번호나 API 키를 서버로 전송·수집하지 않으며, 복사한 키는 내 기기 브라우저에만 저장됩니다.${pwaNote}`,
+      `새 창으로 이동해요!\n이 단계를 마친 뒤 꼭 다시 마즌자로로 돌아와 [다음 →]을 눌러주세요.\n\n※ 안내: 새로 만든 구글 계정은 무료 등급이 막히는 경우가 많아 기존에 쓰던 @gmail.com 계정을 권장해요.\n\n🔒 안심하세요: 마즌자로는 비밀번호나 API 키를 서버로 전송·수집하지 않으며, 복사한 키는 내 기기 브라우저에만 저장됩니다.${tipLine}`,
       openNow
     );
   } else {
