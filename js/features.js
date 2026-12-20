@@ -776,8 +776,6 @@ function closeClinicSummaryModal() {
 
 function refreshAllExtensionFeatures() {
   renderCostTracker(false);
-  renderMilestonesAndPlateau();
-  renderConcentrationOverlay();
   renderWashoutTimeline();
 }
 
