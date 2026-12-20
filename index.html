@@ -599,6 +599,11 @@
     #api-promo-bar *, [id*="api-banner"] * {
       color: var(--mj-ink) !important;
     }
+    /* Keep legacy hero hidden even when applyDashLayout() reorders blocks */
+    #toss-legacy-top-wrap,
+    #tab-dashboard > [data-dash-block="hero"] {
+      display: none !important;
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen pb-28 md:pb-12">
@@ -3803,7 +3808,7 @@
        분리된 7개 자바스크립트 모듈 로드 (순서 유지 · 캐시 방지 버전 적용)
        ========================================================================= -->
   <script src="./js/core.js?v=20261221y"></script>
-  <script src="./js/dashboard.js?v=20261221p"></script>
+  <script src="./js/dashboard.js?v=20261221q"></script>
   <script src="./js/injections.js?v=20261221a"></script>
   <script src="./js/stock.js?v=20261221ac"></script>
   <script src="./js/simulator.js?v=20261221a"></script>

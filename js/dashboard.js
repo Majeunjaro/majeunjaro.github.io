@@ -1903,9 +1903,8 @@ function renderTossHomeSummary() {
 
   let concToday = 0;
   try {
-    if (typeof calcConcentrationAt === 'function') {
-      const todayTs = new Date(`${getTodayStr()}T18:00:00`).getTime();
-      concToday = Number(calcConcentrationAt(sortedInj, todayTs) || 0);
+    if (typeof calcConcOnDate === 'function') {
+      concToday = Number(calcConcOnDate(sortedInj, getTodayStr(), true) || 0);
     }
   } catch (_) {}
 
@@ -1972,10 +1971,11 @@ function renderTossHomeSummary() {
     { label: '보유 재고', val: stockVal, sub: runoutTxt, go: "switchTab('stock')" },
     { label: '현재 주기', val: cycleVal, sub: cycleSub, go: "switchTab('injections')" },
   ];
-  if (latestB && (latestB.muscle || latestB.fat)) {
+  const fatVal = latestB ? (latestB.fatMass || latestB.fat || latestB.bodyFat) : null;
+  if (latestB && (latestB.muscle || fatVal)) {
     const parts = [];
     if (latestB.muscle) parts.push(`근육 ${latestB.muscle}kg`);
-    if (latestB.fat) parts.push(`체지방 ${latestB.fat}kg`);
+    if (fatVal) parts.push(`체지방 ${fatVal}kg`);
     rows.push({ label: '체성분 요약', val: parts.join(' · '), sub: `${latestB.date} 기준`, go: "switchTab('body')" });
   }
 
