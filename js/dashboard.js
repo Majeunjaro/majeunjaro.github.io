@@ -1674,3 +1674,40 @@ if (document.readyState === 'loading') {
 } else {
   setTimeout(applyDashLayout, 0);
 }
+
+
+// ===== PC 화면 가로 폭 전환 (기본 1152px / 넓게 1536px / 전체 96vw) =====
+const PC_WIDTH_KEY = 'mj_pc_width_mode_v1';
+const PC_WIDTH_MODES = [
+  { id: 'default', label: '기본', cls: 'max-w-6xl' },
+  { id: 'wide', label: '넓게', cls: 'max-w-[1536px]' },
+  { id: 'full', label: '전체', cls: 'max-w-[96vw]' },
+];
+
+function applyPcWidthMode() {
+  let saved = 'default';
+  try { saved = localStorage.getItem(PC_WIDTH_KEY) || 'default'; } catch (_) {}
+  const mode = PC_WIDTH_MODES.find(m => m.id === saved) || PC_WIDTH_MODES[0];
+  document.querySelectorAll('[data-pc-width-container]').forEach(el => {
+    PC_WIDTH_MODES.forEach(m => el.classList.remove(m.cls));
+    el.classList.add(mode.cls);
+  });
+  const btn = document.getElementById('pc-width-toggle-btn');
+  if (btn) btn.innerHTML = `<span>↔ 폭: ${mode.label}</span>`;
+}
+
+function cyclePcWidthMode() {
+  let saved = 'default';
+  try { saved = localStorage.getItem(PC_WIDTH_KEY) || 'default'; } catch (_) {}
+  const idx = PC_WIDTH_MODES.findIndex(m => m.id === saved);
+  const next = PC_WIDTH_MODES[(idx + 1) % PC_WIDTH_MODES.length];
+  try { localStorage.setItem(PC_WIDTH_KEY, next.id); } catch (_) {}
+  applyPcWidthMode();
+  showToast(`PC 화면 폭을 '${next.label}' 모드로 변경했습니다.`);
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => setTimeout(applyPcWidthMode, 0));
+} else {
+  setTimeout(applyPcWidthMode, 0);
+}

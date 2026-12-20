@@ -298,7 +298,7 @@
 
   <!-- 상단 네비게이션 헤더 -->
   <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80">
-    <div class="max-w-6xl mx-auto px-2.5 sm:px-6 h-16 flex items-center justify-between gap-1.5 sm:gap-2">
+    <div data-pc-width-container class="max-w-6xl mx-auto px-2.5 sm:px-6 h-16 flex items-center justify-between gap-1.5 sm:gap-2 transition-all">
       <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
         <div id="header-logo-bg" class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center shadow-sm shrink-0 transition-colors" style="background:#111827;">
           <svg class="w-7 h-7 sm:w-8 sm:h-8" viewBox="0 0 512 512">
@@ -380,7 +380,7 @@
   </header>
 
   <!-- 메인 콘텐츠 -->
-  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-5 space-y-5">
+  <main data-pc-width-container class="max-w-6xl mx-auto px-4 sm:px-6 py-5 space-y-5 transition-all">
     <!-- 원격 긴급 공지 배너 (관리자 페이지에서 제어) -->
     <div id="site-notice-banner" class="hidden"></div>
 
@@ -404,9 +404,9 @@
 
     <!-- 통합 탭 서브 내비게이션 (투약·계획 / 건강·식단) -->
     <div id="subnav-meds" class="hidden grid grid-cols-3 gap-1.5 p-1.5 rounded-2xl bg-slate-100/90 border border-slate-200 w-full">
-      <button type="button" data-tab="injections" onclick="switchTab('injections')" class="subtab-btn py-2.5 sm:py-3 px-3 sm:px-4 rounded-xl text-[13px] sm:text-sm font-bold whitespace-nowrap transition-all text-center">투약 기록</button>
-      <button type="button" data-tab="stock" onclick="switchTab('stock')" class="subtab-btn py-2.5 sm:py-3 px-3 sm:px-4 rounded-xl text-[13px] sm:text-sm font-bold whitespace-nowrap transition-all text-center">재고 · 퀵펜</button>
-      <button type="button" data-tab="simulator" onclick="switchTab('simulator')" class="subtab-btn py-2.5 sm:py-3 px-3 sm:px-4 rounded-xl text-[13px] sm:text-sm font-bold whitespace-nowrap transition-all text-center">시뮬레이터</button>
+      <button type="button" data-tab="injections" onclick="switchTab('injections')" class="subtab-btn py-2.5 sm:py-3 px-3 sm:px-4 rounded-xl text-[13px] sm:text-sm font-bold whitespace-nowrap transition-all text-center">💉 투약 기록</button>
+      <button type="button" data-tab="stock" onclick="switchTab('stock')" class="subtab-btn py-2.5 sm:py-3 px-3 sm:px-4 rounded-xl text-[13px] sm:text-sm font-bold whitespace-nowrap transition-all text-center">📦 재고 · 퀵펜</button>
+      <button type="button" data-tab="simulator" onclick="switchTab('simulator')" class="subtab-btn py-2.5 sm:py-3 px-3 sm:px-4 rounded-xl text-[13px] sm:text-sm font-bold whitespace-nowrap transition-all text-center">📈 시뮬레이터</button>
     </div>
 
     <!-- ======================================================================
@@ -440,7 +440,10 @@
         </div>
       </div>
 
-      <div class="flex items-center justify-end -mb-2">
+      <div class="flex items-center justify-end gap-1.5 -mb-2">
+        <button id="pc-width-toggle-btn" type="button" onclick="cyclePcWidthMode()" class="hidden lg:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[11px] font-bold text-slate-600 transition-colors" title="PC 화면 가로 폭 전환">
+          <span>↔ 폭: 기본</span>
+        </button>
         <button type="button" onclick="openDashLayoutModal()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[11px] font-bold text-slate-600 transition-colors">
           <span>⚙️ 홈 구성</span>
         </button>
@@ -1141,9 +1144,11 @@
               <button type="button" onclick="setRoadmapPreset('balanced')" data-rm="balanced" class="roadmap-preset-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border">밸런스형</button>
               <button type="button" onclick="setRoadmapPreset('fast')" data-rm="fast" class="roadmap-preset-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border">빠른 증량</button>
               <button type="button" onclick="setRoadmapPreset('long')" data-rm="long" class="roadmap-preset-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border">테이퍼링</button>
+              <button id="btn-roadmap-ai" type="button" onclick="runRoadmapAiRecommend()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-xs transition-colors disabled:opacity-60">✨ AI 로드맵 추천</button>
             </div>
           </div>
 
+          <div id="roadmap-ai-box" class="hidden rounded-xl bg-indigo-50/70 border border-indigo-200/80 p-3.5 text-xs leading-relaxed text-slate-800"></div>
           <div id="pen-roadmap-body" class="space-y-2.5"></div>
         </div>
       </div>
@@ -1437,8 +1442,8 @@
     <section id="tab-body" data-clarity-mask="true" class="tab-panel hidden space-y-4">
       <!-- 체성분 내부 서브탭 (기록 · 앨범 / 리포트 · 그래프) -->
       <div class="grid grid-cols-2 gap-1.5 p-1.5 rounded-2xl bg-slate-100/90 border border-slate-200 w-full">
-        <button id="body-subtab-btn-records" type="button" onclick="switchBodySubtab('records')" class="py-2.5 sm:py-3 px-4 rounded-xl text-[13px] sm:text-sm font-extrabold whitespace-nowrap transition-all bg-white text-slate-900 shadow-sm text-center">기록 · 앨범</button>
-        <button id="body-subtab-btn-report" type="button" onclick="switchBodySubtab('report')" class="py-2.5 sm:py-3 px-4 rounded-xl text-[13px] sm:text-sm font-bold whitespace-nowrap transition-all text-slate-500 hover:text-slate-800 text-center">리포트 · 그래프</button>
+        <button id="body-subtab-btn-records" type="button" onclick="switchBodySubtab('records')" class="py-2.5 sm:py-3 px-4 rounded-xl text-[13px] sm:text-sm font-extrabold whitespace-nowrap transition-all bg-white text-slate-900 shadow-sm text-center">📸 기록 · 앨범</button>
+        <button id="body-subtab-btn-report" type="button" onclick="switchBodySubtab('report')" class="py-2.5 sm:py-3 px-4 rounded-xl text-[13px] sm:text-sm font-bold whitespace-nowrap transition-all text-slate-500 hover:text-slate-800 text-center">📊 리포트 · 그래프</button>
       </div>
 
       <div id="body-subtab-records" class="space-y-4">
@@ -1632,6 +1637,7 @@
               <option value="14" selected>최근 14일</option>
               <option value="30">최근 30일</option>
               <option value="all">전체 기간</option>
+              <option value="custom">직접 설정</option>
             </select>
             <button id="btn-body-ai-opinion" type="button" onclick="runBodyAiOpinion()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition-colors disabled:opacity-60">
               ✨ AI 의견 받기
@@ -1643,6 +1649,12 @@
               🩺 진료용 요약
             </button>
           </div>
+        </div>
+        <div id="body-ai-custom-range-wrap" class="hidden flex flex-wrap items-center gap-2 text-xs bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2">
+          <span class="font-bold text-slate-500">리포트 기간:</span>
+          <input id="body-ai-start" type="date" onchange="applyBodyAiCustomRange()" class="px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-800" />
+          <span class="text-slate-400 font-bold">~</span>
+          <input id="body-ai-end" type="date" onchange="applyBodyAiCustomRange()" class="px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-800" />
         </div>
         <div id="body-report-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs"></div>
         <div id="body-ai-opinion-box" class="rounded-xl bg-indigo-50/60 border border-indigo-100 p-3 text-xs leading-relaxed"></div>
@@ -1700,12 +1712,19 @@
             </div>
           </div>
 
-          <div class="inline-flex bg-slate-100 p-0.5 rounded-lg">
+          <div class="inline-flex flex-wrap bg-slate-100 p-0.5 rounded-lg">
             <button data-range="30" onclick="setBodyRange('30')" class="body-range-btn px-2.5 py-1 rounded-md text-[11px] font-bold">1개월</button>
             <button data-range="90" onclick="setBodyRange('90')" class="body-range-btn px-2.5 py-1 rounded-md text-[11px] font-bold">3개월</button>
             <button data-range="180" onclick="setBodyRange('180')" class="body-range-btn px-2.5 py-1 rounded-md text-[11px] font-bold">6개월</button>
             <button data-range="all" onclick="setBodyRange('all')" class="body-range-btn px-2.5 py-1 rounded-md text-[11px] font-bold">전체</button>
+            <button data-range="custom" onclick="setBodyRange('custom')" class="body-range-btn px-2.5 py-1 rounded-md text-[11px] font-bold">직접 설정</button>
           </div>
+        </div>
+        <div id="body-chart-custom-range-wrap" class="hidden flex flex-wrap items-center gap-2 text-xs bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2">
+          <span class="font-bold text-slate-500">그래프 기간:</span>
+          <input id="body-chart-start" type="date" onchange="applyBodyChartCustomRange()" class="px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-800" />
+          <span class="text-slate-400 font-bold">~</span>
+          <input id="body-chart-end" type="date" onchange="applyBodyChartCustomRange()" class="px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-800" />
         </div>
 
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -2821,11 +2840,11 @@
        분리된 7개 자바스크립트 모듈 로드 (순서 유지 · 캐시 방지 버전 적용)
        ========================================================================= -->
   <script src="./js/core.js?v=20261220c"></script>
-  <script src="./js/dashboard.js?v=20261220e"></script>
+  <script src="./js/dashboard.js?v=20261220f"></script>
   <script src="./js/injections.js?v=20261219p"></script>
-  <script src="./js/stock.js?v=20261215"></script>
+  <script src="./js/stock.js?v=20261220a"></script>
   <script src="./js/simulator.js?v=20261215"></script>
-  <script src="./js/body.js?v=20261220b"></script>
+  <script src="./js/body.js?v=20261220c"></script>
   <script src="./js/meals.js?v=20261219s"></script>
   <script src="./js/workouts.js?v=20261220c"></script>
   <script src="./js/demo.js?v=20261220a"></script>

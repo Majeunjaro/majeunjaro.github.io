@@ -184,9 +184,25 @@ function renderBodyAiOpinionBox() {
     <div class="text-xs text-slate-700 leading-relaxed whitespace-pre-line">${escapeHtml(cached.text)}</div>`;
 }
 
-let bodyAiRangeDays = 14;
+let bodyAiRangeDays = '14';
+let bodyAiCustomStart = '';
+let bodyAiCustomEnd = '';
+let bodyChartCustomStart = '';
+let bodyChartCustomEnd = '';
+
 function setBodyAiRange(days) {
   bodyAiRangeDays = String(days);
+  const wrap = document.getElementById('body-ai-custom-range-wrap');
+  if (wrap) wrap.classList.toggle('hidden', bodyAiRangeDays !== 'custom');
+  if (bodyAiRangeDays === 'custom') {
+    const today = typeof getTodayStr === 'function' ? getTodayStr() : new Date().toISOString().slice(0, 10);
+    if (!bodyAiCustomEnd) bodyAiCustomEnd = today;
+    if (!bodyAiCustomStart) bodyAiCustomStart = addDays(today, -29);
+    const sEl = document.getElementById('body-ai-start');
+    const eEl = document.getElementById('body-ai-end');
+    if (sEl) sEl.value = bodyAiCustomStart;
+    if (eEl) eEl.value = bodyAiCustomEnd;
+  }
   document.querySelectorAll('.body-ai-range-btn').forEach(btn => {
     const active = btn.dataset.aiRange === bodyAiRangeDays;
     btn.className = `body-ai-range-btn px-2 py-1 rounded-md text-[11px] font-bold transition-all ${
@@ -195,13 +211,50 @@ function setBodyAiRange(days) {
   });
 }
 
+function applyBodyAiCustomRange() {
+  const sEl = document.getElementById('body-ai-start');
+  const eEl = document.getElementById('body-ai-end');
+  if (sEl?.value) bodyAiCustomStart = sEl.value;
+  if (eEl?.value) bodyAiCustomEnd = eEl.value;
+  if (bodyAiCustomStart && bodyAiCustomEnd && bodyAiCustomStart > bodyAiCustomEnd) {
+    [bodyAiCustomStart, bodyAiCustomEnd] = [bodyAiCustomEnd, bodyAiCustomStart];
+    if (sEl) sEl.value = bodyAiCustomStart;
+    if (eEl) eEl.value = bodyAiCustomEnd;
+  }
+}
+
+function applyBodyChartCustomRange() {
+  const sEl = document.getElementById('body-chart-start');
+  const eEl = document.getElementById('body-chart-end');
+  if (sEl?.value) bodyChartCustomStart = sEl.value;
+  if (eEl?.value) bodyChartCustomEnd = eEl.value;
+  if (bodyChartCustomStart && bodyChartCustomEnd && bodyChartCustomStart > bodyChartCustomEnd) {
+    [bodyChartCustomStart, bodyChartCustomEnd] = [bodyChartCustomEnd, bodyChartCustomStart];
+    if (sEl) sEl.value = bodyChartCustomStart;
+    if (eEl) eEl.value = bodyChartCustomEnd;
+  }
+  state.bodyRange = 'custom';
+  state.zoomLevel = 1;
+  state.zoomPan = 1;
+  renderBody();
+}
+
 async function runBodyAiOpinion() {
   window.CloudSync?.trackEvent?.('body_ai');
   const allSortedBody = getSortedBodyLogs();
   const rangeSel = document.getElementById('body-ai-range-select')?.value || bodyAiRangeDays || 'all';
   let sortedBody = allSortedBody;
   let rangeLabel = '전체 기록';
-  if (rangeSel !== 'all' && allSortedBody.length > 0) {
+  if (rangeSel === 'custom' && allSortedBody.length > 0) {
+    applyBodyAiCustomRange();
+    const filtered = allSortedBody.filter(b => (!bodyAiCustomStart || b.date >= bodyAiCustomStart) && (!bodyAiCustomEnd || b.date <= bodyAiCustomEnd));
+    if (filtered.length >= 2) {
+      sortedBody = filtered;
+      rangeLabel = `${bodyAiCustomStart || '처음'} ~ ${bodyAiCustomEnd || '최신'}`;
+    } else {
+      rangeLabel = '전체 (선택 기간 기록 부족)';
+    }
+  } else if (rangeSel !== 'all' && allSortedBody.length > 0) {
     const days = Number(rangeSel) || 14;
     const cutoff = addDays(allSortedBody[allSortedBody.length - 1].date, -(days - 1));
     const filtered = allSortedBody.filter(b => b.date >= cutoff);
@@ -1066,7 +1119,21 @@ window.downloadBodyReportCardPng = downloadBodyReportCardPng;
 function setGoalWeight(v) { const n = parseFloat(v); state.goalWeight = (!isNaN(n) && n > 20 && n < 250) ? Number(n.toFixed(1)) : null; saveAll(); renderBody(); }
 function setBodyGroup(g) { state.bodyGroup = g; state.zoomLevel = 1; state.zoomPan = 1; renderBody(); }
 function setBodyAgg(a) { state.bodyAgg = a; renderBody(); }
-function setBodyRange(r) { state.bodyRange = r; state.zoomLevel = 1; state.zoomPan = 1; renderBody(); }
+function setBodyRange(r) {
+  state.bodyRange = r;
+  state.zoomLevel = 1;
+  state.zoomPan = 1;
+  if (r === 'custom') {
+    const today = typeof getTodayStr === 'function' ? getTodayStr() : new Date().toISOString().slice(0, 10);
+    if (!bodyChartCustomEnd) bodyChartCustomEnd = today;
+    if (!bodyChartCustomStart) bodyChartCustomStart = addDays(today, -29);
+    const sEl = document.getElementById('body-chart-start');
+    const eEl = document.getElementById('body-chart-end');
+    if (sEl) sEl.value = bodyChartCustomStart;
+    if (eEl) eEl.value = bodyChartCustomEnd;
+  }
+  renderBody();
+}
 function setBodyFocus(f) { state.bodyFocus = f; renderBody(); }
 function toggleConcOverlay(v) { state.showConcOverlay = v; renderBody(); }
 function toggleTrendLine(v) { state.showTrendLine = v; renderBody(); }
@@ -1241,9 +1308,13 @@ function renderBody(disableAnim = false) {
   renderBodySummaryReport(sortedBody, analyzedBody);
 
   let filtered = analyzedBody;
-  if (state.bodyRange !== 'all' && analyzedBody.length > 0) {
+  if (state.bodyRange === 'custom' && analyzedBody.length > 0) {
+    filtered = analyzedBody.filter(b => (!bodyChartCustomStart || b.date >= bodyChartCustomStart) && (!bodyChartCustomEnd || b.date <= bodyChartCustomEnd));
+  } else if (state.bodyRange !== 'all' && analyzedBody.length > 0) {
     filtered = analyzedBody.filter(b => b.date >= addDays(analyzedBody[analyzedBody.length - 1].date, -Number(state.bodyRange)));
   }
+  const chartCustomWrap = document.getElementById('body-chart-custom-range-wrap');
+  if (chartCustomWrap) chartCustomWrap.classList.toggle('hidden', state.bodyRange !== 'custom');
   const grouped = aggregateBodyData(filtered, sortedInj, state.bodyGroup, state.bodyAgg);
   let sliced = grouped;
   if (grouped.length > 4 && state.zoomLevel > 1) {

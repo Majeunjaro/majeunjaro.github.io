@@ -681,3 +681,78 @@ function renderStock() {
       </div>
     </div>`;
 }
+
+
+// =========================================================================
+// ✨ 보유 펜 기반 단계별 로드맵 AI 추천
+// =========================================================================
+async function runRoadmapAiRecommend() {
+  const byDose = state.penStock?.byDose || {};
+  const stockEntries = Object.entries(byDose)
+    .map(([dose, cnt]) => ({ dose: Number(dose), cnt: Number(cnt) || 0 }))
+    .filter(x => x.cnt > 0)
+    .sort((a, b) => a.dose - b.dose);
+
+  if (stockEntries.length === 0) {
+    showToast('보유 펜 재고를 먼저 1개 이상 입력해 주세요.', 'error');
+    return;
+  }
+
+  const btn = document.getElementById('btn-roadmap-ai');
+  const box = document.getElementById('roadmap-ai-box');
+  if (btn) { btn.disabled = true; btn.textContent = '✨ 분석 중...'; }
+  if (box) {
+    box.classList.remove('hidden');
+    box.innerHTML = '<span class="text-indigo-700 font-bold">✨ 보유 펜 재고와 최근 기록을 바탕으로 로드맵을 분석 중입니다...</span>';
+  }
+
+  try {
+    const stockTxt = stockEntries.map(x => `${x.dose}mg × ${x.cnt}개`).join(', ');
+    const presetMap = { manual: '매뉴얼형(7일 정석)', balanced: '밸런스형', fast: '빠른 증량', long: '테이퍼링' };
+    const curPreset = presetMap[state.roadmapPreset] || '밸런스형';
+    const allBody = typeof getSortedBodyLogs === 'function' ? getSortedBodyLogs() : [];
+    const recentBody = allBody.length >= 2
+      ? `최근 체중 ${allBody[0].weight}kg → ${allBody[allBody.length - 1].weight}kg (${allBody.length}회)`
+      : (allBody.length === 1 ? `체중 ${allBody[0].weight}kg` : '체중 기록 없음');
+
+    const prompt = `당신은 마운자로(터제파타이드) 개인 기록 도우미입니다. 의학적 진단/처방이 아닌 **참고용 재고 활용 방향**만 간결하게 한국어 존댓말로 제안하세요.
+
+[사용자 정보]
+- 현재 설정: ${state.regimen?.dose || '-'}mg / ${state.regimen?.interval || '-'}일 주기
+- 보유 프리필드 펜 재고: ${stockTxt}
+- 현재 선택된 로드맵 프리셋: ${curPreset}
+- 체중 요약: ${recentBody}
+- 목표 체중: ${state.goalWeight ? `${state.goalWeight}kg` : '미설정'}
+
+[요청]
+1. 현재 보유 펜 구성으로 **매뉴얼형 / 밸런스형 / 빠른 증량 / 테이퍼링** 중 참고하기 좋은 방향 1순위와 이유 (2문장)
+2. 보유 펜을 무리 없이 소화할 때 체크할 점 2가지 (예: 위장 내약성, 주기 변화 시 반감기 5일 누적 체감)
+3. 마지막 줄에 반드시 "※ 실제 용량 증감·투여 간격 변경은 반드시 처방 의료진과 상의하세요." 문구 포함.
+마크다운 별표(**) 없이 깔끔하게 줄바꿈해서 작성해 주세요.`;
+
+    const resText = typeof callGeminiAPI === 'function'
+      ? await callGeminiAPI({ contents: [{ parts: [{ text: prompt }] }] })
+      : '';
+
+    const answer = (typeof resText === 'string'
+      ? resText
+      : (resText?.candidates?.[0]?.content?.parts?.[0]?.text || '')).trim();
+
+    if (!answer) throw new Error('응답이 비어 있습니다.');
+    const safeHtml = escapeHtml(answer).replace(/\n/g, '<br/>');
+    if (box) {
+      box.innerHTML = `
+        <div class="flex items-center justify-between gap-2 mb-1.5">
+          <span class="font-extrabold text-indigo-800">✨ AI 보유 펜 로드맵 참고 제안</span>
+          <button type="button" onclick="document.getElementById('roadmap-ai-box')?.classList.add('hidden')" class="text-[11px] font-bold text-slate-400 hover:text-slate-600">닫기</button>
+        </div>
+        <div class="text-slate-700 leading-relaxed">${safeHtml}</div>`;
+    }
+  } catch (err) {
+    if (box) {
+      box.innerHTML = `<span class="text-rose-600 font-bold">AI 추천을 불러오지 못했습니다. (${escapeHtml(err?.message || '오류')})</span>`;
+    }
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '✨ AI 로드맵 추천'; }
+  }
+}
