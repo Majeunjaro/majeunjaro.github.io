@@ -599,7 +599,11 @@ function renderDashboard() {
   const penInfo = getPenRunoutInfo(sortedInj);
   const penSumEl = document.getElementById('dash-pen-summary');
   if (penInfo) {
-    penSumEl.textContent = `💉 프리필드 펜 ${penInfo.totalCount}개 (${penInfo.totalMg}mg) · 소진 예정 ${penInfo.runoutDate}`;
+    const rmDash = typeof computePenRoadmap === 'function' ? computePenRoadmap(sortedInj) : null;
+    const runoutDisplay = (rmDash?.schedule?.length)
+      ? formatDateStr(new Date(rmDash.schedule[rmDash.schedule.length - 1].ts))
+      : penInfo.runoutDate;
+    penSumEl.textContent = `💉 프리필드 펜 ${penInfo.totalCount}개 (${penInfo.totalMg}mg) · 소진 예정 ${runoutDisplay}`;
     penSumEl.classList.remove('hidden');
   } else {
     penSumEl.classList.add('hidden');

@@ -437,7 +437,7 @@
     <!-- 통합 탭 서브 내비게이션 (투약·계획 / 건강·식단) -->
     <div id="subnav-meds" class="hidden grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1.5 rounded-2xl bg-slate-100/90 border border-slate-200 w-full">
       <button type="button" data-tab="injections" onclick="switchTab('injections')" class="subtab-btn py-2.5 sm:py-3 px-2.5 sm:px-3 rounded-xl text-[13px] sm:text-sm font-bold whitespace-nowrap transition-all text-center">💉 투약 기록</button>
-      <button type="button" data-tab="stock" onclick="switchTab('stock')" class="subtab-btn py-2.5 sm:py-3 px-2.5 sm:px-3 rounded-xl text-[13px] sm:text-sm font-bold whitespace-nowrap transition-all text-center">📦 재고 · 퀵펜</button>
+      <button type="button" data-tab="stock" onclick="switchTab('stock')" class="subtab-btn py-2.5 sm:py-3 px-2.5 sm:px-3 rounded-xl text-[13px] sm:text-sm font-bold whitespace-nowrap transition-all text-center">📦 재고 · 로드맵</button>
       <button type="button" data-tab="simulator" onclick="switchTab('simulator')" class="subtab-btn py-2.5 sm:py-3 px-2.5 sm:px-3 rounded-xl text-[13px] sm:text-sm font-bold whitespace-nowrap transition-all text-center">📈 시뮬레이터</button>
       <button type="button" data-tab="cost" onclick="switchTab('cost')" class="subtab-btn py-2.5 sm:py-3 px-2.5 sm:px-3 rounded-xl text-[13px] sm:text-sm font-bold whitespace-nowrap transition-all text-center">💰 약값 · 비용</button>
     </div>
@@ -1149,12 +1149,13 @@
             </div>
           </div>
 
-          <details class="rounded-xl bg-white/80 border border-indigo-100 p-2.5 text-xs">
-            <summary class="cursor-pointer select-none font-extrabold text-indigo-800 flex items-center justify-between gap-2">
-              <span>💰 구매 금액 함께 기록 (선택 · 원/엔/위안 · 프리필드/퀵펜)</span>
-              <span class="text-[10px] font-bold text-slate-400">비워두면 재고만 추가</span>
-            </summary>
-            <div class="grid grid-cols-2 sm:grid-cols-6 gap-2 mt-2.5 pt-2 border-t border-indigo-100">
+          <div class="rounded-xl bg-indigo-50/50 border border-indigo-200 p-2.5 text-xs">
+            <button type="button" onclick="toggleStockAddCostPanel()" class="w-full cursor-pointer select-none font-extrabold text-indigo-900 flex items-center justify-between gap-2 text-left">
+              <span class="flex items-center gap-1.5">💰 구매 금액 함께 기록 <span class="hidden sm:inline text-[11px] font-semibold text-indigo-600">(선택 · 원/엔/위안 · 프리필드/퀵펜)</span></span>
+              <span id="stock-add-cost-toggle-label" class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-indigo-200 text-[11px] font-extrabold text-indigo-700 shadow-xs">입력 열기 ▾</span>
+            </button>
+            <div id="stock-add-cost-panel" class="hidden mt-2.5 pt-2 border-t border-indigo-100">
+            <div class="grid grid-cols-2 sm:grid-cols-6 gap-2">
               <input id="stock-add-date" type="date" onchange="updateFxPreview('stock')" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-bold text-slate-800" />
               <select id="stock-add-pentype" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-bold text-slate-800">
                 <option value="prefilled">프리필드 펜</option>
@@ -1170,8 +1171,9 @@
               <input id="stock-add-memo" type="text" placeholder="메모(예: 오사카, 상하이)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-medium text-slate-800" />
             </div>
             <div id="stock-fx-preview" class="hidden mt-2 px-2.5 py-1.5 rounded-lg bg-indigo-50 border border-indigo-200 text-[11px] font-extrabold text-indigo-800"></div>
-            <p class="text-[10px] text-slate-500 mt-1.5">금액을 적은 뒤 위 수량(<strong>+1 / +2 / +1박스 / +3달 / 직접 입고</strong>) 버튼을 누르면 선택한 날짜의 과거 환율로 환산되어 <strong>[💰 약값 · 비용]</strong>에 자동 기록됩니다.</p>
-          </details>
+            <p class="text-[10px] text-slate-500 mt-1.5">금액을 적은 뒤 위 수량(<strong>+1 / +2 / +1박스 / +3달 / 직접 입고</strong>) 버튼을 누르면 선택한 날짜의 과거 환율로 환산되어 <strong>[💰 약값 · 비용]</strong>에 자동 기록됩니다. (비워두면 재고만 추가)</p>
+            </div>
+          </div>
 
           <div id="stock-history-wrap" class="hidden pt-2 border-t border-indigo-100/80 space-y-1.5">
             <div class="flex items-center justify-between">
@@ -1535,7 +1537,7 @@
         <div class="flex flex-wrap items-start justify-between gap-2">
           <div>
             <h2 class="text-base sm:text-lg font-black text-slate-900">💰 내 약값 · 비용 트래커</h2>
-            <p class="text-xs text-slate-500 mt-0.5">원화(KRW) · 엔화(JPY) · 위안화(CNY) 구매 이력을 당시 환율로 고정 저장합니다. (어드민 미전송)</p>
+            <p class="text-xs text-slate-500 mt-0.5">원화(KRW) · 엔화(JPY) · 위안화(CNY) 구매 이력을 당시 환율로 고정 저장합니다. (내 계정에만 저장 · 비공개)</p>
           </div>
           <a href="./cost-insurance.html" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-[11px] font-extrabold whitespace-nowrap">📘 비용 계산 가이드 ↗</a>
         </div>
@@ -1572,14 +1574,14 @@
               <button id="cost-fx-refresh-btn" type="button" onclick="fetchCostFxRates()" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-extrabold">🔄 환율 불러오기</button>
             </div>
           </div>
-          <div class="grid grid-cols-2 gap-2.5 text-xs">
-            <label class="flex items-center justify-between gap-2 rounded-xl bg-white border border-slate-200 px-3 py-2">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+            <label class="flex items-center justify-between gap-2 rounded-xl bg-white border border-slate-200 px-3 py-2 min-w-0">
               <span class="font-bold text-slate-700 shrink-0">🇯🇵 100엔 =</span>
-              <span class="flex items-center gap-1"><input id="cost-fx-jpy" type="number" step="0.1" min="1" oninput="onCostFxManualInput('jpy100', this.value)" class="w-20 text-right font-extrabold text-slate-900 focus:outline-none" /><span class="text-slate-500 font-bold">원</span></span>
+              <span class="flex items-center gap-1 min-w-0"><input id="cost-fx-jpy" type="number" step="0.1" min="1" oninput="onCostFxManualInput('jpy100', this.value)" class="w-24 min-w-0 text-right font-extrabold text-slate-900 focus:outline-none" /><span class="text-slate-500 font-bold shrink-0">원</span></span>
             </label>
-            <label class="flex items-center justify-between gap-2 rounded-xl bg-white border border-slate-200 px-3 py-2">
+            <label class="flex items-center justify-between gap-2 rounded-xl bg-white border border-slate-200 px-3 py-2 min-w-0">
               <span class="font-bold text-slate-700 shrink-0">🇨🇳 1위안 =</span>
-              <span class="flex items-center gap-1"><input id="cost-fx-cny" type="number" step="0.1" min="1" oninput="onCostFxManualInput('cny1', this.value)" class="w-20 text-right font-extrabold text-slate-900 focus:outline-none" /><span class="text-slate-500 font-bold">원</span></span>
+              <span class="flex items-center gap-1 min-w-0"><input id="cost-fx-cny" type="number" step="0.1" min="1" oninput="onCostFxManualInput('cny1', this.value)" class="w-24 min-w-0 text-right font-extrabold text-slate-900 focus:outline-none" /><span class="text-slate-500 font-bold shrink-0">원</span></span>
             </label>
           </div>
         </div>
@@ -2846,6 +2848,12 @@
               <option value="12">다음 12회</option>
             </select>
           </div>
+          <div id="ics-roadmap-range-wrap" class="hidden">
+            <label for="ics-roadmap-range-select" class="block font-bold text-slate-600 mb-1.5">저장 범위</label>
+            <select id="ics-roadmap-range-select" onchange="onIcsOptionChange()" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="all">전체 일정</option>
+            </select>
+          </div>
         </div>
 
         <div>
@@ -3322,10 +3330,10 @@
   <!-- =========================================================================
        분리된 7개 자바스크립트 모듈 로드 (순서 유지 · 캐시 방지 버전 적용)
        ========================================================================= -->
-  <script src="./js/core.js?v=20261221u"></script>
-  <script src="./js/dashboard.js?v=20261221m"></script>
+  <script src="./js/core.js?v=20261221v"></script>
+  <script src="./js/dashboard.js?v=20261221n"></script>
   <script src="./js/injections.js?v=20261221a"></script>
-  <script src="./js/stock.js?v=20261221s"></script>
+  <script src="./js/stock.js?v=20261221t"></script>
   <script src="./js/simulator.js?v=20261215"></script>
   <script src="./js/body.js?v=20261221s"></script>
   <script src="./js/meals.js?v=20261221c"></script>
@@ -3381,7 +3389,7 @@
   </div>
 
   <script src="./js/calendar-mini.js?v=20261221d"></script>
-  <script src="./js/ai-chat.js?v=20261220a"></script>
+  <script src="./js/ai-chat.js?v=20261221b"></script>
   <script src="./js/features.js?v=20261221g"></script>
   <!-- 대시보드 홈 구성(순서 변경 · 표시/숨김) 모달 -->
   <div id="dash-layout-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-3" onclick="closeDashLayoutModal()">

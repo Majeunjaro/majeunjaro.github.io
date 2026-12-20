@@ -182,6 +182,8 @@ const STORAGE_KEYS = {
   DAILY_HABITS: 'mj_apk_habits_v1',
   FASTING: 'mj_apk_fasting_v1',
   COST_CONFIG: 'mj_cost_config_v1',
+  ACTIVE_ROADMAP_STAGE: 'mj_active_roadmap_stage_v1',
+  ICS_EXPORTED_STAGES: 'mj_ics_exported_stages_v1',
   MEAL_LOGS: 'mj_apk_meals_v1',
   WORKOUT_LOGS: 'mj_apk_workouts_v1'
 };
@@ -312,6 +314,8 @@ const state = {
   workoutLogs: loadStorage(STORAGE_KEYS.WORKOUT_LOGS, {}),
   fasting: loadStorage(STORAGE_KEYS.FASTING, { active: false, startTs: null, goalHours: 16 }),
   costConfig: loadStorage(STORAGE_KEYS.COST_CONFIG, { unit: 'pen', consultFee: 0, prices: { '2.5': 0, '5': 0, '7.5': 0, '10': 0, '12.5': 0, '15': 0 } }),
+  activeRoadmapStage: loadStorage(STORAGE_KEYS.ACTIVE_ROADMAP_STAGE, null),
+  icsExportedStages: loadStorage(STORAGE_KEYS.ICS_EXPORTED_STAGES, []),
   roadmapPreset: 'balanced',
   inspectDate: getTodayStr(),
   sim: { doseA: 5, intervalA: 5, compare: true, doseB: 7.5, intervalB: 7 },
@@ -363,6 +367,8 @@ function exportStatePayload(includePhotos = false) {
     workoutLogs: state.workoutLogs,
     fasting: state.fasting,
     costConfig: state.costConfig,
+    activeRoadmapStage: state.activeRoadmapStage,
+    icsExportedStages: Array.isArray(state.icsExportedStages) ? state.icsExportedStages : [],
     updatedAt: Date.now()
   }));
 }
@@ -385,6 +391,8 @@ function applyCloudPayload(d, resetIfEmpty = false) {
       state.mealLogs = {};
       state.workoutLogs = {};
       state.fasting = { active: false, startTs: null, goalHours: 16 };
+      state.activeRoadmapStage = null;
+      state.icsExportedStages = [];
       saveAll(true);
       renderAll();
     }
@@ -404,6 +412,9 @@ function applyCloudPayload(d, resetIfEmpty = false) {
   if (d.mealLogs && typeof d.mealLogs === 'object') state.mealLogs = d.mealLogs;
   if (d.workoutLogs && typeof d.workoutLogs === 'object') state.workoutLogs = d.workoutLogs;
   if (d.fasting && typeof d.fasting === 'object') state.fasting = d.fasting;
+  if (d.costConfig && typeof d.costConfig === 'object') state.costConfig = d.costConfig;
+  if (d.activeRoadmapStage !== undefined) state.activeRoadmapStage = d.activeRoadmapStage;
+  if (Array.isArray(d.icsExportedStages)) state.icsExportedStages = d.icsExportedStages;
   saveAll(true);
   renderAll();
 }
@@ -426,6 +437,9 @@ function saveAll(skipCloudSync = false) {
     localStorage.setItem(STORAGE_KEYS.WORKOUT_LOGS, JSON.stringify(state.workoutLogs || {}));
     localStorage.setItem(STORAGE_KEYS.FASTING, JSON.stringify(state.fasting));
     if (state.costConfig) localStorage.setItem(STORAGE_KEYS.COST_CONFIG, JSON.stringify(state.costConfig));
+    if (state.activeRoadmapStage !== null && state.activeRoadmapStage !== undefined) localStorage.setItem(STORAGE_KEYS.ACTIVE_ROADMAP_STAGE, JSON.stringify(state.activeRoadmapStage));
+    else localStorage.removeItem(STORAGE_KEYS.ACTIVE_ROADMAP_STAGE);
+    localStorage.setItem(STORAGE_KEYS.ICS_EXPORTED_STAGES, JSON.stringify(Array.isArray(state.icsExportedStages) ? state.icsExportedStages : []));
   } catch (e) {
     showToast('저장 공간이 부족합니다. 오래된 사진을 정리해 주세요.', 'error');
   }
@@ -908,11 +922,22 @@ function buildIcsEventsFromContext() {
     let cursorTs = (!isNaN(sy) && !isNaN(sm) && !isNaN(sd))
       ? new Date(sy, sm - 1, sd, hour, minute, 0).getTime()
       : new Date(firstDt.getFullYear(), firstDt.getMonth(), firstDt.getDate(), hour, minute, 0).getTime();
-    return rm.schedule.map((item, idx) => {
+    const allEvs = rm.schedule.map((item, idx) => {
       if (idx > 0) cursorTs += Number(item.interval) * 86400000;
       const site = INJECTION_SITES[(INJECTION_SITES.indexOf(recSite) + idx) % INJECTION_SITES.length];
-      return { start: new Date(cursorTs), summary: `💉 마운자로 ${item.dose}mg [${item.index}/${rm.totalPens}회]`, description: `${item.stageTitle}\n추천 부위: ${site}` };
+      return { start: new Date(cursorTs), stage: item.stage, index: item.index, summary: `💉 마운자로 ${item.dose}mg [${item.index}/${rm.totalPens}회]`, description: `${item.stageTitle}\n추천 부위: ${site}` };
     });
+    const rangeVal = icsContext.range || 'all';
+    if (rangeVal === '4w' || rangeVal === '8w' || rangeVal === '12w') {
+      const days = rangeVal === '4w' ? 28 : rangeVal === '8w' ? 56 : 84;
+      const cutoffTs = allEvs[0].start.getTime() + days * 86400000;
+      return allEvs.filter(ev => ev.start.getTime() <= cutoffTs);
+    }
+    if (rangeVal.startsWith('stage:')) {
+      const targetSt = Number(rangeVal.split(':')[1]);
+      return allEvs.filter(ev => Number(ev.stage) === targetSt);
+    }
+    return allEvs;
   }
   const nextSched = getNextInjectionSchedule(sortedInj), dose = state.regimen.dose, interval = Number(state.regimen.interval || 5);
   const [y, m, d] = (icsContext.startDate || (nextSched ? nextSched.date : getTodayStr())).split('-').map(Number);
@@ -923,6 +948,26 @@ function buildIcsEventsFromContext() {
     events.push({ start: new Date(firstTs + i * interval * 86400000), summary: `💉 마운자로 ${dose}mg 투약 (${interval}일 주기)`, description: `추천 주사 부위: ${site}` });
   }
   return events;
+}
+function populateIcsRoadmapRangeOptions(rm) {
+  const sel = document.getElementById('ics-roadmap-range-select');
+  if (!sel || !rm?.schedule?.length) return;
+  const exported = Array.isArray(state.icsExportedStages) ? state.icsExportedStages.map(Number) : [];
+  const opts = [
+    `<option value="all">전체 일정 (${rm.schedule.length}회)</option>`,
+    `<option value="4w">앞으로 4주치 (28일)</option>`,
+    `<option value="8w">앞으로 8주치 (56일)</option>`,
+    `<option value="12w">앞으로 12주치 (84일)</option>`,
+  ];
+  (rm.stages || []).forEach(st => {
+    const stItems = rm.schedule.filter(x => Number(x.stage) === Number(st.stageNum));
+    if (!stItems.length) return;
+    const firstIdx = stItems[0].index;
+    const lastIdx = stItems[stItems.length - 1].index;
+    const doneMark = exported.includes(Number(st.stageNum)) ? ' ✅등록됨' : '';
+    opts.push(`<option value="stage:${st.stageNum}">${st.stageNum}단계만 (${firstIdx}~${lastIdx}회${doneMark})</option>`);
+  });
+  sel.innerHTML = opts.join('');
 }
 let icsPreviewExpanded = false;
 function toggleIcsPreviewExpand() {
@@ -936,6 +981,8 @@ function renderIcsModalPreview() {
   timeEl.value = icsContext.time;
   document.getElementById('ics-alarm-select').value = String(icsContext.alarmMin);
   document.getElementById('ics-count-select').value = String(icsContext.count);
+  const rangeSel = document.getElementById('ics-roadmap-range-select');
+  if (rangeSel && icsContext.mode === 'roadmap' && icsContext.range) rangeSel.value = icsContext.range;
   document.getElementById('ics-tz-select').value = icsContext.tz;
   document.querySelectorAll('.ics-quick-time-btn').forEach(btn => {
     const active = btn.textContent.includes(icsContext.time);
@@ -967,6 +1014,14 @@ function openIcsModal(mode = 'next') {
   const saved = loadIcsPref(), nextSched = getNextInjectionSchedule(sortedInj);
   icsContext = { mode, startDate: nextSched?.date || getTodayStr(), time: saved?.time || nextSched?.time || document.getElementById('inj-time')?.value || '18:00', alarmMin: saved?.alarmMin !== undefined ? Number(saved.alarmMin) : 60, count: saved?.count || 4, tz: saved?.tz || 'local' };
   document.getElementById('ics-count-wrap').classList.toggle('hidden', mode === 'roadmap');
+  document.getElementById('ics-roadmap-range-wrap')?.classList.toggle('hidden', mode !== 'roadmap');
+  if (mode === 'roadmap' && typeof computePenRoadmap === 'function') {
+    const rm = computePenRoadmap(sortedInj);
+    populateIcsRoadmapRangeOptions(rm);
+    const exported = Array.isArray(state.icsExportedStages) ? state.icsExportedStages.map(Number) : [];
+    const nextUnexported = (rm?.stages || []).find(st => !exported.includes(Number(st.stageNum)));
+    icsContext.range = (exported.length > 0 && nextUnexported) ? `stage:${nextUnexported.stageNum}` : 'all';
+  }
   renderIcsModalPreview();
   document.getElementById('ics-modal').classList.remove('hidden');
 }
@@ -978,6 +1033,8 @@ function onIcsOptionChange() {
   icsContext.time = document.getElementById('ics-time-input')?.value || '18:00';
   icsContext.alarmMin = Number(document.getElementById('ics-alarm-select')?.value ?? 60);
   icsContext.count = Number(document.getElementById('ics-count-select')?.value || 4);
+  const rVal = document.getElementById('ics-roadmap-range-select')?.value;
+  if (rVal) icsContext.range = rVal;
   icsContext.tz = document.getElementById('ics-tz-select')?.value || 'local';
   renderIcsModalPreview();
 }
@@ -986,6 +1043,19 @@ function confirmDownloadIcs() {
   const events = buildIcsEventsFromContext();
   if (!events.length) { showToast('등록할 일정이 없습니다.', 'error'); return; }
   downloadIcsFile(`마운자로_일정_${formatDateStr(events[0].start)}.ics`, events, { alarmMin: icsContext.alarmMin, tz: icsContext.tz });
+  if (icsContext.mode === 'roadmap' && icsContext.range) {
+    const exported = Array.isArray(state.icsExportedStages) ? state.icsExportedStages.map(Number) : [];
+    if (icsContext.range.startsWith('stage:')) {
+      const sn = Number(icsContext.range.split(':')[1]);
+      if (sn && !exported.includes(sn)) exported.push(sn);
+    } else if (icsContext.range === 'all') {
+      const rmAll = typeof computePenRoadmap === 'function' ? computePenRoadmap(getSortedInjections()) : null;
+      (rmAll?.stages || []).forEach(st => { if (!exported.includes(Number(st.stageNum))) exported.push(Number(st.stageNum)); });
+    }
+    state.icsExportedStages = exported;
+    saveAll();
+    if (typeof renderStock === 'function' && state.activeTab === 'stock') renderStock();
+  }
   closeIcsModal(); showToast(`총 ${events.length}회 캘린더 일정(.ics)이 저장되었습니다!`);
 }
 function downloadNextShotIcs() { openIcsModal('next'); }

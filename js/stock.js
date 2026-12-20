@@ -1,3 +1,25 @@
+function toggleStockAddCostPanel(forceOpen) {
+  const panel = document.getElementById('stock-add-cost-panel');
+  const label = document.getElementById('stock-add-cost-toggle-label');
+  if (!panel) return;
+  const open = typeof forceOpen === 'boolean' ? forceOpen : panel.classList.contains('hidden');
+  panel.classList.toggle('hidden', !open);
+  if (label) label.textContent = open ? '접기 ▴' : '입력 열기 ▾';
+}
+
+function applyRoadmapStage(stageNum) {
+  const rm = computePenRoadmap(getSortedInjections());
+  const st = rm?.stages?.find(s => Number(s.stageNum) === Number(stageNum));
+  if (!st) { showToast('적용할 단계 정보를 찾을 수 없습니다.', 'error'); return; }
+  state.regimen.dose = Number(st.dose);
+  state.regimen.interval = Number(st.interval);
+  state.activeRoadmapStage = Number(stageNum);
+  saveAll();
+  if (typeof renderAll === 'function') renderAll();
+  else renderStock();
+  showToast(`${stageNum}단계 (${st.dose}mg · ${st.interval}일 주기)를 기본 주기로 적용했습니다.`);
+}
+
 // =========================================================================
 // 마즌자로 · 재고 · 로드맵 · 퀵펜 통합 모듈 (js/stock.js)
 // 프리필드 펜 재고/입고 · 단계별 완주 로드맵 · 퀵펜 클릭 계산기 · 개봉 퀵펜 30일 관리
@@ -659,11 +681,13 @@ function renderStock() {
           ? `<span class="text-emerald-700 font-extrabold">· ${Math.round(Number(linked.krwTotal)).toLocaleString()}원</span>`
           : '';
         return `
-        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-indigo-100 text-[11px] font-bold text-slate-700">
-          <span class="text-slate-400">${formatShortDate(h.date)}</span>
-          <span class="text-indigo-700">${typeBadge}${h.dose}mg +${h.qty}개</span>
-          ${priceBadge}
-          <button type="button" onclick="undoStockHistory('${h.id}')" class="text-slate-400 hover:text-rose-600 ml-0.5">✕</button>
+        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-50 border border-indigo-100 text-[11px] font-bold text-slate-700 transition-colors">
+          <button type="button" onclick="switchTab('cost')" title="약값 · 비용 탭에서 확인" class="inline-flex items-center gap-1.5 text-left">
+            <span class="text-slate-400">${formatShortDate(h.date)}</span>
+            <span class="text-indigo-700">${typeBadge}${h.dose}mg +${h.qty}개</span>
+            ${priceBadge}
+          </button>
+          <button type="button" onclick="event.stopPropagation(); undoStockHistory('${h.id}')" class="text-slate-400 hover:text-rose-600 ml-0.5">✕</button>
         </span>`;
       }).join('');
     } else {
@@ -719,11 +743,24 @@ function renderStock() {
   ];
   const cardsHtml = rm.stages.map((st, idx) => {
     const sty = stageStyles[idx % stageStyles.length];
-    return `
-      <div class="rounded-xl ${sty.wrap} border p-3">
-        <div class="flex items-center justify-between gap-2 mb-1">
-          <span class="font-extrabold ${sty.title}">${st.title}</span>
-          <span class="px-2 py-0.5 rounded ${sty.badge} text-white text-[11px] font-bold shrink-0">${st.count}개</span>
+      const isActiveStage = Number(state.activeRoadmapStage) === Number(st.stageNum);
+      const isIcsDone = Array.isArray(state.icsExportedStages) && state.icsExportedStages.map(Number).includes(Number(st.stageNum));
+      const statusBadge = isActiveStage
+        ? '<span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-extrabold shrink-0">● 진행 중</span>'
+        : isIcsDone
+          ? '<span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 border border-sky-200 text-[10px] font-extrabold shrink-0">✅ 캘린더 등록됨</span>'
+          : '<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 text-[10px] font-bold shrink-0">예정</span>';
+      return `
+      <div class="rounded-xl ${sty.wrap} border p-3 ${isActiveStage ? 'ring-2 ring-emerald-400/70' : ''}">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="font-extrabold ${sty.title}">${st.title}</span>
+            ${statusBadge}
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span class="px-2 py-0.5 rounded ${sty.badge} text-white text-[11px] font-bold">${st.count}개</span>
+            <button type="button" onclick="applyRoadmapStage(${st.stageNum})" class="px-2 py-0.5 rounded-lg border text-[10px] font-extrabold transition-colors ${isActiveStage ? 'bg-emerald-50 border-emerald-300 text-emerald-700' : 'bg-white border-slate-300 text-slate-700 hover:bg-indigo-50 hover:border-indigo-300 hover:text-indigo-700'}">${isActiveStage ? '적용됨' : '이 단계 적용'}</button>
+          </div>
         </div>
         <div class="text-slate-700 font-semibold">${st.startDate} ~ ${st.endDate} (${st.days}일)</div>
         <div class="text-[11px] text-slate-500 mt-0.5">안정기 ${st.metrics.trough} ~ ${st.metrics.peak}mg (주간 환산 ${st.metrics.weeklyEq}mg)</div>
@@ -759,10 +796,18 @@ function applyAiCustomRoadmap() {
   }
   state.aiCustomRoadmapStages = pendingAiRoadmapStages.map(st => ({ ...st }));
   state.roadmapPreset = 'ai_custom';
+  const firstSt = state.aiCustomRoadmapStages[0];
+  if (firstSt && firstSt.dose && firstSt.interval) {
+    state.regimen.dose = Number(firstSt.dose);
+    state.regimen.interval = Number(firstSt.interval);
+    state.activeRoadmapStage = 1;
+  }
+  state.icsExportedStages = [];
   if (typeof saveAll === 'function') saveAll();
-  if (state.activeTab === 'simulator' && typeof renderSimulator === 'function') renderSimulator();
+  if (typeof renderAll === 'function') renderAll();
+  else if (state.activeTab === 'simulator' && typeof renderSimulator === 'function') renderSimulator();
   else renderStock();
-  showToast('AI 맞춤 단계 로드맵을 적용했습니다.');
+  showToast('AI 맞춤 단계 로드맵과 기본 투약 주기를 적용했습니다.');
 }
 
 function normalizeAiRoadmapStages(rawStages, stockEntries) {

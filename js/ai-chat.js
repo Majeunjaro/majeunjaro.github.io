@@ -45,28 +45,107 @@ function buildCompactUserContext() {
   try {
     const today = typeof getTodayStr === 'function' ? getTodayStr() : '';
     const sortedInj = typeof getSortedInjections === 'function' ? getSortedInjections() : [];
-    const lastInj = sortedInj.slice(-1)[0];
     const conc = (sortedInj.length > 0 && typeof calcConcOnDate === 'function')
       ? Number((calcConcOnDate(sortedInj, today, true) || 0).toFixed(2))
       : null;
-
-    const bodyAll = (typeof getSortedBodyLogs === 'function' ? getSortedBodyLogs() : (state.bodyLogs || []));
-    const lastBody = bodyAll.slice(-1)[0];
-
-    const mealArr = Array.isArray(state.mealLogs?.[today]) ? state.mealLogs[today] : [];
-    const todayKcal = mealArr.reduce((s, m) => s + (Number(m.calories) || 0), 0);
-    const todayPro = mealArr.reduce((s, m) => s + (Number(m.protein) || 0), 0);
-
-    const wStats = typeof getWorkoutStatsForDate === 'function' ? getWorkoutStatsForDate(today) : { minutes: 0, calories: 0, steps: 0 };
+    const nextSched = (sortedInj.length > 0 && typeof getNextInjectionSchedule === 'function')
+      ? getNextInjectionSchedule(sortedInj)
+      : null;
 
     const lines = [];
     lines.push(`오늘 날짜: ${today}`);
-    if (lastInj) lines.push(`최근 투약: ${lastInj.date} ${lastInj.dose}mg (현재 추정 농도 약 ${conc}mg)`);
-    if (lastBody) lines.push(`최근 체성분: 체중 ${lastBody.weight}kg${lastBody.bmr ? `, 기초대사량 ${lastBody.bmr}kcal` : ''}`);
-    if (mealArr.length > 0) lines.push(`오늘 식단 기록: ${mealArr.length}건 (섭취 약 ${todayKcal}kcal, 단백질 ${todayPro}g)`);
-    if (wStats.minutes > 0 || wStats.calories > 0 || wStats.steps > 0) {
-      lines.push(`오늘 운동 기록: ${wStats.minutes}분, 소모 ${wStats.calories}kcal, ${wStats.steps}보`);
+    if (state.profile) {
+      const p = state.profile;
+      const pParts = [];
+      if (p.gender) pParts.push(`성별 ${p.gender === 'male' ? '남성' : p.gender === 'female' ? '여성' : p.gender}`);
+      if (p.height) pParts.push(`키 ${p.height}cm`);
+      if (state.goalWeight) pParts.push(`목표 체중 ${state.goalWeight}kg`);
+      if (pParts.length) lines.push(`프로필: ${pParts.join(', ')}`);
     }
+    if (state.regimen) {
+      lines.push(`기본 투약 주기: ${state.regimen.dose}mg / ${state.regimen.interval}일 주기${nextSched ? ` (다음 예정: ${nextSched.date} ${nextSched.time || ''})` : ''}`);
+    }
+    if (conc !== null) lines.push(`오늘 추정 체내 농도: 약 ${conc}mg`);
+
+    // 투약 기록 (최근 30건)
+    if (sortedInj.length > 0) {
+      const injSlice = sortedInj.slice(-30);
+      lines.push(`\n[투약 기록 총 ${sortedInj.length}건 중 최근 ${injSlice.length}건]`);
+      injSlice.forEach(i => {
+        const extra = [i.time, i.site, i.memo].filter(Boolean).join(' · ');
+        lines.push(`- ${i.date}: ${i.dose}mg${extra ? ` (${extra})` : ''}`);
+      });
+    }
+
+    // 체성분 기록 (시작 + 최근 30건)
+    const bodyAll = typeof getSortedBodyLogs === 'function' ? getSortedBodyLogs() : (state.bodyLogs || []);
+    if (bodyAll.length > 0) {
+      const bFirst = bodyAll[0];
+      const bSlice = bodyAll.slice(-30);
+      const bList = bSlice[0]?.date === bFirst.date ? bSlice : [bFirst, ...bSlice];
+      lines.push(`\n[체성분 기록 총 ${bodyAll.length}건]`);
+      bList.forEach(b => {
+        const parts = [`체중 ${b.weight}kg`];
+        if (b.muscle) parts.push(`골격근 ${b.muscle}kg`);
+        if (b.bodyFat) parts.push(`체지방 ${b.bodyFat}%`);
+        if (b.bmr) parts.push(`기초대사량 ${b.bmr}kcal`);
+        lines.push(`- ${b.date}: ${parts.join(', ')}`);
+      });
+    }
+
+    // 식단 기록 (최근 14일)
+    const mealDates = Object.keys(state.mealLogs || {}).filter(d => Array.isArray(state.mealLogs[d]) && state.mealLogs[d].length > 0).sort().slice(-14);
+    if (mealDates.length > 0) {
+      lines.push(`\n[식단 기록 최근 ${mealDates.length}일]`);
+      mealDates.forEach(d => {
+        const arr = state.mealLogs[d];
+        const kcal = Math.round(arr.reduce((s, m) => s + (Number(m.calories) || 0), 0));
+        const pro = Math.round(arr.reduce((s, m) => s + (Number(m.protein) || 0), 0));
+        const names = arr.map(m => `${m.name || '식사'}(${Number(m.calories) || 0}kcal)`).join(', ');
+        lines.push(`- ${d}: 총 ${kcal}kcal · 단백질 ${pro}g | ${names}`);
+      });
+    }
+
+    // 운동 기록 (최근 14일)
+    const workDates = Object.keys(state.workoutLogs || {}).filter(d => Array.isArray(state.workoutLogs[d]) && state.workoutLogs[d].length > 0).sort().slice(-14);
+    if (workDates.length > 0) {
+      lines.push(`\n[운동 기록 최근 ${workDates.length}일]`);
+      workDates.forEach(d => {
+        const arr = state.workoutLogs[d];
+        const min = Math.round(arr.reduce((s, w) => s + (Number(w.minutes) || 0), 0));
+        const kcal = Math.round(arr.reduce((s, w) => s + (Number(w.calories) || 0), 0));
+        const names = arr.map(w => `${w.name || '운동'}(${Number(w.minutes) || 0}분)`).join(', ');
+        lines.push(`- ${d}: 총 ${min}분 · ${kcal}kcal | ${names}`);
+      });
+    }
+
+    // 재고 및 활성 로드맵
+    if (typeof getTotalPenStats === 'function') {
+      const st = getTotalPenStats();
+      if (st.totalCount > 0) {
+        lines.push(`\n[보유 프리필드 펜 재고] 총 ${st.totalCount}개 (${st.totalMg}mg)`);
+      }
+    }
+    if (typeof computePenRoadmap === 'function') {
+      const rm = computePenRoadmap(sortedInj);
+      if (rm?.stages?.length) {
+        lines.push(`[활성 로드맵 (${state.roadmapPreset || 'balanced'})]`);
+        rm.stages.forEach(s => {
+          lines.push(`- ${s.title}: ${s.startDate}~${s.endDate} (${s.count}개, ${s.dose}mg/${s.interval}일)`);
+        });
+      }
+    }
+
+    // 구매 · 비용 요약
+    const purchases = Array.isArray(state.costConfig?.purchases) ? state.costConfig.purchases : [];
+    if (purchases.length > 0) {
+      const sumKrw = Math.round(purchases.reduce((s, p) => s + (Number(p.krwTotal) || 0) + (Number(p.consultFee) || 0), 0));
+      lines.push(`\n[약값 · 구매 기록] 총 ${purchases.length}건 · 누적 약 ${sumKrw.toLocaleString()}원`);
+      purchases.slice(0, 10).forEach(p => {
+        lines.push(`- ${p.date}: ${p.penType === 'kwikpen' ? '퀵펜' : '프리필드'} ${p.dose}mg × ${p.qty}개 · ${Math.round(Number(p.krwTotal) || 0).toLocaleString()}원${p.memo ? ` (${p.memo})` : ''}`);
+      });
+    }
+
     return lines.join('\n');
   } catch (_) {
     return '';
@@ -86,7 +165,7 @@ function renderAiChatMessages() {
   }
   box.innerHTML = history.map(msg => {
     const isUser = msg.role === 'user';
-    const textHtml = escapeHtml(String(msg.text || '')).replace(/\n/g, '<br>');
+    const textHtml = escapeHtml(String(msg.text || '')).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
     if (isUser) {
       return `<div class="flex justify-end"><div class="max-w-[85%] rounded-2xl rounded-tr-sm bg-indigo-600 text-white text-xs px-3 py-2 leading-relaxed">${textHtml}</div></div>`;
     }
