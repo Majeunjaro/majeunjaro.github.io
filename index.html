@@ -799,6 +799,9 @@
           <div class="text-[16px] font-extrabold mb-1" style="color:var(--mj-ink);">내 현황</div>
           <div id="toss-home-status-rows"></div>
         </div>
+
+        <!-- 오늘 식욕 · 부작용 1줄 원터치 체크 바 -->
+        <div id="home-quick-condition-bar" class="rounded-[20px] px-5 py-3.5 space-y-2.5" style="background:var(--mj-surface);"></div>
       </div>
 
       <!-- Legacy hero wrapper kept hidden so JS element references stay intact -->
@@ -3824,11 +3827,11 @@
        분리된 7개 자바스크립트 모듈 로드 (순서 유지 · 캐시 방지 버전 적용)
        ========================================================================= -->
   <script src="./js/core.js?v=20261221y"></script>
-  <script src="./js/dashboard.js?v=20261221u"></script>
-  <script src="./js/injections.js?v=20261221b"></script>
+  <script src="./js/dashboard.js?v=20261221v"></script>
+  <script src="./js/injections.js?v=20261221c"></script>
   <script src="./js/stock.js?v=20261221ad"></script>
   <script src="./js/simulator.js?v=20261221a"></script>
-  <script src="./js/body.js?v=20261221v"></script>
+  <script src="./js/body.js?v=20261221w"></script>
   <script src="./js/meals.js?v=20261221c"></script>
   <script src="./js/workouts.js?v=20261221d"></script>
   <script src="./js/demo.js?v=20261221j"></script>
@@ -3903,5 +3906,30 @@
   </div>
 
 
+
+  <!-- 투약·체중 기록 직후 오늘 컨디션(식욕·부작용) 빠른 체크 팝업 -->
+  <div id="quick-condition-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/45 backdrop-blur-[2px] p-0 sm:p-4" onclick="if(event.target===this) closeQuickConditionModal()">
+    <div class="w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4" style="background:var(--mj-surface);">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <h3 class="text-base font-extrabold" style="color:var(--mj-ink);">오늘 컨디션도 같이 체크할까요?</h3>
+          <p id="qc-modal-sub" class="text-xs mt-0.5" style="color:var(--mj-ink-sub);">눌러두면 내 마지노선 농도를 자동으로 분석해요.</p>
+        </div>
+        <button type="button" onclick="closeQuickConditionModal()" class="p-1 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 text-sm font-bold">✕</button>
+      </div>
+      <div class="space-y-1.5">
+        <div class="text-[11px] font-bold" style="color:var(--mj-ink-sub);">식욕 억제 점수 (1~5점)</div>
+        <div id="qc-modal-scores" class="grid grid-cols-5 gap-1.5"></div>
+      </div>
+      <div class="space-y-1.5">
+        <div class="text-[11px] font-bold" style="color:var(--mj-ink-sub);">부작용 (다중 선택 가능)</div>
+        <div id="qc-modal-effects" class="flex flex-wrap gap-1.5"></div>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button type="button" onclick="closeQuickConditionModal()" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-600">건너뛰기</button>
+        <button type="button" onclick="finishQuickConditionModal()" class="px-5 py-2.5 rounded-xl text-xs font-extrabold text-white transition-opacity hover:opacity-90" style="background:var(--mj-accent);">완료</button>
+      </div>
+    </div>
+  </div>
 </body>
 </html>

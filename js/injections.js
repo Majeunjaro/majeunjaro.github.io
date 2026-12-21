@@ -344,6 +344,8 @@ function bindInjectionForm() {
     showToast(`${formatShortDate(date)} ${time} 마운자로 ${dose}mg 기록 완료!${stockMsg}`);
     if (window.__mjFromQuickStart && typeof promptNextQuickStartStep === 'function') {
       setTimeout(() => promptNextQuickStartStep('inj'), 250);
+    } else if (typeof openQuickConditionModal === 'function') {
+      setTimeout(() => openQuickConditionModal('투약 기록'), 250);
     }
   });
 }

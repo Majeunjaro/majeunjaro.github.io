@@ -1921,6 +1921,9 @@ function bindBodyForm() {
     };
     state.bodyLogs = state.bodyLogs.filter(b => b.date !== date);
     state.bodyLogs.push(entry);
+    if (!window.__mjFromQuickStart && typeof openQuickConditionModal === 'function') {
+      setTimeout(() => openQuickConditionModal('체중 기록'), 300);
+    }
     ['body-weight', 'body-fat', 'body-muscle', 'body-bmr', 'body-memo'].forEach(id => document.getElementById(id).value = '');
     state.selectedBodyTags = [];
     renderBodyTagPicker();
