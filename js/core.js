@@ -745,8 +745,11 @@ function initPwaSupport() {
   updatePwaInstallButtonVisibility();
 }
 function updatePwaInstallButtonVisibility() {
+  const standalone = isStandaloneMode();
   const headerBtn = document.getElementById('pwa-install-header-btn');
-  if (headerBtn) headerBtn.classList.toggle('hidden', isStandaloneMode());
+  const toolbarBtn = document.getElementById('pwa-install-toolbar-btn');
+  if (headerBtn) headerBtn.classList.toggle('hidden', standalone);
+  if (toolbarBtn) toolbarBtn.classList.toggle('hidden', standalone);
 }
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPwaPrompt = e; updatePwaInstallButtonVisibility(); });
 window.addEventListener('appinstalled', () => { deferredPwaPrompt = null; updatePwaInstallButtonVisibility(); closePwaInstallModal(); showToast('마즌자로 앱이 홈 화면에 설치되었습니다!'); });
