@@ -515,6 +515,20 @@ function deleteWorkoutEntry(dateStr, id) {
   showToast('운동 기록을 삭제했습니다.');
 }
 
+function deleteWorkoutGroup(dateStr, encodedIds) {
+  const ids = new Set(String(encodedIds || '').split(',').filter(Boolean));
+  if (ids.size === 0) return;
+  const map = getWorkoutLogsMap();
+  if (!Array.isArray(map[dateStr])) return;
+  map[dateStr] = map[dateStr].filter(w => !ids.has(w.id));
+  if (map[dateStr].length === 0) delete map[dateStr];
+  saveAll();
+  renderWorkoutsSection();
+  if (typeof renderDashboard === 'function') renderDashboard();
+  if (typeof renderUnifiedCalendars === 'function') renderUnifiedCalendars();
+  showToast(`묶음 기록 ${ids.size}건을 삭제했습니다.`);
+}
+
 // ===== 통계 헬퍼 (대시보드 / 주간카드 / 진료용 요약 공용) =====
 function getWorkoutStatsForDate(dateStr) {
   const list = getWorkoutsForDate(dateStr);
@@ -713,29 +727,101 @@ function renderWorkoutsSection() {
       listEl.innerHTML = '<div class="text-center py-6 text-xs text-slate-500">아직 등록된 운동 기록이 없습니다. 위에서 캡처를 올리거나 종목을 골라 첫 운동을 추가해 보세요!</div>';
       return;
     }
+    const buildMeta = (w) => {
+      const parts = [];
+      if (w.minutes) parts.push(`${w.minutes}분`);
+      if (w.calories) parts.push(`${Number(w.calories).toLocaleString()}kcal`);
+      if (w.steps) parts.push(`${Number(w.steps).toLocaleString()}보`);
+      if (w.distanceKm) parts.push(`${w.distanceKm}km`);
+      if (w.memo) parts.push(escapeHtml(w.memo));
+      return parts.join(' · ');
+    };
+    // Auto-fix previously imported Health Connect workouts misclassified as strength
+    let fixedType = false;
+    dates.forEach(d => {
+      (map[d] || []).forEach(w => {
+        if (w && w.source === 'health_connect') {
+          const correctType = classifyHealthConnectWorkoutType(w.name);
+          if (w.type !== correctType) { w.type = correctType; fixedType = true; }
+        }
+      });
+    });
+    if (fixedType) saveAll();
+
     listEl.innerHTML = dates.map(d => {
       const items = map[d];
       const dayKcal = items.reduce((s, w) => s + (Number(w.calories) || 0), 0);
       const dayMin = items.reduce((s, w) => s + (Number(w.minutes) || 0), 0);
+
+      // Group repeated health_connect sessions by name on the same day
+      const groups = [];
+      const hcGroupMap = new Map();
+      items.forEach(w => {
+        if (w && w.source === 'health_connect' && !w.steps) {
+          const key = `${w.type}|${w.name}`;
+          if (!hcGroupMap.has(key)) {
+            const g = { isGroup: true, name: w.name, type: w.type, items: [] };
+            hcGroupMap.set(key, g);
+            groups.push(g);
+          }
+          hcGroupMap.get(key).items.push(w);
+        } else {
+          groups.push({ isGroup: false, item: w });
+        }
+      });
+
+      const rowsHtml = groups.map(g => {
+        if (g.isGroup && g.items.length >= 2) {
+          const totalMin = g.items.reduce((s, x) => s + (Number(x.minutes) || 0), 0);
+          const totalKcal = g.items.reduce((s, x) => s + (Number(x.calories) || 0), 0);
+          const idsStr = g.items.map(x => x.id).join(',');
+          const badgeCls = g.type === 'strength' ? 'bg-violet-100 text-violet-700' : 'bg-sky-100 text-sky-700';
+          const badgeTxt = g.type === 'strength' ? '근력' : '유산소';
+          return `
+            <details class="rounded-lg bg-white border border-slate-200 px-3 py-2 text-xs">
+              <summary class="flex items-center justify-between gap-2 cursor-pointer list-none">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${badgeCls}">${badgeTxt}</span>
+                    <span class="font-bold text-slate-900 truncate">${escapeHtml(g.name)}</span>
+                    <span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200/70 text-[10px] font-bold">${g.items.length}회 합산</span>
+                  </div>
+                  <div class="text-[11px] text-slate-500 mt-0.5">${totalMin}분 · ${totalKcal.toLocaleString()}kcal · 삼성 헬스 연동 (누르면 상세 보기)</div>
+                </div>
+                <button type="button" onclick="event.preventDefault();deleteWorkoutGroup('${d}', '${idsStr}')" class="mj-btn-delete shrink-0">전체 삭제</button>
+              </summary>
+              <div class="mt-2 pt-2 border-t border-slate-100 space-y-1">
+                ${g.items.map(sub => `
+                  <div class="flex items-center justify-between gap-2 text-[11px] text-slate-600 py-0.5">
+                    <span>${sub.minutes}분 · ${(Number(sub.calories) || 0).toLocaleString()}kcal</span>
+                    <button type="button" onclick="deleteWorkoutEntry('${d}', '${sub.id}')" class="text-[10px] font-bold text-rose-500 hover:underline">개별 삭제</button>
+                  </div>`).join('')}
+              </div>
+            </details>`;
+        }
+        const w = g.isGroup ? g.items[0] : g.item;
+        const badgeCls = w.type === 'strength' ? 'bg-violet-100 text-violet-700' : 'bg-sky-100 text-sky-700';
+        const badgeTxt = w.type === 'strength' ? '근력' : '유산소';
+        return `
+          <div class="flex items-center justify-between gap-2 rounded-lg bg-white border border-slate-200 px-3 py-2 text-xs">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${badgeCls}">${badgeTxt}</span>
+                <span class="font-bold text-slate-900 truncate">${escapeHtml(w.name)}</span>
+              </div>
+              <div class="text-[11px] text-slate-500 mt-0.5">${buildMeta(w)}</div>
+            </div>
+            <button type="button" onclick="deleteWorkoutEntry('${d}', '${w.id}')" class="mj-btn-delete">삭제</button>
+          </div>`;
+      }).join('');
+
       return `
         <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2">
           <div class="flex items-center justify-between text-xs">
             <span class="font-extrabold text-slate-900">${d}</span>
             <span class="font-bold text-indigo-700">${dayMin}분 · ${dayKcal.toLocaleString()} kcal</span>
           </div>
-          <div class="space-y-1.5">
-            ${items.map(w => `
-              <div class="flex items-center justify-between gap-2 rounded-lg bg-white border border-slate-200 px-3 py-2 text-xs">
-                <div class="min-w-0">
-                  <div class="flex items-center gap-1.5">
-                    <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${w.type === 'strength' ? 'bg-violet-100 text-violet-700' : 'bg-sky-100 text-sky-700'}">${w.type === 'strength' ? '근력' : '유산소'}</span>
-                    <span class="font-bold text-slate-900 truncate">${escapeHtml(w.name)}</span>
-                  </div>
-                  <div class="text-[11px] text-slate-500 mt-0.5">${w.minutes ? `${w.minutes}분 · ` : ''}${w.calories ? `${w.calories}kcal · ` : ''}${w.steps ? `${w.steps.toLocaleString()}보 · ` : ''}${w.distanceKm ? `${w.distanceKm}km` : ''}${w.memo ? ` · ${escapeHtml(w.memo)}` : ''}</div>
-                </div>
-                <button type="button" onclick="deleteWorkoutEntry('${d}', '${w.id}')" class="mj-btn-delete">삭제</button>
-              </div>`).join('')}
-          </div>
+          <div class="space-y-1.5">${rowsHtml}</div>
         </div>`;
     }).join('');
   }
@@ -789,7 +875,10 @@ function renderDashboardWorkoutCard() {
 // ===== 갤럭시 워치 · 삼성 헬스 (Health Connect) 클라우드 브릿지 연동 =====
 const HC_CODE_CACHE_KEY = 'mj_hc_sync_code_v1';
 const HC_LAST_PULL_KEY = 'mj_hc_last_pull_v1';
-const HC_STRENGTH_TYPE_CODES = new Set([52, 70, 79, 80, 14]); // pilates, strength, weightlifting, calisthenics, cross-fit
+const HC_STRENGTH_NAME_RE = /웨이트|근력|필라테스|크로스핏|클라이밍|맨몸|스쿼트|푸시업|케틀벨|복근|코어|상체|하체|pt|weight|strength|pilates|resistance|calisthenics/i;
+function classifyHealthConnectWorkoutType(name) {
+  return HC_STRENGTH_NAME_RE.test(String(name || '')) ? 'strength' : 'cardio';
+}
 
 function getHealthSyncBaseUrl() {
   return (typeof MJ_AI_PROXY_URL === 'string' && MJ_AI_PROXY_URL)
@@ -895,14 +984,14 @@ function applyHealthConnectPayload(data) {
     if (minutes === 0 && calories === 0) return;
 
     if (!Array.isArray(map[date])) map[date] = [];
-    const typeCode = Number(w?.typeCode || 0);
-    const isStrength = HC_STRENGTH_TYPE_CODES.has(typeCode);
+    const workoutName = String(w?.name || '헬스 커넥트 운동').trim();
+    const isStrength = classifyHealthConnectWorkoutType(workoutName) === 'strength';
     map[date].push({
       id: 'w_hc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
       externalId: extId || undefined,
       source: 'health_connect',
       date,
-      name: String(w?.name || '헬스 커넥트 운동').trim(),
+      name: workoutName,
       type: isStrength ? 'strength' : 'cardio',
       minutes,
       calories,
