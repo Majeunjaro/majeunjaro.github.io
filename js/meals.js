@@ -889,21 +889,34 @@ async function searchFoodNutrition(forceAi = false) {
   if (resultsEl) resultsEl.classList.add('hidden');
   if (statusEl) {
     statusEl.className = 'rounded-xl bg-indigo-50 border border-indigo-200 px-3 py-2 text-[11px] text-indigo-800 font-bold';
-    statusEl.textContent = `🤖 AI가 '${q}'의 평균 영양성분을 검색하고 있어요...`;
+    statusEl.textContent = `🤖 AI가 웹에서 '${q}'의 실제 영양성분을 찾고 있어요...`;
   }
 
   try {
     const prompt = [
       `사용자 입력: "${q}"`,
-      '한국 기준 영양성분을 계산해 주세요. 브랜드명, 사이즈(S/M/L/톨/그란데 등), 옵션(제로/저지방/소스빼고 등), 수량, 그램(g)이 적혀 있으면 반드시 그대로 반영하세요.',
+      '한국 기준 실제 제품/메뉴 영양성분표를 웹 검색으로 확인해 정확히 계산해 주세요. 브랜드명, 용량(ml/g), 사이즈(S/M/L/톨/그란데 등), 옵션(제로/저지방/소스빼고 등), 수량이 적혀 있으면 반드시 그대로 반영하세요.',
       '음식이 여러 개(쉼표·공백·"랑"·"하고" 등으로 나열)면 각각 별도 항목으로 나누고, 1개면 1개짜리 배열로 반환하세요.',
       '반드시 아래 JSON 객체 형식만 반환하고 다른 설명이나 마크다운은 붙이지 마세요.',
       '{"items":[{"name":"브랜드/옵션 포함 정확한 메뉴명","grams":190,"kcal":350,"protein":20,"carbs":35,"fat":12}]}'
     ].join('\n');
-    const { text } = await callGeminiAPI({
-      contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: { temperature: 0.15, maxOutputTokens: 512 }
-    });
+    let aiRes;
+    try {
+      aiRes = await callGeminiAPI({
+        contents: [{ parts: [{ text: prompt }] }],
+        tools: [{ google_search: {} }],
+        generationConfig: { temperature: 0.1, maxOutputTokens: 768 }
+      });
+    } catch (groundErr) {
+      if (groundErr?.code === 'DAILY_LIMIT_EXCEEDED' || groundErr?.code === 'NO_KEY' || groundErr?.status === 429) {
+        throw groundErr;
+      }
+      aiRes = await callGeminiAPI({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { temperature: 0.15, maxOutputTokens: 512 }
+      });
+    }
+    const { text } = aiRes;
     const parsed = parseJsonFromGeminiText(text);
     const rawList = Array.isArray(parsed?.items)
       ? parsed.items
