@@ -1723,15 +1723,15 @@ async function shareWeeklyCard() {
 // ===== 대시보드 홈 순서 · 표시/숨김 커스터마이저 (localStorage 영구 저장) =====
 const DASH_LAYOUT_KEY = 'mj_dash_layout_v1';
 const DEFAULT_DASH_LAYOUT = [
-  { id: 'hero', label: '다음 투약 요약 · 빠른 버튼 · 내 현황', group: '상단', visible: true },
-  { id: 'chart', label: '농도 변화 그래프', group: '상단', visible: true },
-  { id: 'meds', label: '투약 기록 · 컨디션 (식욕/부작용/퀵펜)', group: '더보기', visible: true },
-  { id: 'meals', label: '식단 · 운동 · 수분/단백질 루틴', group: '더보기', visible: true },
-  { id: 'next_dose', label: '다음 투약 예정일 상세', group: '더보기', visible: true },
-  { id: 'calendar', label: '통합 월간 달력', group: '더보기', visible: true },
-  { id: 'compare', label: '마운자로 vs 위고비 비교표', group: '가이드', visible: true },
-  { id: 'pk_faq', label: '약동학 원리 · 의학적 안내 & FAQ', group: '가이드', visible: true },
-  { id: 'column', label: '실전 심층 가이드 칼럼', group: '가이드', visible: true },
+  { id: 'hero', label: '다음 투약 요약 · 빠른 버튼 · 내 현황', visible: true },
+  { id: 'chart', label: '농도 변화 그래프', visible: true },
+  { id: 'meds', label: '투약 기록 · 컨디션 (식욕/부작용/퀵펜)', visible: true },
+  { id: 'meals', label: '식단 · 운동 · 수분/단백질 루틴', visible: true },
+  { id: 'next_dose', label: '다음 투약 예정일 상세', visible: true },
+  { id: 'calendar', label: '통합 월간 달력', visible: true },
+  { id: 'compare', label: '마운자로 vs 위고비 비교표', visible: true },
+  { id: 'pk_faq', label: '약동학 원리 · 의학적 안내 & FAQ', visible: true },
+  { id: 'column', label: '실전 심층 가이드 칼럼', visible: true },
 ];
 
 function loadDashLayout() {
@@ -1771,31 +1771,39 @@ function applyDashLayout() {
 
   const moreBody = document.getElementById('toss-home-more-body');
   const articlesBody = document.getElementById('dash-info-articles-body');
-  const topIds = new Set(['hero', 'chart']);
-  const moreIds = new Set(['meds', 'meals', 'next_dose', 'calendar']);
   const articleIds = new Set(['compare', 'pk_faq', 'column']);
+
+  // Last index of hero or chart determines the live home-screen boundary:
+  // anything dragged above or between them renders DIRECTLY on the home screen in exact order!
+  let topCutoff = -1;
+  layout.forEach((item, i) => {
+    if (item.id === 'hero' || item.id === 'chart') topCutoff = i;
+  });
 
   const topFrag = document.createDocumentFragment();
   const moreFrag = document.createDocumentFragment();
   const articlesFrag = document.createDocumentFragment();
 
-  layout.forEach(item => {
+  layout.forEach((item, idx) => {
+    const isTop = idx <= topCutoff;
     if (item.id === 'hero') {
       if (tossHero) {
         tossHero.classList.toggle('hidden', !item.visible);
-        topFrag.appendChild(tossHero);
+        (isTop ? topFrag : moreFrag).appendChild(tossHero);
       }
       return;
     }
     const el = container.querySelector(`[data-dash-block="${item.id}"]`);
     if (!el) return;
     el.classList.toggle('hidden', !item.visible);
-    if (topIds.has(item.id)) {
+    if (isTop) {
       topFrag.appendChild(el);
-    } else if (moreBody && moreIds.has(item.id)) {
-      moreFrag.appendChild(el);
     } else if (articlesBody && articleIds.has(item.id)) {
       articlesFrag.appendChild(el);
+    } else if (moreBody) {
+      moreFrag.appendChild(el);
+    } else {
+      topFrag.appendChild(el);
     }
   });
 
@@ -1825,7 +1833,7 @@ function renderDashLayoutModalList() {
       <label class="flex items-center gap-2 min-w-0 flex-1 cursor-pointer">
         <input type="checkbox" ${item.visible ? 'checked' : ''} onchange="toggleDashLayoutItem('${item.id}', this.checked)" class="w-4 h-4 accent-indigo-600 rounded shrink-0" />
         <span class="font-bold text-slate-800 truncate">${item.label}</span>
-        ${item.group ? `<span class="shrink-0 px-1.5 py-0.5 rounded bg-slate-200/80 text-slate-600 text-[10px] font-bold">${item.group}</span>` : ''}
+        ${(() => { let c = -1; layout.forEach((x, k) => { if (x.id === 'hero' || x.id === 'chart') c = k; }); return i <= c ? '<span class="shrink-0 px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[10px] font-bold">홈 표시</span>' : ''; })()}
       </label>
       <div class="flex items-center gap-1 shrink-0">
         <button type="button" onclick="moveDashLayoutItem(${i}, -1)" ${i === 0 ? 'disabled' : ''} class="px-2 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 disabled:opacity-35 font-bold">↑</button>
@@ -2024,6 +2032,37 @@ function renderTossHomeSummary() {
 
 
 // ===== 홈 1줄 원터치 식욕·부작용 체크 바 & 기록 직후 팝업 =====
+const COND_NONE_KEY = 'mj_cond_none_v1';
+const SHORT_APPETITE_LABELS = { 1: '입터짐', 2: '허기', 3: '보통', 4: '잘잡힘', 5: '완벽' };
+const SHORT_EFFECT_LABELS = { nausea: '울렁', heartburn: '속쓰림', constipation: '변비', fatigue: '피로', diarrhea: '설사', headache: '두통' };
+
+function loadCondNoneMap() {
+  try { return JSON.parse(localStorage.getItem(COND_NONE_KEY) || '{}') || {}; } catch (_) { return {}; }
+}
+function saveCondNoneMap(map) {
+  try { localStorage.setItem(COND_NONE_KEY, JSON.stringify(map)); } catch (_) {}
+}
+function isTodayEffectNone(dateStr) {
+  return Boolean(loadCondNoneMap()[dateStr]);
+}
+function setTodayEffectNone(on) {
+  const today = (typeof getTodayStr === 'function') ? getTodayStr() : new Date().toISOString().slice(0, 10);
+  const map = loadCondNoneMap();
+  if (on) {
+    map[today] = true;
+    if (state.sideEffectLogs && typeof state.sideEffectLogs === 'object') {
+      delete state.sideEffectLogs[today];
+    }
+  } else {
+    delete map[today];
+  }
+  saveCondNoneMap(map);
+  saveAll();
+  renderHomeQuickConditionBar();
+  renderQuickConditionModalBody();
+  if (typeof renderDashboard === 'function') renderDashboard();
+}
+
 function setTodayAppetiteScore(score) {
   const today = (typeof getTodayStr === 'function') ? getTodayStr() : new Date().toISOString().slice(0, 10);
   if (!state.appetiteLogs || typeof state.appetiteLogs !== 'object') state.appetiteLogs = {};
@@ -2041,6 +2080,8 @@ function setTodayAppetiteScore(score) {
 function toggleTodaySideEffect(effectId) {
   const today = (typeof getTodayStr === 'function') ? getTodayStr() : new Date().toISOString().slice(0, 10);
   if (!state.sideEffectLogs || typeof state.sideEffectLogs !== 'object') state.sideEffectLogs = {};
+  const map = loadCondNoneMap();
+  if (map[today]) { delete map[today]; saveCondNoneMap(map); }
   const cur = Array.isArray(state.sideEffectLogs[today]) ? [...state.sideEffectLogs[today]] : [];
   const i = cur.indexOf(effectId);
   if (i >= 0) cur.splice(i, 1);
@@ -2059,6 +2100,16 @@ function renderHomeQuickConditionBar() {
   const today = (typeof getTodayStr === 'function') ? getTodayStr() : new Date().toISOString().slice(0, 10);
   const curScore = state.appetiteLogs?.[today] || null;
   const curEffects = Array.isArray(state.sideEffectLogs?.[today]) ? state.sideEffectLogs[today] : [];
+  const isNone = isTodayEffectNone(today) && curEffects.length === 0;
+  const sideDone = isNone || curEffects.length > 0;
+
+  // Hide this bar for the rest of today once BOTH appetite & side-effect(or 없음) are checked
+  if (curScore && sideDone) {
+    el.classList.add('hidden');
+    return;
+  }
+  el.classList.remove('hidden');
+
   const scores = (typeof APPETITE_SCORES !== 'undefined' && Array.isArray(APPETITE_SCORES))
     ? APPETITE_SCORES
     : [
@@ -2072,12 +2123,12 @@ function renderHomeQuickConditionBar() {
         { id: 'constipation', label: '변비' }, { id: 'fatigue', label: '피로감' },
         { id: 'diarrhea', label: '설사' }, { id: 'headache', label: '두통' }
       ];
-  const shortEff = { nausea: '울렁', heartburn: '속쓰림', constipation: '변비', fatigue: '피로', diarrhea: '설사', headache: '두통' };
 
   const statusParts = [];
-  if (curScore) statusParts.push(`식욕 ${curScore}점`);
-  if (curEffects.length) statusParts.push(curEffects.map(id => shortEff[id] || id).join('·'));
-  const statusText = statusParts.length ? statusParts.join(' / ') : '오늘 미체크';
+  if (curScore) statusParts.push(SHORT_APPETITE_LABELS[curScore] || `${curScore}점`);
+  if (isNone) statusParts.push('부작용 없음');
+  else if (curEffects.length) statusParts.push(curEffects.map(id => SHORT_EFFECT_LABELS[id] || id).join('·'));
+  const statusText = statusParts.length ? statusParts.join(' / ') : '식욕·부작용 체크 시 오늘 숨김';
 
   el.innerHTML = `
     <div class="flex items-center justify-between gap-2">
@@ -2085,18 +2136,19 @@ function renderHomeQuickConditionBar() {
       <div class="text-[11px] font-bold" style="color:${statusParts.length ? 'var(--mj-accent)' : 'var(--mj-ink-sub)'};">${statusText}</div>
     </div>
     <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-      <div class="flex items-center gap-1.5">
-        <span class="text-[11px] font-bold mr-0.5" style="color:var(--mj-ink-sub);">식욕</span>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <span class="text-[11px] font-bold mr-0.5" style="color:var(--mj-ink-sub);">식욕 억제</span>
         ${scores.map(it => {
           const active = curScore === it.score;
-          return `<button type="button" title="${it.label}" onclick="setTodayAppetiteScore(${it.score})" class="w-8 h-8 rounded-full text-[12px] font-extrabold border transition-all" style="${active ? 'background:var(--mj-accent);border-color:var(--mj-accent);color:#fff;' : 'background:var(--mj-surface-sub);border-color:transparent;color:var(--mj-ink);'}">${it.score}</button>`;
+          return `<button type="button" onclick="setTodayAppetiteScore(${it.score})" class="px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all" style="${active ? 'background:var(--mj-accent);border-color:var(--mj-accent);color:#fff;' : 'background:var(--mj-surface-sub);border-color:transparent;color:var(--mj-ink);'}">${SHORT_APPETITE_LABELS[it.score] || it.label}</button>`;
         }).join('')}
       </div>
       <div class="flex flex-wrap items-center gap-1.5">
         <span class="text-[11px] font-bold mr-0.5" style="color:var(--mj-ink-sub);">부작용</span>
+        <button type="button" onclick="setTodayEffectNone(${!isNone})" class="px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all" style="${isNone ? 'background:var(--mj-accent);border-color:var(--mj-accent);color:#fff;' : 'background:var(--mj-surface-sub);border-color:transparent;color:var(--mj-ink);'}">없음</button>
         ${effects.map(ef => {
           const active = curEffects.includes(ef.id);
-          return `<button type="button" onclick="toggleTodaySideEffect('${ef.id}')" class="px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all" style="${active ? 'background:var(--mj-accent);border-color:var(--mj-accent);color:#fff;' : 'background:var(--mj-surface-sub);border-color:transparent;color:var(--mj-ink-sub);'}">${shortEff[ef.id] || ef.label}</button>`;
+          return `<button type="button" onclick="toggleTodaySideEffect('${ef.id}')" class="px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all" style="${active ? 'background:var(--mj-accent);border-color:var(--mj-accent);color:#fff;' : 'background:var(--mj-surface-sub);border-color:transparent;color:var(--mj-ink-sub);'}">${SHORT_EFFECT_LABELS[ef.id] || ef.label}</button>`;
         }).join('')}
       </div>
     </div>
@@ -2110,21 +2162,22 @@ function renderQuickConditionModalBody() {
   const today = (typeof getTodayStr === 'function') ? getTodayStr() : new Date().toISOString().slice(0, 10);
   const curScore = state.appetiteLogs?.[today] || null;
   const curEffects = Array.isArray(state.sideEffectLogs?.[today]) ? state.sideEffectLogs[today] : [];
+  const isNone = isTodayEffectNone(today) && curEffects.length === 0;
   const scores = (typeof APPETITE_SCORES !== 'undefined' && Array.isArray(APPETITE_SCORES)) ? APPETITE_SCORES : [];
   const effects = (typeof SIDE_EFFECT_OPTIONS !== 'undefined' && Array.isArray(SIDE_EFFECT_OPTIONS)) ? SIDE_EFFECT_OPTIONS : [];
 
   sBox.innerHTML = scores.map(it => {
     const active = curScore === it.score;
     return `<button type="button" onclick="setTodayAppetiteScore(${it.score})" class="flex flex-col items-center justify-center py-2.5 px-1 rounded-xl border text-center transition-all" style="${active ? 'background:var(--mj-accent);border-color:var(--mj-accent);color:#fff;' : 'background:var(--mj-surface-sub);border-color:transparent;color:var(--mj-ink);'}">
-      <span class="text-sm font-black">${it.score}점</span>
-      <span class="text-[10px] font-semibold mt-0.5 opacity-85">${it.label}</span>
+      <span class="text-xs font-extrabold">${SHORT_APPETITE_LABELS[it.score] || it.label}</span>
     </button>`;
   }).join('');
 
-  eBox.innerHTML = effects.map(ef => {
-    const active = curEffects.includes(ef.id);
-    return `<button type="button" onclick="toggleTodaySideEffect('${ef.id}')" class="px-3 py-1.5 rounded-full text-xs font-bold border transition-all" style="${active ? 'background:var(--mj-accent);border-color:var(--mj-accent);color:#fff;' : 'background:var(--mj-surface-sub);border-color:transparent;color:var(--mj-ink);'}">${ef.emoji || ''} ${ef.label}</button>`;
-  }).join('');
+  eBox.innerHTML = `<button type="button" onclick="setTodayEffectNone(${!isNone})" class="px-3 py-1.5 rounded-full text-xs font-bold border transition-all" style="${isNone ? 'background:var(--mj-accent);border-color:var(--mj-accent);color:#fff;' : 'background:var(--mj-surface-sub);border-color:transparent;color:var(--mj-ink);'}">없음</button>` +
+    effects.map(ef => {
+      const active = curEffects.includes(ef.id);
+      return `<button type="button" onclick="toggleTodaySideEffect('${ef.id}')" class="px-3 py-1.5 rounded-full text-xs font-bold border transition-all" style="${active ? 'background:var(--mj-accent);border-color:var(--mj-accent);color:#fff;' : 'background:var(--mj-surface-sub);border-color:transparent;color:var(--mj-ink);'}">${ef.emoji || ''} ${ef.label}</button>`;
+    }).join('');
 }
 
 function openQuickConditionModal(reasonLabel) {
