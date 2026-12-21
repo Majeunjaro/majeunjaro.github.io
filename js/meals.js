@@ -18,6 +18,7 @@ let lastMealAiItems = [];
 let mealHistoryOpenDates = new Set();
 
 function hasSharedGeminiKey() {
+  if (typeof canUseGeminiAi === 'function') return canUseGeminiAi();
   return typeof getStoredGeminiApiKey === 'function' && Boolean(getStoredGeminiApiKey());
 }
 
@@ -32,11 +33,18 @@ function openMealApiSettings() {
 function updateMealApiBadge() {
   const badge = document.getElementById('meal-api-status-badge');
   if (!badge) return;
-  const hasKey = hasSharedGeminiKey();
-  badge.textContent = hasKey ? '🔑 AI 연결됨' : '⚙️ API 키 설정';
-  badge.className = hasKey
-    ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition-colors'
-    : 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200 transition-colors';
+  const hasOwnKey = typeof getStoredGeminiApiKey === 'function' && Boolean(getStoredGeminiApiKey());
+  const hasFreeLogin = !hasOwnKey && Boolean(window.CloudSync?.isSignedInForAi?.());
+  if (hasOwnKey) {
+    badge.textContent = '🔑 AI 연결됨';
+    badge.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition-colors';
+  } else if (hasFreeLogin) {
+    badge.textContent = '✨ 무료 AI (일 10회)';
+    badge.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition-colors';
+  } else {
+    badge.textContent = '⚙️ 로그인·API 설정';
+    badge.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200 transition-colors';
+  }
 }
 
 function resizeImageToBase64(file, maxSize = 1024, quality = 0.82) {

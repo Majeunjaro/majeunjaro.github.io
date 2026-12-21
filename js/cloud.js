@@ -609,6 +609,7 @@ async function initCloudEngine() {
         syncStatusText = '비로그인 (로컬 저장)';
         updateAuthUI();
       }
+      if (typeof window.updateMealApiBadge === 'function') window.updateMealApiBadge();
       // 관리자 계정 여부 확인 후 방문자 1회 집계 실행
       trackPageVisit();
     });
@@ -619,6 +620,17 @@ async function initCloudEngine() {
 }
 
 window.CloudSync = {
+  isSignedInForAi() {
+    return Boolean(currentUser && !currentUser.isAnonymous);
+  },
+  async getAiIdToken() {
+    if (!currentUser || currentUser.isAnonymous) return null;
+    try {
+      return await currentUser.getIdToken();
+    } catch (_) {
+      return null;
+    }
+  },
   async submitFeedbackToCloud(entry) {
     if (db) await addDoc(collection(db, 'artifacts', appId, 'feedback'), { ...entry, status: 'open', createdAt: Date.now() });
   },

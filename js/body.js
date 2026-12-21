@@ -13,6 +13,7 @@ const FREE_GEMINI_MODELS = [
   'gemini-3.6-flash',
   'gemini-3.8-flash'
 ];
+const MJ_AI_PROXY_URL = 'https://majeunjaro-ai-proxy.myongkkoyariong.workers.dev';
 
 // =========================================================================
 // 공용 Gemini API 호출 엔진 (선택한 무료 모델 우선 + 나머지 2종 폴백)
@@ -23,6 +24,11 @@ function getStoredGeminiApiKey() {
   } catch {
     return '';
   }
+}
+
+function canUseGeminiAi() {
+  if (getStoredGeminiApiKey()) return true;
+  return Boolean(window.CloudSync?.isSignedInForAi?.());
 }
 
 function getStoredGeminiModel() {
@@ -114,14 +120,54 @@ function formatGeminiErrorHtml(err, prefix = 'AI 요청을 불러오지 못했�
 
 async function callGeminiAPI(payload) {
   const apiKey = getStoredGeminiApiKey();
+  const selectedModel = getStoredGeminiModel();
+
+  // 개인 API 키가 없으면 구글·카카오 로그인 사용자용 Cloudflare 무료 프록시(일 10회) 사용
   if (!apiKey) {
-    const err = new Error('NO_KEY');
-    err.code = 'NO_KEY';
-    throw err;
+    const idToken = typeof window.CloudSync?.getAiIdToken === 'function'
+      ? await window.CloudSync.getAiIdToken()
+      : null;
+    if (!idToken) {
+      const err = new Error('구글·카카오 로그인(하루 10회 무료) 또는 무료 Gemini API 키 등록 후 이용할 수 있습니다.');
+      err.code = 'NO_KEY';
+      throw err;
+    }
+
+    const res = await fetch(MJ_AI_PROXY_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${idToken}`
+      },
+      body: JSON.stringify({ payload, modelName: selectedModel })
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const err = new Error(data?.message || `AI 프록시 오류 (HTTP ${res.status})`);
+      err.status = res.status;
+      if (data?.error) err.code = data.error;
+      throw err;
+    }
+
+    const text = String(data?.text || '');
+    if (!text) throw new Error('빈 응답');
+
+    if (typeof data?.remaining === 'number' && typeof showToast === 'function') {
+      const lim = data?.limit || 10;
+      window.__mjFreeAiRemaining = data.remaining;
+      setTimeout(() => showToast(`오늘 무료 AI 남은 횟수: ${data.remaining}/${lim}회`), 400);
+    }
+
+    return {
+      text,
+      modelName: `${data?.modelName || selectedModel} · 무료`,
+      remaining: data?.remaining,
+      limit: data?.limit
+    };
   }
 
   // 사용자가 선택한 무료 모델을 1순위로 두고 나머지 2종을 자동 폴백
-  const selectedModel = getStoredGeminiModel();
   const models = [selectedModel, ...FREE_GEMINI_MODELS.filter(m => m !== selectedModel)];
 
   let lastErr = null;
@@ -294,7 +340,7 @@ async function runBodyAiOpinion() {
   }
   const btn = document.getElementById('btn-body-ai-opinion');
   const box = document.getElementById('body-ai-opinion-box');
-  const isDemoOrNoKey = (typeof isDemoModeActive === 'function' && isDemoModeActive()) || !getStoredGeminiApiKey();
+  const isDemoOrNoKey = (typeof isDemoModeActive === 'function' && isDemoModeActive()) || !canUseGeminiAi();
   if (isDemoOrNoKey) {
     const analyzed = analyzeBodyLogsWithAnomalyFilter(sortedBody);
     const first = sortedBody[0];
@@ -458,7 +504,7 @@ async function runSimAiOpinion() {
     showToast('AI 농도 시뮬레이션 분석이 완료되었습니다!');
   } catch (err) {
     if (err.code === 'NO_KEY') {
-      showToast('우측 상단 계정 팝업에서 Gemini API 키를 먼저 저장해 주세요.', 'error');
+      showToast('구글·카카오 로그인(하루 10회 무료) 또는 Gemini API 키 등록 후 이용해 주세요.', 'error');
       openAuthModalWithApiKey();
     } else {
       showToast(`AI 분석 실패: ${err.message}`, 'error');
@@ -571,10 +617,9 @@ async function runOfflineOCR() {
 
 async function analyzeInbodyPhoto(autoFallback = false) {
   if (!state.photoDraft) return;
-  const apiKey = getStoredGeminiApiKey();
-  if (!apiKey) {
+  if (!canUseGeminiAi()) {
     if (autoFallback) await runOfflineOCR();
-    else setAiScanStatus('error', '저장된 Gemini API 키가 없습니다. 내장 OCR을 사용하거나 키를 등록해 주세요.');
+    else setAiScanStatus('error', '구글·카카오 로그인(일 10회 무료) 또는 API 키 등록 후 이용할 수 있습니다.');
     return;
   }
   const ocrBtn = document.getElementById('btn-ocr-scan'), btn = document.getElementById('btn-ai-scan');
