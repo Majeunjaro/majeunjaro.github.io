@@ -2152,24 +2152,24 @@ function renderTossHomeSummary() {
     : `기본 설정 · ${regDose}mg`;
 
   const rows = [
-    { label: '현재 체중', val: weightVal, sub: weightSub, go: "switchTab('body')" },
-    { label: '보유 재고', val: stockVal, sub: runoutTxt, go: "switchTab('stock')" },
-    { label: '현재 주기', val: cycleVal, sub: cycleSub, go: "switchTab('injections')" },
+    { label: '현재 체중', val: weightVal, sub: weightSub, go: "switchTab('body')", big: true },
+    { label: '보유 재고', val: stockVal, sub: runoutTxt, go: "switchTab('stock')", big: true },
+    { label: '현재 주기', val: cycleVal, sub: cycleSub, go: "switchTab('injections')", big: true },
   ];
   const fatVal = latestB ? (latestB.fatMass || latestB.fat || latestB.bodyFat) : null;
   if (latestB && (latestB.muscle || fatVal)) {
     const parts = [];
     if (latestB.muscle) parts.push(`근육 ${latestB.muscle}kg`);
     if (fatVal) parts.push(`체지방 ${fatVal}kg`);
-    rows.push({ label: '체성분 요약', val: parts.join(' · '), sub: `${latestB.date} 기준`, go: "switchTab('body')" });
+    rows.push({ label: '체성분 요약', val: parts.join(' · '), sub: `${latestB.date} 기준`, go: "switchTab('body')", big: false });
   }
 
   statusEl.innerHTML = rows.map(r => `
-    <button type="button" onclick="${r.go}" class="w-full flex items-center justify-between py-3.5 text-left border-b border-[var(--mj-line)] last:border-b-0 hover:opacity-80 transition-opacity">
-      <span class="text-[15px] font-semibold text-[var(--mj-ink-sub)]">${r.label}</span>
-      <span class="text-right">
-        <span class="block text-[16px] font-extrabold text-[var(--mj-ink)] tabular-nums">${r.val}</span>
-        <span class="block text-[12px] font-medium text-[var(--mj-ink-muted)] mt-0.5">${r.sub}</span>
+    <button type="button" onclick="${r.go}" class="w-full flex items-center justify-between py-2.5 text-left border-b border-[var(--mj-line)] last:border-b-0 hover:opacity-80 transition-opacity">
+      <span class="text-[14px] font-semibold text-[var(--mj-ink-sub)] shrink-0">${r.label}</span>
+      <span class="text-right min-w-0">
+        <span class="block ${r.big ? 'text-[19px] sm:text-[20px]' : 'text-[15px] sm:text-[16px] whitespace-nowrap'} font-extrabold leading-tight text-[var(--mj-ink)] tabular-nums">${r.val}</span>
+        <span class="block text-[11px] font-medium leading-tight text-[var(--mj-ink-muted)] mt-0.5">${r.sub}</span>
       </span>
     </button>
   `).join('');

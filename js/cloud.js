@@ -319,9 +319,9 @@ function renderSiteNoticeItem() {
        </div>`
     : '';
 
-  banner.className = `rounded-2xl border px-4 py-2.5 shadow-sm flex items-center justify-between gap-2.5 text-xs font-bold ${cls}`;
+  banner.className = `rounded-2xl border px-3.5 py-2 shadow-sm flex items-center justify-between gap-2 text-[11px] sm:text-xs font-bold ${cls}`;
   banner.innerHTML = `
-    <div class="leading-snug flex-1 min-w-0">${safeEscape(item.text)}${linkHtml}</div>
+    <div class="leading-none whitespace-nowrap truncate flex-1 min-w-0">${safeEscape(item.text)}${linkHtml}</div>
     ${navHtml}
     <button type="button" onclick="window.dismissSiteNotice('${safeEscape(siteNoticeVersion)}')" aria-label="공지 닫기" class="px-1.5 py-0.5 rounded-lg bg-black/15 hover:bg-black/25 text-xs font-extrabold shrink-0">✕</button>`;
 }
