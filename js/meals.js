@@ -81,6 +81,78 @@ function resizeImageToBase64(file, maxSize = 1024, quality = 0.82) {
   });
 }
 
+async function handleNutritionLabelPhotoSelected(input) {
+  const file = input?.files?.[0];
+  if (input) input.value = '';
+  if (!file) return;
+
+  if (!hasSharedGeminiKey()) {
+    openCustomFoodModal('');
+    showToast('로그인(무료 AI) 또는 API 키 등록 전에는 직접 입력으로 등록할 수 있어요.');
+    return;
+  }
+
+  const labelEl = document.getElementById('nutrition-label-btn-text');
+  const origText = labelEl ? labelEl.textContent : '';
+  if (labelEl) labelEl.textContent = '🔍 영양표 읽는 중...';
+  showToast('영양성분표 숫자를 읽고 있어요... (무료 AI 횟수 미차감)');
+
+  try {
+    const imgDraft = await resizeImageToBase64(file, 1024, 0.86);
+    const prompt = [
+      '이 사진은 제품 뒷면의 "영양정보 / 영양성분표" 라벨입니다. 추정하지 말고 표에 인쇄된 숫자를 정확히 읽어 JSON으로만 응답하세요.',
+      '- "총 내용량당" 수치가 있으면 반드시 총 내용량당 기준을 우선 사용하세요.',
+      '- "100g당" 또는 "100ml당" 수치만 있으면 표에 적힌 총 내용량(g/ml)에 맞춰 비례 환산하세요.',
+      '- 제품명이 사진에 실제로 보이면 name에 그대로 적고, 안 보이면 빈 문자열 ""로 두세요.',
+      '반드시 아래 JSON 형식만 반환하고 다른 설명이나 마크다운은 넣지 마세요:',
+      '{"name":"","grams":240,"kcal":145,"carbs":13,"protein":21,"fat":4.6}'
+    ].join('\n');
+
+    const { text: rawText } = await callGeminiAPI(
+      {
+        contents: [{
+          parts: [
+            { text: prompt },
+            { inlineData: { mimeType: imgDraft.mimeType, data: imgDraft.base64 } }
+          ]
+        }],
+        generationConfig: { temperature: 0.1, responseMimeType: 'application/json' }
+      },
+      { purpose: 'nutrition_label' }
+    );
+
+    const parsed = parseJsonFromGeminiText(rawText);
+    if (!parsed) throw new Error('영양성분표 JSON을 해석하지 못했습니다.');
+
+    const rawName = String(parsed.name || '').trim();
+    const isGeneric = !rawName || /^(영양정보|영양성분표|영양정보\s*제품|영양성분표\s*제품|제품|식품)$/i.test(rawName);
+    const cleanName = isGeneric ? '' : rawName;
+
+    openCustomFoodModal(cleanName);
+    const gramsEl = document.getElementById('cf-grams-input');
+    const kcalEl = document.getElementById('cf-kcal-input');
+    const proEl = document.getElementById('cf-protein-input');
+    const carbEl = document.getElementById('cf-carbs-input');
+    const fatEl = document.getElementById('cf-fat-input');
+    if (gramsEl) gramsEl.value = Math.max(1, Math.round(Number(parsed.grams) || 100));
+    if (kcalEl) kcalEl.value = Math.max(0, Math.round(Number(parsed.kcal) || 0));
+    if (proEl) proEl.value = Math.max(0, Number((Number(parsed.protein) || 0).toFixed(1)));
+    if (carbEl) carbEl.value = Math.max(0, Number((Number(parsed.carbs) || 0).toFixed(1)));
+    if (fatEl) fatEl.value = Math.max(0, Number((Number(parsed.fat) || 0).toFixed(1)));
+
+    showToast(
+      cleanName
+        ? '영양표 인식 완료! 제품명과 수치를 확인하고 저장하세요. (AI 횟수 미차감)'
+        : '영양표 인식 완료! 제품명을 입력하고 수치를 확인해 저장하세요. (AI 횟수 미차감)'
+    );
+  } catch (err) {
+    openCustomFoodModal('');
+    showToast(`영양표 자동 인식 실패: ${err?.message || '직접 입력해 주세요.'}`, 'error');
+  } finally {
+    if (labelEl) labelEl.textContent = origText || '🏷️ 식품 영양성분 촬영/등록';
+  }
+}
+
 async function handleMealPhotoSelected(input) {
   const file = input?.files?.[0];
   if (!file) return;

@@ -275,7 +275,7 @@ function formatGeminiErrorHtml(err, prefix = 'AI 요청을 불러오지 못했�
   return `<span class="text-rose-600 font-bold">${prefix} (${msg})</span>`;
 }
 
-async function callGeminiAPI(payload) {
+async function callGeminiAPI(payload, options = {}) {
   const apiKey = getStoredGeminiApiKey();
   const selectedModel = getStoredGeminiModel();
 
@@ -296,7 +296,7 @@ async function callGeminiAPI(payload) {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${idToken}`
       },
-      body: JSON.stringify({ payload, modelName: FREE_GEMINI_MODELS[0] })
+      body: JSON.stringify({ payload, modelName: FREE_GEMINI_MODELS[0], ...(options?.purpose ? { purpose: options.purpose } : {}) })
     });
 
     const data = await res.json().catch(() => ({}));
@@ -313,7 +313,7 @@ async function callGeminiAPI(payload) {
     const text = String(data?.text || '');
     if (!text) throw new Error('빈 응답');
 
-    if (typeof data?.remaining === 'number') {
+    if (options?.purpose !== 'nutrition_label' && typeof data?.remaining === 'number') {
       const lim = typeof data?.limit === 'number' ? data.limit : getFreeAiDailyLimit();
       window.__mjFreeAiRemaining = data.remaining;
       setFreeAiQuotaState(data.remaining, lim);
