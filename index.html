@@ -2493,7 +2493,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-base font-bold text-slate-900">🍽️ AI 식사 사진 칼로리 예측 · 식단 기록</h2>
-            <p class="text-xs text-slate-500 mt-0.5">식사 사진 또는 제품 뒷면 영양정보표 사진을 올리면 칼로리와 탄단지를 자동으로 입력합니다.</p>
+            <p class="text-xs text-slate-500 mt-0.5">식사 사진은 AI 계산, 식품 영양성분표 촬영·등록은 무료(AI 횟수 미차감)로 지원합니다.</p>
           </div>
           <div class="flex items-center gap-1.5">
             <span id="meal-date-badge" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600">오늘 식단</span>
@@ -2617,18 +2617,6 @@
             </div>
           </div>
 
-          <!-- 여러 음식 한 번에 담기 (영수증형 리스트) -->
-          <div id="food-basket-box" class="hidden rounded-xl bg-white border border-indigo-200 p-3 space-y-2.5 shadow-sm">
-            <div class="flex items-center justify-between">
-              <span id="food-basket-title" class="text-xs font-black text-slate-900">담은 메뉴 (0개)</span>
-              <button type="button" onclick="clearFoodBasket()" class="text-[11px] font-bold text-slate-400 hover:text-rose-500 transition-colors">전체 비우기</button>
-            </div>
-            <div id="food-basket-list" class="divide-y divide-slate-100 text-xs"></div>
-            <div id="food-basket-total" class="pt-2 border-t border-slate-200 flex items-center justify-between text-xs font-extrabold text-slate-900 tabular-nums"></div>
-            <div class="flex justify-end pt-0.5">
-              <button type="button" onclick="commitFoodBasketToMeals()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs transition-colors">한 번에 식단에 추가</button>
-            </div>
-          </div>
         </div>
 
         <!-- 식단 입력 폼 (3행 정렬 + 성분 라벨/단위 고정) -->
@@ -2652,6 +2640,16 @@
               <label for="meal-name-input" class="block text-[10px] font-bold text-slate-500 px-0.5">음식 이름</label>
               <input id="meal-name-input" type="text" placeholder="예: 닭가슴살 샐러드, 현미밥" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
             </div>
+          </div>
+
+          <!-- 담은 메뉴 (식단 입력 폼 통합 · 아래 + 식단에 추가 버튼으로 일괄 저장) -->
+          <div id="food-basket-box" class="hidden rounded-xl bg-white border border-indigo-200 p-3 space-y-2 shadow-sm">
+            <div class="flex items-center justify-between">
+              <span id="food-basket-title" class="text-xs font-black text-slate-900">담은 메뉴 (0개)</span>
+              <button type="button" onclick="clearFoodBasket()" class="text-[11px] font-bold text-slate-400 hover:text-rose-500 transition-colors">전체 비우기</button>
+            </div>
+            <div id="food-basket-list" class="divide-y divide-slate-100 text-xs"></div>
+            <div id="food-basket-total" class="pt-2 border-t border-slate-200 flex items-center justify-between text-xs font-extrabold text-slate-900 tabular-nums"></div>
           </div>
 
           <!-- 2행: 칼로리 · 단백질 · 탄수화물 · 지방 4칸 -->
@@ -3858,8 +3856,8 @@
   <script src="./js/injections.js?v=20261221c"></script>
   <script src="./js/stock.js?v=20261222b"></script>
   <script src="./js/simulator.js?v=20261221a"></script>
-  <script src="./js/body.js?v=20261222i"></script>
-  <script src="./js/meals.js?v=20261222o"></script>
+  <script src="./js/body.js?v=20261222j"></script>
+  <script src="./js/meals.js?v=20261222p"></script>
   <script src="./js/workouts.js?v=20261222c"></script>
   <script src="./js/demo.js?v=20261222b"></script>
   <script type="module" src="./js/cloud.js?v=20261222j"></script>

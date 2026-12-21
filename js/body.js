@@ -322,7 +322,7 @@ async function callGeminiAPI(payload, options = {}) {
       }
     }
 
-    try { window.CloudSync?.trackEvent?.('free_ai_proxy'); window.CloudSync?.recordUserAiUsage?.(); } catch (_) {}
+    if (options?.purpose !== 'nutrition_label') { try { window.CloudSync?.trackEvent?.('free_ai_proxy'); window.CloudSync?.recordUserAiUsage?.(); } catch (_) {} }
     return {
       text,
       modelName: `${data?.modelName || selectedModel} · 무료`,

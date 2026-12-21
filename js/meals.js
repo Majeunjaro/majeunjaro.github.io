@@ -419,6 +419,10 @@ function onMealEntryDateChange(val) {
 }
 
 function addMealEntry() {
+  if (typeof foodBasketItems !== 'undefined' && Array.isArray(foodBasketItems) && foodBasketItems.length > 0) {
+    commitFoodBasketToMeals();
+    return;
+  }
   window.CloudSync?.trackEvent?.('meal_add');
   const dateInputVal = document.getElementById('meal-entry-date')?.value;
   const d = dateInputVal || state.inspectDate || getTodayStr();
@@ -1141,6 +1145,11 @@ function saveManualFoodToFavorites() {
 }
 
 function clearMealFormInputs() {
+  if (typeof foodBasketItems !== 'undefined' && Array.isArray(foodBasketItems) && foodBasketItems.length > 0) {
+    foodBasketItems = [];
+    const box = document.getElementById('food-basket-box');
+    if (box) box.classList.add('hidden');
+  }
   const ids = ['meal-name-input', 'meal-kcal-input', 'meal-protein-input', 'meal-carbs-input', 'meal-fat-input'];
   ids.forEach(id => {
     const el = document.getElementById(id);
@@ -1626,6 +1635,10 @@ function removeFoodBasketItem(idx) {
 function clearFoodBasket() {
   foodBasketItems = [];
   renderFoodBasket();
+  ['meal-name-input', 'meal-kcal-input', 'meal-protein-input', 'meal-carbs-input', 'meal-fat-input'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
 }
 
 function renderFoodBasket() {
@@ -1660,6 +1673,21 @@ function renderFoodBasket() {
     <span>합계 (${foodBasketItems.length}개)</span>
     <span class="text-indigo-700">${sumKcal}kcal · 탄${sumC} 단${sumP} 지${sumF}</span>
   `;
+
+  const nameEl = document.getElementById('meal-name-input');
+  const kcalEl = document.getElementById('meal-kcal-input');
+  const proEl = document.getElementById('meal-protein-input');
+  const carbEl = document.getElementById('meal-carbs-input');
+  const fatEl = document.getElementById('meal-fat-input');
+  if (nameEl) {
+    nameEl.value = foodBasketItems.length === 1
+      ? foodBasketItems[0].name
+      : `${foodBasketItems[0].name} 외 ${foodBasketItems.length - 1}개`;
+  }
+  if (kcalEl) kcalEl.value = sumKcal;
+  if (proEl) proEl.value = sumP;
+  if (carbEl) carbEl.value = sumC;
+  if (fatEl) fatEl.value = sumF;
 }
 
 function commitFoodBasketToMeals() {
