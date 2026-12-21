@@ -2493,7 +2493,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-base font-bold text-slate-900">🍽️ AI 식사 사진 칼로리 예측 · 식단 기록</h2>
-            <p class="text-xs text-slate-500 mt-0.5">식사 사진을 올리면 구글·카카오 로그인(하루 무료) 또는 개인 Gemini API 키로 칼로리와 탄단지를 예측합니다.</p>
+            <p class="text-xs text-slate-500 mt-0.5">식사 사진 또는 제품 뒷면 영양정보표 사진을 올리면 칼로리와 탄단지를 자동으로 입력합니다.</p>
           </div>
           <div class="flex items-center gap-1.5">
             <span id="meal-date-badge" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600">오늘 식단</span>
@@ -2508,7 +2508,7 @@
         <!-- 사진 업로드 + AI 분석 -->
         <div class="flex flex-wrap items-center gap-2">
           <label class="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-xs font-extrabold transition-colors">
-            <span>📷 식사 사진 선택/촬영</span>
+            <span>📷 식사·영양표 사진 선택/촬영</span>
             <input id="meal-photo-input" type="file" accept="image/*" class="hidden" onchange="handleMealPhotoSelected(this)" />
           </label>
           <button id="meal-analyze-btn" type="button" onclick="analyzeMealPhotoWithAI()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-extrabold transition-colors">✨ AI 칼로리 예측 <span class="ai-quota-pill ml-1 inline-flex items-center px-1.5 py-0.5 rounded-full bg-white/20 text-[10px] font-extrabold leading-none">10/10</span></button>
@@ -2544,12 +2544,13 @@
         <div class="rounded-xl bg-indigo-50/50 border border-indigo-200/70 p-3 space-y-2.5 text-xs">
           <div class="flex items-center justify-between gap-2">
             <span class="font-extrabold text-indigo-950">🔍 음식 검색으로 칼로리 찾기</span>
-            <span class="text-[10px] font-semibold text-indigo-700/80">식약처 DB 무료 · 없으면 AI 검색</span>
+            <span class="text-[10px] font-semibold text-indigo-700/80">식약처·공유 DB 무료 검색</span>
           </div>
           <div class="flex gap-1.5">
             <input id="food-search-input" type="text" oninput="handleFoodSearchInput()" onkeydown="if(event.key==='Enter'){event.preventDefault();searchFoodNutrition(false);}" placeholder="예: 치즈버거, 맥도날드 빅맥, 감자튀김 M, 제로콜라" class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-indigo-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
             <button id="food-search-btn" type="button" onclick="searchFoodNutrition(false)" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-extrabold shrink-0 transition-colors">검색</button>
           </div>
+          <div id="favorite-foods-bar" class="hidden flex items-center gap-1.5 overflow-x-auto pb-0.5"></div>
 
           <div id="food-search-results" class="hidden rounded-xl bg-white border border-slate-200 shadow-sm max-h-56 overflow-y-auto"></div>
           <div id="food-search-status" class="hidden"></div>
@@ -2672,13 +2673,22 @@
             </div>
           </div>
 
-          <!-- 3행: 체크박스 + 추가 버튼 -->
+          <!-- 3행: 체크박스 + 즐겨찾기/공유DB 저장 + 식단 추가 버튼 -->
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-0.5">
-            <label class="flex items-center gap-2 text-[11px] font-semibold text-slate-600 cursor-pointer px-0.5">
-              <input id="meal-sync-protein-chk" type="checkbox" checked class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
-              추가 시 선택 날짜의 단백질 섭취량 위젯에 자동 합산하기
-            </label>
-            <button type="button" onclick="addMealEntry()" class="sm:w-44 py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold transition-colors shrink-0">+ 식단에 추가</button>
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <label class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 cursor-pointer px-0.5">
+                <input id="meal-sync-protein-chk" type="checkbox" checked class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                단백질 위젯 자동 합산
+              </label>
+              <label class="flex items-center gap-1.5 text-[11px] font-semibold text-amber-800 cursor-pointer px-0.5">
+                <input id="meal-share-food-chk" type="checkbox" checked class="rounded border-amber-300 text-amber-600 focus:ring-amber-500" />
+                즐겨찾기 저장 시 공유 DB에도 등록
+              </label>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="saveManualFoodToFavorites()" class="py-2.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 font-extrabold text-[11px] whitespace-nowrap transition-colors">⭐ 즐겨찾기 저장</button>
+              <button type="button" onclick="addMealEntry()" class="py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold whitespace-nowrap transition-colors">+ 식단에 추가</button>
+            </div>
           </div>
         </div>
 
@@ -3838,10 +3848,10 @@
   <script src="./js/stock.js?v=20261222b"></script>
   <script src="./js/simulator.js?v=20261221a"></script>
   <script src="./js/body.js?v=20261222h"></script>
-  <script src="./js/meals.js?v=20261222h"></script>
+  <script src="./js/meals.js?v=20261222j"></script>
   <script src="./js/workouts.js?v=20261222c"></script>
   <script src="./js/demo.js?v=20261222b"></script>
-  <script type="module" src="./js/cloud.js?v=20261222e"></script>
+  <script type="module" src="./js/cloud.js?v=20261222g"></script>
   <script>
     if (typeof renderCurrentTab === 'function') renderCurrentTab();
     if (typeof renderSimAiOpinionBox === 'function') renderSimAiOpinionBox();

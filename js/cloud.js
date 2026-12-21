@@ -8,7 +8,7 @@ import {
   getRedirectResult, signInWithCustomToken, signInAnonymously, signOut, onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 import {
-  getFirestore, doc, getDoc, setDoc, collection, addDoc, onSnapshot, increment, serverTimestamp
+  getFirestore, doc, getDoc, getDocs, query, limit, setDoc, collection, addDoc, onSnapshot, increment, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
 const GITHUB_FIREBASE_CONFIG = {
@@ -669,6 +669,58 @@ window.CloudSync = {
   },
   async submitFeedbackToCloud(entry) {
     if (db) await addDoc(collection(db, 'artifacts', appId, 'feedback'), { ...entry, status: 'open', createdAt: Date.now() });
+  },
+  async loadSharedFoods(maxItems = 250) {
+    if (!db) return [];
+    try {
+      const qRef = query(collection(db, 'artifacts', appId, 'public', 'data', 'shared_foods'), limit(maxItems));
+      const snap = await getDocs(qRef);
+      const list = [];
+      snap.forEach((d) => {
+        const v = d.data();
+        if (v && v.name && Number.isFinite(Number(v.kcal))) {
+          list.push({
+            name: String(v.name).trim(),
+            grams: Math.max(1, Math.round(Number(v.grams) || 100)),
+            kcal: Math.max(0, Math.round(Number(v.kcal) || 0)),
+            protein: Math.max(0, Number((Number(v.protein) || 0).toFixed(1))),
+            carbs: Math.max(0, Number((Number(v.carbs) || 0).toFixed(1))),
+            fat: Math.max(0, Number((Number(v.fat) || 0).toFixed(1))),
+            keywords: String(v.keywords || '').trim(),
+            source: v.source === 'label' ? 'label' : (v.source === 'manual' ? 'manual' : 'shared')
+          });
+        }
+      });
+      return list;
+    } catch (_) {
+      return [];
+    }
+  },
+  async saveSharedFood(item) {
+    if (!db || !item?.name) return false;
+    try {
+      const cleanName = String(item.name).trim().slice(0, 80);
+      const docId = cleanName.toLowerCase().replace(/[^a-z0-9가-힣]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 80);
+      if (!docId) return false;
+      await setDoc(
+        doc(db, 'artifacts', appId, 'public', 'data', 'shared_foods', docId),
+        {
+          name: cleanName,
+          grams: Math.max(1, Math.round(Number(item.grams) || 100)),
+          kcal: Math.max(0, Math.round(Number(item.kcal) || 0)),
+          protein: Math.max(0, Number((Number(item.protein) || 0).toFixed(1))),
+          carbs: Math.max(0, Number((Number(item.carbs) || 0).toFixed(1))),
+          fat: Math.max(0, Number((Number(item.fat) || 0).toFixed(1))),
+          keywords: String(item.keywords || '').trim().slice(0, 120),
+          source: item.source === 'label' ? 'label' : (item.source === 'manual' ? 'manual' : 'ai'),
+          updatedAt: Date.now()
+        },
+        { merge: true }
+      );
+      return true;
+    } catch (_) {
+      return false;
+    }
   },
   trackTab(tabId) {
     trackTabUsage(tabId);

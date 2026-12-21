@@ -158,14 +158,19 @@ async function analyzeMealPhotoWithAI() {
   if (noteEl) { noteEl.textContent = ''; noteEl.classList.add('hidden'); }
 
   const promptLines = [
-    '이 식사 사진에 보이는 음식을 품목별로 나누어 한국어로 분석하고 추정 영양 성분을 계산해 주세요.',
+    '이 사진을 분석해 한국어 JSON으로 응답해 주세요.',
+    '1) 만약 제품 뒷면 "영양정보 / 영양성분표" 라벨 사진이면 추정하지 말고 표에 인쇄된 숫자를 그대로 읽어오세요.',
+    '   - "총 내용량당" 수치가 있으면 반드시 총 내용량당 기준을 우선 사용하세요.',
+    '   - "100g당" 또는 "100ml당" 수치만 있으면 표에 적힌 총 내용량(g/ml)에 맞춰 비례 환산하세요.',
+    '   - 제품명이 보이면 name에 그대로 적고 isNutritionLabel을 true, servingGrams에 총 내용량 숫자(예: 250)를 넣으세요.',
+    '2) 일반 식사 사진이면 보이는 음식을 품목별로 나누어 추정 영양 성분을 계산하고 isNutritionLabel을 false로 설정하세요.',
   ];
   if (userDesc) {
     promptLines.push(`사용자가 직접 작성한 설명(최우선 반영): "${userDesc}"`);
-    promptLines.push('위 설명에 "면 빼고", "밥 반 공기", "소스 제외" 등 조건이 있으면 반드시 사진보다 설명을 우선 반영해 계산하세요.');
+    promptLines.push('위 설명에 "면 빼고", "밥 반 공기", "소스 제외", "절반만 먹음" 등 조건이 있으면 반드시 사진보다 설명을 우선 반영해 계산하세요.');
   }
   promptLines.push('반드시 아래 JSON 형식으로만 응답하고 다른 설명은 넣지 마세요:');
-  promptLines.push('{"name":"음식명 요약 (예: 우동 국물, 쌀밥, 반찬)","portionLevel":"적음|보통|많음 중 하나","calories":647,"carbs":101,"protein":27,"fat":15,"items":[{"name":"쌀밥","portion":"1공기(210g)","calories":301,"carbs":68,"protein":5,"fat":1}],"note":"마운자로(터제파타이드) 투약자 관점의 간결하고 현실적인 영양 코멘트 1~2문장"}');
+  promptLines.push('{"isNutritionLabel":false,"servingGrams":250,"name":"음식명 또는 제품명","portionLevel":"적음|보통|많음 중 하나","calories":647,"carbs":101,"protein":27,"fat":15,"items":[{"name":"쌀밥","portion":"1공기(210g)","calories":301,"carbs":68,"protein":5,"fat":1}],"note":"마운자로(터제파타이드) 투약자 관점의 간결하고 현실적인 영양 코멘트 1~2문장"}');
   const promptText = promptLines.join('\n');
 
   try {
@@ -211,7 +216,21 @@ async function analyzeMealPhotoWithAI() {
       fat: Math.max(0, Math.round(Number(it.fat) || 0))
     }));
     if (bdCard) bdCard.classList.remove('hidden');
-    if (bdTitle) bdTitle.textContent = `분석 내역 (${pLevel})`;
+    if (parsed.isNutritionLabel === true && parsed.name) {
+      const lblItem = {
+        name: String(parsed.name).trim(),
+        grams: Math.max(1, Math.round(Number(parsed.servingGrams) || 100)),
+        kcal: Math.max(0, Math.round(Number(parsed.calories) || 0)),
+        protein: Math.max(0, Number((Number(parsed.protein) || 0).toFixed(1))),
+        carbs: Math.max(0, Number((Number(parsed.carbs) || 0).toFixed(1))),
+        fat: Math.max(0, Number((Number(parsed.fat) || 0).toFixed(1))),
+        keywords: `${String(parsed.name).trim()} 영양표`,
+        source: 'label'
+      };
+      if (typeof saveFoodAiCacheItem === 'function') saveFoodAiCacheItem(lblItem);
+      if (typeof saveSharedFoodSafe === 'function') saveSharedFoodSafe(lblItem);
+    }
+    if (bdTitle) bdTitle.textContent = parsed.isNutritionLabel === true ? '영양성분표 인식 결과 (공유 DB 저장)' : `분석 내역 (${pLevel})`;
     if (bdModel) bdModel.textContent = modelName ? `AI · ${modelName}` : '';
     if (bdList) {
       if (items.length > 0) {
@@ -378,6 +397,7 @@ function renderDashboardMealSummary(d, today, meals, totals) {
 }
 
 function renderMealsSection() {
+  if (typeof renderFavoriteFoodsBar === 'function') renderFavoriteFoodsBar();
   updateMealApiBadge();
   const listEl = document.getElementById('meal-log-list');
   const sumEl = document.getElementById('meal-summary-bar');
@@ -728,7 +748,73 @@ const BUILTIN_FOOD_DB = [
   ['제로콜라 / 제로사이다', 355, 0, 0.0, 0.0, 0.0, '음료'],
   ['일반 콜라 (1캔)', 355, 150, 0.0, 39.0, 0.0, '음료'],
   ['다크초콜릿 (2조각)', 20, 110, 1.5, 9.5, 7.5, '간식 초콜릿'],
-  ['배추김치', 50, 16, 1.0, 3.0, 0.2, '반찬 김치']
+  ['배추김치', 50, 16, 1.0, 3.0, 0.2, '반찬 김치'],
+
+  // 인기 단백질 음료 · 바 · 유제품 (GLP-1 / 다이어트 자주 찾는 품목)
+  ['서울우유 프로틴 에너지 초코 (250ml)', 250, 170, 26.0, 9.2, 3.2, '서울우유 프로틴에너지 초코 단백질음료'],
+  ['서울우유 프로틴 에너지 초코 (240ml)', 240, 145, 21.0, 12.0, 3.0, '서울우유 프로틴에너지 초코 단백질음료'],
+  ['셀렉스 프로핏 초콜릿 (250ml)', 250, 110, 20.0, 5.0, 1.0, '셀렉스 단백질음료'],
+  ['셀렉스 프로핏 아메리카노 (250ml)', 250, 110, 20.0, 5.0, 1.0, '셀렉스 단백질음료 커피'],
+  ['더단백 드링크 초코 (250ml)', 250, 120, 20.0, 8.0, 1.5, '빙그레 더단백 단백질음료'],
+  ['더단백 드링크 커피 (250ml)', 250, 120, 20.0, 8.0, 1.5, '빙그레 더단백 단백질음료'],
+  ['더단백 드링크 카라멜 (250ml)', 250, 120, 20.0, 8.0, 1.5, '빙그레 더단백 단백질음료'],
+  ['하이뮨 프로틴 밸런스 액티브 (250ml)', 250, 145, 20.0, 10.0, 2.5, '일동후디스 하이뮨 단백질음료'],
+  ['테이크핏 맥스 초코 (250ml)', 250, 130, 21.0, 9.0, 1.5, '남양 테이크핏 단백질음료'],
+  ['랩노쉬 프로틴 드링크 초코 (350ml)', 350, 225, 27.0, 17.0, 5.0, '랩노쉬 단백질음료'],
+  ['닥터유 단백질 드링크 초코 (250ml)', 250, 140, 24.0, 7.0, 1.8, '오리온 닥터유 단백질음료'],
+  ['닥터유 단백질바 (1개)', 50, 250, 12.0, 21.0, 13.0, '프로틴바 간식'],
+  ['하루단백바 (1개)', 50, 215, 16.0, 20.0, 8.0, '프로틴바 간식'],
+  ['커클랜드 프로틴바 (1개)', 60, 190, 21.0, 22.0, 7.0, '코스트코 프로틴바'],
+  ['그릭데이 플레인 요거트', 100, 115, 10.0, 4.0, 6.5, '그릭요거트'],
+  ['코다노 그릭요거트 (플레인)', 100, 130, 9.5, 4.5, 8.0, '그릭요거트'],
+  ['비요뜨 초코링', 143, 210, 5.0, 31.0, 7.5, '편의점 요거트'],
+  ['검은콩 두유 (일반)', 190, 125, 6.0, 14.0, 5.0, '두유 베지밀'],
+  ['매일두유 99.9 (무가당)', 190, 95, 9.0, 3.0, 5.0, '매일두유 무가당 두유'],
+
+  // 닭가슴살 · 간편 다이어트식
+  ['닭가슴살 큐브 (100g)', 100, 120, 23.0, 2.0, 2.0, '닭가슴살'],
+  ['닭가슴살 볼 (100g)', 100, 140, 20.0, 7.0, 3.5, '닭가슴살'],
+  ['닭가슴살 만두 (1봉)', 168, 250, 22.0, 30.0, 4.5, '다이어트 만두'],
+  ['햇반 백미 (1개)', 210, 315, 5.0, 71.0, 1.0, '즉석밥 밥'],
+  ['햇반 작은공기 (1개)', 130, 195, 3.0, 44.0, 0.7, '즉석밥 밥'],
+  ['햇반 현미밥 (1개)', 210, 300, 6.0, 66.0, 1.2, '즉석밥 현미'],
+  ['햇반 곤약밥 (현미귀리)', 150, 165, 3.5, 36.0, 0.8, '곤약밥 다이어트'],
+  ['두부면 (100g)', 100, 160, 15.0, 4.0, 9.0, '두부 다이어트 면'],
+  ['곤약젤리 (1팩)', 150, 5, 0.0, 2.0, 0.0, '다이어트 간식 젤리'],
+  ['컵누들 매콤한맛', 37.8, 120, 3.0, 24.0, 1.0, '오뚜기 컵누들 다이어트 라면'],
+  ['컵누들 우동맛', 38.1, 120, 2.5, 25.0, 1.0, '오뚜기 컵누들 다이어트 라면'],
+  ['비비고 왕교자 (5개)', 175, 300, 13.0, 33.0, 13.0, '만두'],
+  ['계란흰자 (3개)', 100, 52, 11.0, 0.7, 0.2, '달걀 단백질'],
+  ['크래미 / 맛살 (1봉)', 90, 90, 9.0, 12.0, 0.5, '간식 단백질'],
+
+  // 편의점 · 외식 · 카페 · 음료 자주 찾는 메뉴
+  ['삼각김밥 (전주비빔)', 110, 185, 4.0, 36.0, 2.5, '편의점'],
+  ['삼각김밥 (스팸김치)', 110, 215, 5.0, 32.0, 7.5, '편의점'],
+  ['편의점 도시락 (일반 평균)', 420, 650, 22.0, 88.0, 23.0, '도시락'],
+  ['서브웨이 터키 (15cm)', 215, 265, 19.0, 41.0, 3.5, '샌드위치 다이어트'],
+  ['서브웨이 이탈리안 BMT (15cm)', 225, 385, 20.0, 41.0, 16.0, '샌드위치'],
+  ['서브웨이 치킨 데리야끼 (15cm)', 255, 345, 26.0, 51.0, 4.5, '샌드위치'],
+  ['맥도날드 빅맥', 223, 583, 27.0, 46.0, 32.0, '버거 햄버거'],
+  ['맥도날드 상하이 버거', 238, 494, 23.0, 49.0, 23.0, '버거 치킨버거'],
+  ['맥도날드 감자튀김 M', 114, 332, 4.0, 44.0, 16.0, '감튀 사이드'],
+  ['롯데리아 데리버거', 135, 348, 12.0, 38.0, 16.0, '버거 햄버거'],
+  ['버거킹 와퍼', 278, 619, 29.0, 49.0, 34.0, '버거 햄버거'],
+  ['제육덮밥', 450, 680, 26.0, 86.0, 24.0, '덮밥 한식'],
+  ['오징어덮밥', 450, 570, 22.0, 88.0, 13.0, '덮밥 한식'],
+  ['카레라이스', 420, 560, 14.0, 86.0, 17.0, '덮밥'],
+  ['연어초밥 (10피스)', 280, 510, 28.0, 68.0, 14.0, '초밥 스시 일식'],
+  ['소고기 미역국밥', 480, 390, 16.0, 68.0, 6.0, '국밥 한식'],
+  ['마라탕 (1인분 평균)', 550, 620, 28.0, 48.0, 35.0, '중식'],
+  ['스타벅스 아이스 아메리카노 (톨)', 355, 10, 0.5, 1.5, 0.0, '스벅 커피'],
+  ['스타벅스 자몽 허니 블랙 티 (톨)', 355, 125, 0.0, 30.0, 0.0, '스벅 음료 자허블'],
+  ['스타벅스 돌체 라떼 (톨)', 355, 255, 10.0, 34.0, 9.0, '스벅 커피'],
+  ['메가커피 아이스 아메리카노', 710, 15, 0.5, 2.5, 0.0, '메가 커피'],
+  ['펩시 제로 라임 (1캔)', 355, 0, 0.0, 0.0, 0.0, '제로 음료 탄산'],
+  ['코카콜라 제로 (1캔)', 355, 0, 0.0, 0.0, 0.0, '제로 음료 탄산'],
+  ['탄산수 (플레인)', 355, 0, 0.0, 0.0, 0.0, '음료'],
+  ['포카리스웨트 (1캔)', 240, 60, 0.0, 15.0, 0.0, '이온음료'],
+  ['소주 (1병 360ml)', 360, 408, 0.0, 0.0, 0.0, '술 알코올'],
+  ['맥주 (1캔 500ml)', 500, 225, 2.0, 18.0, 0.0, '술 알코올']
 ].map(([name, grams, kcal, protein, carbs, fat, keywords]) => ({
   name, grams, kcal, protein, carbs, fat, keywords: keywords || '', source: 'db'
 }));
@@ -746,23 +832,193 @@ function getFoodAiCache() {
   }
 }
 
+let sharedFoodsCache = [];
+let sharedFoodsLoaded = false;
+let sharedFoodsLoading = null;
+
+async function ensureSharedFoodsLoaded() {
+  if (sharedFoodsLoaded) return sharedFoodsCache;
+  if (sharedFoodsLoading) return sharedFoodsLoading;
+  if (typeof window.CloudSync?.loadSharedFoods !== 'function') return sharedFoodsCache;
+  sharedFoodsLoading = window.CloudSync.loadSharedFoods(250)
+    .then(list => {
+      if (Array.isArray(list)) sharedFoodsCache = list;
+      sharedFoodsLoaded = true;
+      return sharedFoodsCache;
+    })
+    .catch(() => sharedFoodsCache)
+    .finally(() => { sharedFoodsLoading = null; });
+  return sharedFoodsLoading;
+}
+
+function saveSharedFoodSafe(item) {
+  if (!item?.name) return;
+  const normName = String(item.name).toLowerCase().replace(/\s+/g, '');
+  sharedFoodsCache = [
+    { ...item, source: item.source === 'label' ? 'label' : 'shared' },
+    ...sharedFoodsCache.filter(x => String(x.name || '').toLowerCase().replace(/\s+/g, '') !== normName)
+  ].slice(0, 300);
+  if (typeof window.CloudSync?.saveSharedFood === 'function') {
+    window.CloudSync.saveSharedFood(item).catch(() => {});
+  }
+}
+
 function saveFoodAiCacheItem(item) {
   try {
     const cache = getFoodAiCache().filter(x => x.name !== item.name);
-    cache.unshift({ ...item, source: 'ai' });
+    cache.unshift({ ...item, source: item.source === 'label' ? 'label' : 'ai' });
     localStorage.setItem(FOOD_AI_CACHE_KEY, JSON.stringify(cache.slice(0, 80)));
   } catch (_) {}
 }
 
+function normalizeFoodKey(name) {
+  return String(name || '').toLowerCase().replace(/\s+/g, '');
+}
+
+function getFavoriteFoods() {
+  if (typeof state !== 'object' || !state) return [];
+  if (!Array.isArray(state.favoriteFoods)) state.favoriteFoods = [];
+  return state.favoriteFoods;
+}
+
+function isFavoriteFood(name) {
+  const key = normalizeFoodKey(name);
+  if (!key) return false;
+  return getFavoriteFoods().some(x => normalizeFoodKey(x?.name) === key);
+}
+
+function toggleFavoriteFood(item) {
+  if (!item?.name) return;
+  const favs = getFavoriteFoods();
+  const key = normalizeFoodKey(item.name);
+  const idx = favs.findIndex(x => normalizeFoodKey(x?.name) === key);
+  if (idx >= 0) {
+    favs.splice(idx, 1);
+    showToast(`'${item.name}'을(를) 즐겨찾기에서 뺐어요.`);
+  } else {
+    favs.unshift({
+      name: String(item.name).trim(),
+      grams: Math.max(1, Math.round(Number(item.grams) || 100)),
+      kcal: Math.max(0, Math.round(Number(item.kcal) || 0)),
+      protein: Math.max(0, Number((Number(item.protein) || 0).toFixed(1))),
+      carbs: Math.max(0, Number((Number(item.carbs) || 0).toFixed(1))),
+      fat: Math.max(0, Number((Number(item.fat) || 0).toFixed(1))),
+      keywords: String(item.keywords || '').trim(),
+      source: item.source || 'manual'
+    });
+    if (favs.length > 50) favs.length = 50;
+    showToast(`⭐ '${item.name}'을(를) 즐겨찾기에 저장했어요!`);
+  }
+  if (typeof saveState === 'function') saveState();
+  renderFavoriteFoodsBar();
+  if (Array.isArray(window.__lastFoodSearchItems) && window.__lastFoodSearchItems.length > 0) {
+    renderFoodSearchResults(window.__lastFoodSearchItems);
+  }
+}
+
+function selectFavoriteFoodByIdx(idx) {
+  const item = getFavoriteFoods()[idx];
+  if (item) selectFoodSearchItem(item);
+}
+
+function removeFavoriteFoodByIdx(idx) {
+  const favs = getFavoriteFoods();
+  const removed = favs.splice(idx, 1)[0];
+  if (removed) {
+    if (typeof saveState === 'function') saveState();
+    renderFavoriteFoodsBar();
+    showToast(`'${removed.name}'을(를) 즐겨찾기에서 뺐어요.`);
+  }
+}
+
+function renderFavoriteFoodsBar() {
+  const bar = document.getElementById('favorite-foods-bar');
+  if (!bar) return;
+  const favs = getFavoriteFoods();
+  if (favs.length === 0) {
+    bar.classList.add('hidden');
+    bar.innerHTML = '';
+    return;
+  }
+  bar.classList.remove('hidden');
+  bar.innerHTML = `
+    <span class="text-[10px] font-extrabold text-amber-700 shrink-0">⭐ 즐겨찾기</span>
+    ${favs.slice(0, 15).map((item, idx) => `
+      <div class="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 pl-2.5 pr-1.5 py-1 shrink-0">
+        <button type="button" onclick="selectFavoriteFoodByIdx(${idx})" class="text-[11px] font-bold text-amber-950 hover:text-indigo-700 whitespace-nowrap">${escapeFoodHtml(item.name)} <span class="text-[10px] text-amber-700 font-semibold">${Math.round(item.kcal)}</span></button>
+        <button type="button" onclick="removeFavoriteFoodByIdx(${idx})" title="즐겨찾기 삭제" class="text-[10px] text-amber-500 hover:text-rose-600 font-bold px-0.5 leading-none">×</button>
+      </div>
+    `).join('')}
+  `;
+}
+
+function saveManualFoodToFavorites() {
+  const name = String(document.getElementById('meal-name-input')?.value || '').trim();
+  const kcal = Number(document.getElementById('meal-kcal-input')?.value || 0);
+  const protein = Number(document.getElementById('meal-protein-input')?.value || 0);
+  const carbs = Number(document.getElementById('meal-carbs-input')?.value || 0);
+  const fat = Number(document.getElementById('meal-fat-input')?.value || 0);
+  const shareChecked = Boolean(document.getElementById('meal-share-food-chk')?.checked);
+
+  if (!name) {
+    showToast('먼저 음식 이름을 입력해 주세요.', 'error');
+    return;
+  }
+  if ([kcal, protein, carbs, fat].some(n => !Number.isFinite(n) || n < 0) || kcal > 5000) {
+    showToast('칼로리(0~5000)·탄단지는 올바른 숫자로 입력해 주세요.', 'error');
+    return;
+  }
+
+  const item = {
+    name,
+    grams: 100,
+    kcal: Math.round(kcal),
+    protein: Number(protein.toFixed(1)),
+    carbs: Number(carbs.toFixed(1)),
+    fat: Number(fat.toFixed(1)),
+    keywords: `${name} 직접등록`,
+    source: 'manual'
+  };
+
+  const favs = getFavoriteFoods();
+  const key = normalizeFoodKey(name);
+  const existingIdx = favs.findIndex(x => normalizeFoodKey(x?.name) === key);
+  if (existingIdx >= 0) favs[existingIdx] = item;
+  else favs.unshift(item);
+  if (favs.length > 50) favs.length = 50;
+  if (typeof saveState === 'function') saveState();
+
+  saveFoodAiCacheItem(item);
+  if (shareChecked) saveSharedFoodSafe(item);
+  renderFavoriteFoodsBar();
+
+  showToast(
+    shareChecked
+      ? `⭐ '${name}'을(를) 내 즐겨찾기와 공유 DB에 저장했어요!`
+      : `⭐ '${name}'을(를) 내 즐겨찾기에 저장했어요!`
+  );
+}
+
 function getAllSearchableFoods() {
-  return [...getFoodAiCache(), ...BUILTIN_FOOD_DB];
+  const seen = new Set();
+  const out = [];
+  for (const item of [...sharedFoodsCache, ...getFoodAiCache(), ...BUILTIN_FOOD_DB]) {
+    const key = String(item?.name || '').toLowerCase().replace(/\s+/g, '');
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    out.push(item);
+  }
+  return out;
 }
 
 function matchFoodQuery(item, q) {
   const norm = s => String(s || '').toLowerCase().replace(/\s+/g, '');
+  const hay = norm(`${item?.name || ''} ${item?.keywords || ''}`);
   const nq = norm(q);
   if (!nq) return false;
-  return norm(item.name).includes(nq) || norm(item.keywords).includes(nq);
+  if (hay.includes(nq)) return true;
+  const tokens = String(q || '').toLowerCase().split(/\s+/).map(norm).filter(Boolean);
+  return tokens.length >= 2 && tokens.every(t => hay.includes(t));
 }
 
 function escapeFoodHtml(str) {
@@ -790,7 +1046,7 @@ function handleFoodSearchInput() {
     resultsEl.innerHTML = `
       <div class="px-3 py-2.5 text-xs text-slate-500 flex items-center justify-between gap-2">
         <span>엔터/검색 버튼을 누르면 <strong>식약처 공식 DB</strong>에서 찾아드려요.</span>
-        <button type="button" onclick="searchFoodNutrition(true)" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold shrink-0">✨ AI로 바로 찾기</button>
+        <button type="button" onclick="searchFoodNutrition(true)" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold shrink-0">✨ AI로 찾기 (1회 사용)</button>
       </div>`;
     return;
   }
@@ -800,24 +1056,42 @@ function handleFoodSearchInput() {
 function renderFoodSearchResults(items) {
   const resultsEl = document.getElementById('food-search-results');
   if (!resultsEl) return;
+  window.__lastFoodSearchItems = items;
   resultsEl.classList.remove('hidden');
-  resultsEl.innerHTML = items.map((item, idx) => `
-    <button type="button" onclick='selectFoodSearchItem(${JSON.stringify(item).replace(/'/g, "&#39;")})' class="w-full text-left px-3 py-2 hover:bg-indigo-50/70 transition-colors flex items-center justify-between gap-2 border-b last:border-b-0 border-slate-100">
-      <div class="min-w-0">
-        <div class="flex items-center gap-1.5">
-          <span class="text-xs font-extrabold text-slate-900 truncate">${escapeFoodHtml(item.name)}</span>
-          ${item.source === 'mfds' ? '<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 shrink-0">식약처</span>' : item.source === 'ai' ? '<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-violet-100 text-violet-700 shrink-0">AI</span>' : ''}
+  resultsEl.innerHTML = items.map((item) => {
+    const safeJson = JSON.stringify(item).replace(/'/g, "&#39;");
+    const isFav = isFavoriteFood(item.name);
+    const badge = item.source === 'mfds'
+      ? '<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 shrink-0">식약처</span>'
+      : item.source === 'label'
+        ? '<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-sky-100 text-sky-700 shrink-0">영양표</span>'
+        : item.source === 'manual'
+          ? '<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 shrink-0">직접등록</span>'
+          : item.source === 'shared'
+            ? '<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-teal-100 text-teal-700 shrink-0">공유DB</span>'
+            : item.source === 'ai'
+              ? '<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-violet-100 text-violet-700 shrink-0">AI</span>'
+              : '';
+    return `
+    <div class="w-full px-3 py-2 hover:bg-indigo-50/70 transition-colors flex items-center justify-between gap-2 border-b last:border-b-0 border-slate-100">
+      <button type="button" onclick='selectFoodSearchItem(${safeJson})' class="flex-1 min-w-0 text-left flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <span class="text-xs font-extrabold text-slate-900 truncate">${escapeFoodHtml(item.name)}</span>
+            ${badge}
+          </div>
+          <div class="text-[10px] text-slate-500 mt-0.5 tabular-nums">
+            기준 ${item.grams}g · 단 ${item.protein}g · 탄 ${item.carbs}g · 지 ${item.fat}g
+          </div>
         </div>
-        <div class="text-[10px] text-slate-500 mt-0.5 tabular-nums">
-          기준 ${item.grams}g · 단 ${item.protein}g · 탄 ${item.carbs}g · 지 ${item.fat}g
-        </div>
-      </div>
-      <span class="text-xs font-black text-indigo-700 tabular-nums shrink-0">${Math.round(item.kcal)} kcal</span>
-    </button>
-  `).join('') + `
+        <span class="text-xs font-black text-indigo-700 tabular-nums shrink-0">${Math.round(item.kcal)} kcal</span>
+      </button>
+      <button type="button" onclick='toggleFavoriteFood(${safeJson})' title="${isFav ? '즐겨찾기 해제' : '즐겨찾기 추가'}" class="text-sm leading-none px-1 py-1 shrink-0 ${isFav ? 'text-amber-500' : 'text-slate-300 hover:text-amber-400'}">${isFav ? '★' : '☆'}</button>
+    </div>`;
+  }).join('') + `
     <div class="px-3 py-2 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-2 text-[11px] text-slate-500">
       <span>원하는 브랜드·옵션이 없나요?</span>
-      <button type="button" onclick="searchFoodNutrition(true)" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold shrink-0">✨ AI로 자세히 찾기</button>
+      <button type="button" onclick="searchFoodNutrition(true)" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold shrink-0">✨ AI로 찾기 (1회 사용)</button>
     </div>`;
 }
 
@@ -859,13 +1133,23 @@ async function searchFoodNutrition(forceAi = false) {
       if (btn) { btn.disabled = false; btn.textContent = '검색'; }
     }
 
-    // 2) 내장 DB 검색 폴백
-    const hits = getAllSearchableFoods().filter(item => matchFoodQuery(item, q)).slice(0, 10);
+    // 2) 공용 Firestore DB + 내장 DB 검색 (AI 자동 호출 없음)
+    await ensureSharedFoodsLoaded();
+    const hits = getAllSearchableFoods().filter(item => matchFoodQuery(item, q)).slice(0, 12);
     if (hits.length > 0) {
       if (statusEl) { statusEl.classList.add('hidden'); statusEl.innerHTML = ''; }
       renderFoodSearchResults(hits);
       return;
     }
+
+    // 무료 DB 0건 -> AI를 자동 호출하지 않고 사용자가 직접 누를 때만 실행
+    if (resultsEl) { resultsEl.classList.add('hidden'); resultsEl.innerHTML = ''; }
+    if (statusEl) {
+      statusEl.className = 'rounded-xl bg-amber-50 border border-amber-200 px-3 py-2.5 text-[11px] text-amber-900 flex flex-wrap items-center justify-between gap-2';
+      statusEl.innerHTML = `<span>'${escapeFoodHtml(q)}'을(를) 식약처·공유·내장 DB에서 못 찾았어요. AI 횟수는 차감되지 않았습니다.</span>
+        <button type="button" onclick="searchFoodNutrition(true)" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold shrink-0">✨ AI로 찾기 (1회 사용)</button>`;
+    }
+    return;
   }
 
   // 3) 식약처 DB·내장 DB에 없거나 AI 강제 검색 시 -> Gemini AI 자동 검색
@@ -927,6 +1211,7 @@ async function searchFoodNutrition(forceAi = false) {
     if (cleanItems.length >= 2 && typeof foodBasketItems !== 'undefined') {
       cleanItems.forEach(it => {
         saveFoodAiCacheItem(it);
+        saveSharedFoodSafe(it);
         foodBasketItems.push({
           name: `${it.name} (${it.grams}g)`,
           kcal: it.kcal,
@@ -941,6 +1226,7 @@ async function searchFoodNutrition(forceAi = false) {
     } else {
       const item = cleanItems[0];
       saveFoodAiCacheItem(item);
+      saveSharedFoodSafe(item);
       selectFoodSearchItem(item);
       showToast(`'${item.name}' 영양성분을 찾아왔어요! (참고용 평균치)`);
     }
