@@ -2686,6 +2686,7 @@
               </label>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="clearMealFormInputs()" class="py-2.5 px-3 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 font-bold text-[11px] whitespace-nowrap transition-colors">지우기</button>
               <button type="button" onclick="saveManualFoodToFavorites()" class="py-2.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 font-extrabold text-[11px] whitespace-nowrap transition-colors">⭐ 즐겨찾기 저장</button>
               <button type="button" onclick="addMealEntry()" class="py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold whitespace-nowrap transition-colors">+ 식단에 추가</button>
             </div>
@@ -3848,7 +3849,7 @@
   <script src="./js/stock.js?v=20261222b"></script>
   <script src="./js/simulator.js?v=20261221a"></script>
   <script src="./js/body.js?v=20261222h"></script>
-  <script src="./js/meals.js?v=20261222j"></script>
+  <script src="./js/meals.js?v=20261222k"></script>
   <script src="./js/workouts.js?v=20261222c"></script>
   <script src="./js/demo.js?v=20261222b"></script>
   <script type="module" src="./js/cloud.js?v=20261222g"></script>
@@ -3956,6 +3957,63 @@
         <button type="button" onclick="closeAiReportModal()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-500 text-xs font-bold">닫기 ✕</button>
       </div>
       <div id="ai-report-modal-slot"></div>
+    </div>
+  </div>
+  <!-- 직접 음식 등록 팝업 모달 -->
+  <div id="custom-food-modal" class="hidden fixed inset-0 z-[90] bg-slate-900/50 backdrop-blur-[2px] items-center justify-center p-4" onclick="if(event.target===this) closeCustomFoodModal();">
+    <div class="w-full max-w-md rounded-2xl bg-white border border-slate-200 shadow-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h3 class="text-sm font-extrabold text-slate-900">🍽️ 음식 직접 등록</h3>
+          <p class="text-[11px] text-slate-500 mt-0.5">내 즐겨찾기·공유 DB에 저장해 다음엔 무료로 바로 검색할 수 있어요.</p>
+        </div>
+        <button type="button" onclick="closeCustomFoodModal()" class="w-7 h-7 rounded-full hover:bg-slate-100 text-slate-500 font-bold text-sm">✕</button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div class="grid grid-cols-3 gap-2">
+          <div class="col-span-2 space-y-1">
+            <label for="cf-name-input" class="block text-[10px] font-bold text-slate-600">음식 / 제품명</label>
+            <input id="cf-name-input" type="text" placeholder="예: 엽기떡볶이 오리지널" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="space-y-1">
+            <label for="cf-grams-input" class="block text-[10px] font-bold text-slate-600">기준 용량(g/ml)</label>
+            <input id="cf-grams-input" type="number" min="1" max="10000" value="100" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-white font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div class="space-y-1">
+            <label for="cf-kcal-input" class="block text-[10px] font-bold text-slate-600">칼로리(kcal)</label>
+            <input id="cf-kcal-input" type="number" min="0" max="5000" placeholder="0" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-white font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="space-y-1">
+            <label for="cf-protein-input" class="block text-[10px] font-bold text-emerald-700">단백질(g)</label>
+            <input id="cf-protein-input" type="number" min="0" step="0.1" placeholder="0" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-white font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div class="space-y-1">
+            <label for="cf-carbs-input" class="block text-[10px] font-bold text-amber-700">탄수화물(g)</label>
+            <input id="cf-carbs-input" type="number" min="0" step="0.1" placeholder="0" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-white font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+          <div class="space-y-1">
+            <label for="cf-fat-input" class="block text-[10px] font-bold text-rose-700">지방(g)</label>
+            <input id="cf-fat-input" type="number" min="0" step="0.1" placeholder="0" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-white font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-rose-500" />
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1">
+          <label class="flex items-center gap-1.5 text-[11px] font-semibold text-amber-800 cursor-pointer">
+            <input id="cf-fav-chk" type="checkbox" checked class="rounded border-amber-300 text-amber-600 focus:ring-amber-500" />
+            내 즐겨찾기에 저장
+          </label>
+          <label class="flex items-center gap-1.5 text-[11px] font-semibold text-teal-800 cursor-pointer">
+            <input id="cf-share-chk" type="checkbox" checked class="rounded border-teal-300 text-teal-600 focus:ring-teal-500" />
+            다른 사용자와 공유 DB에도 등록
+          </label>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+        <button type="button" onclick="closeCustomFoodModal()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold">취소</button>
+        <button type="button" onclick="submitCustomFoodModal(true)" class="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-xs font-extrabold">저장 + 목록에 담기</button>
+        <button type="button" onclick="submitCustomFoodModal(false)" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold">저장하고 선택</button>
+      </div>
     </div>
   </div>
 </body>

@@ -999,6 +999,111 @@ function saveManualFoodToFavorites() {
   );
 }
 
+function clearMealFormInputs() {
+  const ids = ['meal-name-input', 'meal-kcal-input', 'meal-protein-input', 'meal-carbs-input', 'meal-fat-input'];
+  ids.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  const nameEl = document.getElementById('meal-name-input');
+  if (nameEl) nameEl.focus();
+}
+
+function openCustomFoodModal(prefillName = '') {
+  const modal = document.getElementById('custom-food-modal');
+  if (!modal) return;
+  const q = String(prefillName || document.getElementById('food-search-input')?.value || '').trim();
+  const nameEl = document.getElementById('cf-name-input');
+  const gramsEl = document.getElementById('cf-grams-input');
+  const kcalEl = document.getElementById('cf-kcal-input');
+  const proEl = document.getElementById('cf-protein-input');
+  const carbEl = document.getElementById('cf-carbs-input');
+  const fatEl = document.getElementById('cf-fat-input');
+  if (nameEl) nameEl.value = q;
+  if (gramsEl) gramsEl.value = '100';
+  if (kcalEl) kcalEl.value = '';
+  if (proEl) proEl.value = '';
+  if (carbEl) carbEl.value = '';
+  if (fatEl) fatEl.value = '';
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+  setTimeout(() => (q ? kcalEl : nameEl)?.focus(), 50);
+}
+
+function closeCustomFoodModal() {
+  const modal = document.getElementById('custom-food-modal');
+  if (!modal) return;
+  modal.classList.add('hidden');
+  modal.classList.remove('flex');
+}
+
+function submitCustomFoodModal(addToBasket = false) {
+  const name = String(document.getElementById('cf-name-input')?.value || '').trim();
+  const grams = Number(document.getElementById('cf-grams-input')?.value || 100);
+  const kcal = Number(document.getElementById('cf-kcal-input')?.value || 0);
+  const protein = Number(document.getElementById('cf-protein-input')?.value || 0);
+  const carbs = Number(document.getElementById('cf-carbs-input')?.value || 0);
+  const fat = Number(document.getElementById('cf-fat-input')?.value || 0);
+  const saveFav = Boolean(document.getElementById('cf-fav-chk')?.checked);
+  const saveShare = Boolean(document.getElementById('cf-share-chk')?.checked);
+
+  if (!name) {
+    showToast('음식 이름을 입력해 주세요.', 'error');
+    return;
+  }
+  if (!Number.isFinite(grams) || grams <= 0 || grams > 10000) {
+    showToast('기준 용량(g/ml)을 올바르게 입력해 주세요.', 'error');
+    return;
+  }
+  if ([kcal, protein, carbs, fat].some(n => !Number.isFinite(n) || n < 0) || kcal > 5000) {
+    showToast('칼로리(0~5000)·탄단지는 올바른 숫자로 입력해 주세요.', 'error');
+    return;
+  }
+
+  const item = {
+    name,
+    grams: Math.round(grams),
+    kcal: Math.round(kcal),
+    protein: Number(protein.toFixed(1)),
+    carbs: Number(carbs.toFixed(1)),
+    fat: Number(fat.toFixed(1)),
+    keywords: `${name} 직접등록`,
+    source: 'manual'
+  };
+
+  if (saveFav) {
+    const favs = getFavoriteFoods();
+    const key = normalizeFoodKey(name);
+    const existingIdx = favs.findIndex(x => normalizeFoodKey(x?.name) === key);
+    if (existingIdx >= 0) favs[existingIdx] = item;
+    else favs.unshift(item);
+    if (favs.length > 50) favs.length = 50;
+    if (typeof saveState === 'function') saveState();
+    renderFavoriteFoodsBar();
+  }
+  saveFoodAiCacheItem(item);
+  if (saveShare) saveSharedFoodSafe(item);
+
+  closeCustomFoodModal();
+  const statusEl = document.getElementById('food-search-status');
+  if (statusEl) { statusEl.classList.add('hidden'); statusEl.innerHTML = ''; }
+
+  if (addToBasket && typeof foodBasketItems !== 'undefined') {
+    foodBasketItems.push({
+      name: `${item.name} (${item.grams}g)`,
+      kcal: item.kcal,
+      protein: item.protein,
+      carbs: item.carbs,
+      fat: item.fat
+    });
+    if (typeof renderFoodBasket === 'function') renderFoodBasket();
+    showToast(`'${item.name}'을(를) 등록하고 담은 목록에 추가했어요!`);
+  } else {
+    selectFoodSearchItem(item);
+    showToast(`'${item.name}'을(를) 등록했어요!${saveShare ? ' (공유 DB 반영)' : ''}`);
+  }
+}
+
 function getAllSearchableFoods() {
   const seen = new Set();
   const out = [];
@@ -1091,7 +1196,10 @@ function renderFoodSearchResults(items) {
   }).join('') + `
     <div class="px-3 py-2 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-2 text-[11px] text-slate-500">
       <span>원하는 브랜드·옵션이 없나요?</span>
-      <button type="button" onclick="searchFoodNutrition(true)" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold shrink-0">✨ AI로 찾기 (1회 사용)</button>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" onclick="openCustomFoodModal()" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-[11px] font-bold">+ 직접 추가</button>
+        <button type="button" onclick="searchFoodNutrition(true)" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold">✨ AI로 찾기 (1회 사용)</button>
+      </div>
     </div>`;
 }
 
@@ -1147,7 +1255,10 @@ async function searchFoodNutrition(forceAi = false) {
     if (statusEl) {
       statusEl.className = 'rounded-xl bg-amber-50 border border-amber-200 px-3 py-2.5 text-[11px] text-amber-900 flex flex-wrap items-center justify-between gap-2';
       statusEl.innerHTML = `<span>'${escapeFoodHtml(q)}'을(를) 식약처·공유·내장 DB에서 못 찾았어요. AI 횟수는 차감되지 않았습니다.</span>
-        <button type="button" onclick="searchFoodNutrition(true)" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold shrink-0">✨ AI로 찾기 (1회 사용)</button>`;
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="openCustomFoodModal()" class="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-100 border border-amber-300 text-amber-900 text-[11px] font-bold">+ 직접 추가하기</button>
+          <button type="button" onclick="searchFoodNutrition(true)" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold">✨ AI로 찾기 (1회 사용)</button>
+        </div>`;
     }
     return;
   }
