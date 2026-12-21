@@ -16,6 +16,7 @@ let isAnalyzingMeal = false;
 let lastMealAiOpinion = "";
 let lastMealAiItems = [];
 let mealHistoryOpenDates = new Set();
+let mealHistoryInitialized = false;
 
 function hasSharedGeminiKey() {
   if (typeof canUseGeminiAi === 'function') return canUseGeminiAi();
@@ -248,18 +249,49 @@ function saveScannedAiLabelToDb() {
 }
 
 function addScannedAiResultToMeal() {
+  if (typeof foodBasketItems === 'undefined' || !Array.isArray(foodBasketItems)) return;
   const s = window.__lastScannedAiMeal;
   if (s?.isNutritionLabel) {
     const lblName = String(document.getElementById('meal-ai-label-name-input')?.value || '').trim();
-    const nameEl = document.getElementById('meal-name-input');
-    if (lblName && nameEl) nameEl.value = lblName;
-    else if (nameEl && !String(nameEl.value || '').trim()) {
+    const name = lblName || s.name || String(document.getElementById('meal-name-input')?.value || '').trim();
+    if (!name) {
       showToast('제품명을 입력해 주세요.', 'error');
       document.getElementById('meal-ai-label-name-input')?.focus();
       return;
     }
+    foodBasketItems.push({
+      name: `${name} (${s.grams || 100}g)`,
+      kcal: Math.max(0, Math.round(Number(s.kcal) || 0)),
+      protein: Math.max(0, Number((Number(s.protein) || 0).toFixed(1))),
+      carbs: Math.max(0, Number((Number(s.carbs) || 0).toFixed(1))),
+      fat: Math.max(0, Number((Number(s.fat) || 0).toFixed(1)))
+    });
+  } else if (Array.isArray(lastMealAiItems) && lastMealAiItems.length > 0) {
+    lastMealAiItems.forEach(it => {
+      const label = it.portion ? `${it.name} (${it.portion})` : it.name;
+      foodBasketItems.push({
+        name: label,
+        kcal: Math.max(0, Math.round(Number(it.calories) || 0)),
+        protein: Math.max(0, Number((Number(it.protein) || 0).toFixed(1))),
+        carbs: Math.max(0, Number((Number(it.carbs) || 0).toFixed(1))),
+        fat: Math.max(0, Number((Number(it.fat) || 0).toFixed(1)))
+      });
+    });
+  } else if (s) {
+    foodBasketItems.push({
+      name: s.name || '식사 사진 분석',
+      kcal: Math.max(0, Math.round(Number(s.kcal) || 0)),
+      protein: Math.max(0, Number((Number(s.protein) || 0).toFixed(1))),
+      carbs: Math.max(0, Number((Number(s.carbs) || 0).toFixed(1))),
+      fat: Math.max(0, Number((Number(s.fat) || 0).toFixed(1)))
+    });
+  } else {
+    showToast('먼저 사진을 AI로 분석해 주세요.', 'error');
+    return;
   }
-  if (typeof addMealEntry === 'function') addMealEntry();
+  if (typeof renderFoodBasket === 'function') renderFoodBasket();
+  document.getElementById('food-basket-box')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  showToast('아래 담은 메뉴에 넣었어요! 품목·날짜·끼니 확인 후 [+ 식단에 추가]를 눌러 주세요.');
 }
 
 async function analyzeMealPhotoWithAI() {
@@ -621,6 +653,7 @@ function renderMealsSection() {
 }
 
 function toggleMealHistoryDate(dateStr) {
+  mealHistoryInitialized = true;
   if (mealHistoryOpenDates.has(dateStr)) mealHistoryOpenDates.delete(dateStr);
   else mealHistoryOpenDates.add(dateStr);
   renderMealHistoryByDate();
@@ -653,7 +686,10 @@ function renderMealHistoryByDate() {
     wrap.innerHTML = `<div class="text-xs text-slate-400 text-center py-6 bg-slate-50/70 rounded-xl border border-dashed border-slate-200">아직 저장된 날짜별 식단 기록이 없습니다.</div>`;
     return;
   }
-  if (mealHistoryOpenDates.size === 0) mealHistoryOpenDates.add(dates[0]);
+  if (!mealHistoryInitialized && mealHistoryOpenDates.size === 0) {
+    mealHistoryOpenDates.add(dates[0]);
+    mealHistoryInitialized = true;
+  }
   const today = getTodayStr();
   wrap.innerHTML = dates.map(ds => {
     const items = logs[ds] || [];
