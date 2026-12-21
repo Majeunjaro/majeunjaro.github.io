@@ -1723,15 +1723,15 @@ async function shareWeeklyCard() {
 // ===== 대시보드 홈 순서 · 표시/숨김 커스터마이저 (localStorage 영구 저장) =====
 const DASH_LAYOUT_KEY = 'mj_dash_layout_v1';
 const DEFAULT_DASH_LAYOUT = [
-  { id: 'hero', label: '체내농도 히어로 · KPI · 빠른 버튼', visible: true },
-  { id: 'chart', label: '농도 변화 그래프', visible: true },
-  { id: 'meds', label: '투약 기록 · 컨디션 (식욕/부작용/퀵펜)', visible: true },
-  { id: 'meals', label: '식단 · 운동 · 수분/단백질 루틴', visible: true },
-  { id: 'next_dose', label: '다음 투약 예정일 상세', visible: true },
-  { id: 'compare', label: '마운자로 vs 위고비 비교표', visible: true },
-  { id: 'pk_faq', label: '약동학 원리 · 의학적 안내 & FAQ', visible: true },
-  { id: 'column', label: '실전 심층 가이드 칼럼', visible: true },
-  { id: 'calendar', label: '통합 월간 달력', visible: true },
+  { id: 'hero', label: '토스 홈 히어로 · 빠른 버튼 · 내 현황', group: '상단', visible: true },
+  { id: 'chart', label: '농도 변화 그래프', group: '상단', visible: true },
+  { id: 'meds', label: '투약 기록 · 컨디션 (식욕/부작용/퀵펜)', group: '더보기', visible: true },
+  { id: 'meals', label: '식단 · 운동 · 수분/단백질 루틴', group: '더보기', visible: true },
+  { id: 'next_dose', label: '다음 투약 예정일 상세', group: '더보기', visible: true },
+  { id: 'calendar', label: '통합 월간 달력', group: '더보기', visible: true },
+  { id: 'compare', label: '마운자로 vs 위고비 비교표', group: '가이드', visible: true },
+  { id: 'pk_faq', label: '약동학 원리 · 의학적 안내 & FAQ', group: '가이드', visible: true },
+  { id: 'column', label: '실전 심층 가이드 칼럼', group: '가이드', visible: true },
 ];
 
 function loadDashLayout() {
@@ -1764,31 +1764,45 @@ function applyDashLayout() {
   const container = document.getElementById('tab-dashboard');
   if (!container) return;
   const layout = loadDashLayout();
+  const anchor = document.getElementById('dash-top-toolbar');
+  const tossHero = document.getElementById('toss-home-wrap');
+  const legacyHero = container.querySelector('[data-dash-block="hero"]');
+  if (legacyHero) legacyHero.classList.add('hidden');
+
   const moreBody = document.getElementById('toss-home-more-body');
   const articlesBody = document.getElementById('dash-info-articles-body');
-  const articleIds = new Set(['compare', 'pk_faq', 'column']);
+  const topIds = new Set(['hero', 'chart']);
   const moreIds = new Set(['meds', 'meals', 'next_dose', 'calendar']);
+  const articleIds = new Set(['compare', 'pk_faq', 'column']);
+
+  const topFrag = document.createDocumentFragment();
   const moreFrag = document.createDocumentFragment();
   const articlesFrag = document.createDocumentFragment();
 
   layout.forEach(item => {
-    const el = container.querySelector(`[data-dash-block="${item.id}"]`);
-    if (!el) return;
     if (item.id === 'hero') {
-      // Toss Home Hero is fixed at the top; keep legacy hero hidden
-      el.classList.add('hidden');
+      if (tossHero) {
+        tossHero.classList.toggle('hidden', !item.visible);
+        topFrag.appendChild(tossHero);
+      }
       return;
     }
+    const el = container.querySelector(`[data-dash-block="${item.id}"]`);
+    if (!el) return;
     el.classList.toggle('hidden', !item.visible);
-    if (moreBody && moreIds.has(item.id)) {
+    if (topIds.has(item.id)) {
+      topFrag.appendChild(el);
+    } else if (moreBody && moreIds.has(item.id)) {
       moreFrag.appendChild(el);
     } else if (articlesBody && articleIds.has(item.id)) {
       articlesFrag.appendChild(el);
     }
   });
 
+  if (anchor && topFrag.childNodes.length) {
+    anchor.after(topFrag);
+  }
   if (moreBody && moreFrag.childNodes.length) {
-    // Keep the fold-toggle bar for articles at the very bottom of moreBody
     const articlesToggle = moreBody.querySelector('button[onclick*="dash-info-articles-body"]')?.closest('div');
     if (articlesToggle && articlesToggle.parentElement === moreBody) {
       moreBody.insertBefore(moreFrag, articlesToggle);
@@ -1811,6 +1825,7 @@ function renderDashLayoutModalList() {
       <label class="flex items-center gap-2 min-w-0 flex-1 cursor-pointer">
         <input type="checkbox" ${item.visible ? 'checked' : ''} onchange="toggleDashLayoutItem('${item.id}', this.checked)" class="w-4 h-4 accent-indigo-600 rounded shrink-0" />
         <span class="font-bold text-slate-800 truncate">${item.label}</span>
+        ${item.group ? `<span class="shrink-0 px-1.5 py-0.5 rounded bg-slate-200/80 text-slate-600 text-[10px] font-bold">${item.group}</span>` : ''}
       </label>
       <div class="flex items-center gap-1 shrink-0">
         <button type="button" onclick="moveDashLayoutItem(${i}, -1)" ${i === 0 ? 'disabled' : ''} class="px-2 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 disabled:opacity-35 font-bold">↑</button>
