@@ -132,6 +132,97 @@
       background: transparent !important;
     }
   </style>
+
+  <style id="mj-admin-toss-polish">
+    html, body { background: #f2f4f6 !important; color: #191f28 !important; }
+    header { background: rgba(255,255,255,0.92) !important; backdrop-filter: blur(12px); border-color: #e5e8eb !important; }
+    section[data-admin-tab], .bg-slate-900 {
+      background-color: #ffffff !important;
+      border: 1px solid #e5e8eb !important;
+      border-radius: 20px !important;
+      box-shadow: 0 2px 10px rgba(25, 31, 40, 0.03) !important;
+    }
+    .bg-slate-950, .bg-slate-950\/60, .bg-slate-900\/70 {
+      background-color: #f9fafb !important;
+      border-color: #e5e8eb !important;
+    }
+    .bg-slate-800 {
+      background-color: #f2f4f6 !important;
+      border-color: #e5e8eb !important;
+      color: #333d4b !important;
+    }
+    .bg-slate-800:hover { background-color: #e5e8eb !important; }
+    .bg-indigo-950\/50, .bg-indigo-950\/60 {
+      background-color: #eef4ff !important;
+      border-color: #cfe0ff !important;
+    }
+    .bg-emerald-950\/40 {
+      background-color: #ecfdf5 !important;
+      border-color: #a7f3d0 !important;
+    }
+    .bg-rose-900\/50 {
+      background-color: #fff1f2 !important;
+      border-color: #fecdd3 !important;
+      color: #be123c !important;
+    }
+    .text-white { color: #191f28 !important; }
+    button.bg-indigo-600, button.bg-indigo-600 *, .admin-tab-btn.bg-indigo-600, .admin-tab-btn.bg-indigo-600 *,
+    .bg-rose-600, .bg-rose-600 *, .global-range-btn.bg-indigo-600, .sync-filter-btn.bg-indigo-600 {
+      color: #ffffff !important;
+    }
+    .bg-indigo-600 { background-color: var(--mj-accent, #3182f6) !important; border-color: var(--mj-accent, #3182f6) !important; }
+    .bg-indigo-600:hover { background-color: var(--mj-accent-hover, #1b64da) !important; }
+    .text-slate-100, .text-slate-200 { color: #191f28 !important; }
+    .text-slate-300, .text-slate-400, .text-slate-500 { color: #6b7684 !important; }
+    .text-indigo-200\/80, .text-indigo-300, .text-indigo-400 { color: var(--mj-accent-hover, #1b64da) !important; }
+    .text-emerald-200\/80, .text-emerald-300 { color: #059669 !important; }
+    .text-amber-300, .text-orange-300 { color: #d97706 !important; }
+    .text-rose-300, .text-rose-200 { color: #e11d48 !important; }
+    .text-violet-300, .text-fuchsia-300 { color: #7c3aed !important; }
+    .text-sky-300, .text-cyan-300, .text-teal-300 { color: #0284c7 !important; }
+    .text-lime-300 { color: #4d7c0f !important; }
+    .border-slate-800, .border-slate-800\/80, .border-slate-700 { border-color: #e5e8eb !important; }
+    input, select, textarea {
+      background-color: #f9fafb !important;
+      color: #191f28 !important;
+      border-color: #d1d6db !important;
+      border-radius: 12px !important;
+    }
+    input:focus, select:focus, textarea:focus {
+      background-color: #ffffff !important;
+      border-color: var(--mj-accent, #3182f6) !important;
+      box-shadow: 0 0 0 3px rgba(49,130,246,0.12) !important;
+    }
+    details.rounded-xl { border-radius: 16px !important; }
+  </style>
+
+  <script>
+    (function () {
+      const PRESETS = {
+        indigo: { a600: '#4f46e5', a700: '#4338ca' },
+        lavender: { a600: '#7f72c7', a700: '#6356ad' },
+        rose: { a600: '#c9687a', a700: '#a84f60' },
+        mint: { a600: '#449e8b', a700: '#347d6d' },
+        sky: { a600: '#4e89bd', a700: '#3a6c99' },
+        sage: { a600: '#618d60', a700: '#4b704a' },
+        peach: { a600: '#cc7c55', a700: '#a6603e' },
+        butter: { a600: '#b5943c', a700: '#8e732b' },
+        red: { a600: '#dc2626', a700: '#b91c1c' },
+        blue: { a600: '#2563eb', a700: '#1d4ed8' },
+        yellow: { a600: '#ca8a04', a700: '#a16207' },
+        green: { a600: '#16a34a', a700: '#15803d' },
+        slate: { a600: '#475569', a700: '#334155' }
+      };
+      try {
+        const pref = JSON.parse(localStorage.getItem('mj_theme_pref_v1') || 'null');
+        const p = pref && PRESETS[pref.color] ? PRESETS[pref.color] : null;
+        if (p) {
+          document.documentElement.style.setProperty('--mj-accent', p.a600);
+          document.documentElement.style.setProperty('--mj-accent-hover', p.a700);
+        }
+      } catch (_) {}
+    })();
+  </script>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen">
 
@@ -236,12 +327,15 @@
 
     <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
       <div id="admin-error-box" class="hidden rounded-2xl bg-rose-500/15 border border-rose-500/30 p-4 text-xs text-rose-200 space-y-1.5"></div>
-      <nav aria-label="관리자 탭" class="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs font-extrabold">
-        <button type="button" data-atab="stats" onclick="switchAdminTab('stats')" class="admin-tab-btn px-3.5 py-2 rounded-xl bg-indigo-600 text-white whitespace-nowrap shadow-xs transition-colors">📊 통계 · 방문</button>
-        <button type="button" data-atab="sync" onclick="switchAdminTab('sync')" class="admin-tab-btn px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white whitespace-nowrap transition-colors">🔄 동기화 · AI</button>
-        <button type="button" data-atab="content" onclick="switchAdminTab('content')" class="admin-tab-btn px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white whitespace-nowrap transition-colors">📢 공지 · 업데이트</button>
-        <button type="button" data-atab="inbox" onclick="switchAdminTab('inbox')" class="admin-tab-btn px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white whitespace-nowrap inline-flex items-center gap-1.5 transition-colors">✉️ 문의 · 설정 <span id="fb-open-badge" class="hidden px-1.5 rounded-full bg-rose-600 text-white text-[10px]">0</span></button>
-      </nav>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <nav id="admin-tab-nav" aria-label="관리자 탭" class="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs font-extrabold flex-1 min-w-0">
+          <button type="button" data-atab="stats" onclick="switchAdminTab('stats')" class="admin-tab-btn px-3.5 py-2 rounded-2xl bg-indigo-600 text-white whitespace-nowrap shadow-xs inline-flex items-center gap-1.5 transition-colors">📊 통계 · 방문</button>
+          <button type="button" data-atab="sync" onclick="switchAdminTab('sync')" class="admin-tab-btn px-3.5 py-2 rounded-2xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 whitespace-nowrap inline-flex items-center gap-1.5 transition-colors">🔄 동기화 · AI</button>
+          <button type="button" data-atab="content" onclick="switchAdminTab('content')" class="admin-tab-btn px-3.5 py-2 rounded-2xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 whitespace-nowrap inline-flex items-center gap-1.5 transition-colors">📢 공지 · 업데이트</button>
+          <button type="button" data-atab="inbox" onclick="switchAdminTab('inbox')" class="admin-tab-btn px-3.5 py-2 rounded-2xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 whitespace-nowrap inline-flex items-center gap-1.5 transition-colors">✉️ 문의 · 설정 <span id="fb-open-badge" class="hidden px-1.5 rounded-full bg-rose-600 text-white text-[10px]">0</span></button>
+        </nav>
+        <button type="button" onclick="openAdminLayoutModal()" class="shrink-0 px-3 py-2 rounded-2xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-extrabold shadow-xs transition-colors">⚙️ 탭·순서 편집</button>
+      </div>
 
       <!-- 전역 기간 필터 -->
       <div data-admin-tab="stats" class="flex flex-wrap items-center justify-between gap-3">
@@ -292,7 +386,7 @@
       </section>
 
       <!-- 8.5 사용자별 동기화 활동 & AI 사용 현황 -->
-      <section id="sec-sync" data-admin-tab="sync" class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
+      <section id="sec-sync" data-admin-tab="sync" data-admin-label="최근 동기화 · AI 사용량" class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-base font-black text-white">🔄 최근 동기화 활동 · AI 사용량</h2>
@@ -373,7 +467,7 @@
       </section>
 
       <!-- 2. 일별 순방문자 추이 그래프 -->
-      <section id="sec-trend" data-admin-tab="stats" class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
+      <section id="sec-trend" data-admin-tab="stats" data-admin-label="일별 UV/PV 추이" class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-base font-extrabold text-white">📈 일별 순방문자(UV) & 조회수(PV) 추이</h2>
@@ -414,7 +508,7 @@
       </section>
 
       <!-- 4. 유입 경로 · UTM · 기기/PWA 비율 · 인기 페이지(전체) · 인기 탭(식단 포함) -->
-      <section id="sec-traffic" data-admin-tab="stats" class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <section id="sec-traffic" data-admin-tab="stats" data-admin-label="유입 경로 · 인기 페이지" class="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <div class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-5">
           <div>
             <h2 class="text-base font-extrabold text-white">🌐 유입 경로 분석 (<span class="range-label">최근 30일</span> UV)</h2>
@@ -474,7 +568,7 @@
       </section>
 
       <!-- 6. 외부 분석 도구 (GA4 / Microsoft Clarity) 원격 연결 -->
-      <section id="sec-analytics" data-admin-tab="inbox" class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
+      <section id="sec-analytics" data-admin-tab="inbox" data-admin-label="외부 분석 도구 (GA4/Clarity)" class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
         <div>
           <h2 class="text-base font-extrabold text-white">🛰️ 외부 상세 분석 도구 연결 (GA4 · Microsoft Clarity)</h2>
           <p class="text-xs text-slate-400 mt-0.5">코드 수정 없이 ID만 입력하면 메인 앱에서 자동으로 로드됩니다. 건강 입력 영역은 Clarity 마스킹(<code>data-clarity-mask</code>) 처리되어 안전합니다.</p>
@@ -502,7 +596,7 @@
       </section>
 
       <!-- 7. 원격 업데이트 내역(Changelog) 관리 -->
-      <section data-admin-tab="content" class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
+      <section id="sec-changelog" data-admin-tab="content" data-admin-label="업데이트 내역 (Changelog)" class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
         <div>
           <h2 class="text-base font-extrabold text-white">📋 업데이트 내역 (Changelog) 원격 관리</h2>
           <p class="text-xs text-slate-400 mt-0.5">저장하면 메인 화면 하단 <strong>업데이트 내역</strong> 창에 즉시 반영됩니다. (비어 있으면 기본 내역이 표시됩니다.)</p>
@@ -526,7 +620,7 @@
       </section>
 
       <!-- 8. 긴급 공지 배너 원격 제어 -->
-      <section id="sec-notice" data-admin-tab="content" class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
+      <section id="sec-notice" data-admin-tab="content" data-admin-label="상단 공지 배너" class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-base font-extrabold text-white">📢 메인 상단 공지 배너 원격 제어</h2>
@@ -606,7 +700,7 @@
       </section>
 
       <!-- 8.5. 무료 AI 일일 횟수 설정 -->
-      <section id="sec-ai-quota" data-admin-tab="sync" class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
+      <section id="sec-ai-quota" data-admin-tab="sync" data-admin-label="무료 AI 일일 횟수 설정" class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-base font-extrabold text-white">🤖 무료 AI 일일 횟수 설정</h2>
@@ -629,7 +723,7 @@
       </section>
 
       <!-- 9. 문의 · 개선의견 함 (Inbox) -->
-      <section id="sec-inbox" data-admin-tab="inbox" class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
+      <section id="sec-inbox" data-admin-tab="inbox" data-admin-label="문의 · 개선의견 함" class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-base font-extrabold text-white">📬 문의 · 개선의견 함 (<span id="fb-total-count">0</span>건)</h2>
@@ -649,6 +743,34 @@
         <div id="feedback-inbox-list" class="space-y-2.5"></div>
       </section>
     </main>
+  </div>
+
+  
+  <!-- 탭 · 카드 순서 편집 모달 -->
+  <div id="admin-layout-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
+    <div class="w-full max-w-lg rounded-3xl bg-white border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-black text-slate-900">⚙️ 어드민 탭 · 순서 편집</h3>
+          <p class="text-[11px] text-slate-500 mt-0.5">탭 순서와 각 카드가 들어갈 탭·위치를 자유롭게 바꿀 수 있어요.</p>
+        </div>
+        <button type="button" onclick="closeAdminLayoutModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold">✕</button>
+      </div>
+      <div class="p-5 space-y-5 overflow-y-auto text-xs">
+        <div class="space-y-2">
+          <div class="font-extrabold text-slate-800">1. 상단 탭 순서</div>
+          <div id="layout-tabs-editor" class="space-y-1.5"></div>
+        </div>
+        <div class="space-y-2">
+          <div class="font-extrabold text-slate-800">2. 카드 소속 탭 & 순서</div>
+          <div id="layout-secs-editor" class="space-y-1.5"></div>
+        </div>
+      </div>
+      <div class="px-5 py-3.5 border-t border-slate-100 flex items-center justify-between bg-slate-50">
+        <button type="button" onclick="resetAdminLayout()" class="px-3 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 text-xs font-bold">기본값 초기화</button>
+        <button type="button" onclick="closeAdminLayoutModal()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold">완료</button>
+      </div>
+    </div>
   </div>
 
   <!-- 토스트 알림 -->
@@ -856,13 +978,13 @@
           .sort((a, b) => Number(b.lastSyncMs || 0) - Number(a.lastSyncMs || 0));
         window.__mjSyncErr = syncSnap._err || null;
 
+        renderAiQuotaForm(aiQuotaSnap && aiQuotaSnap.exists && aiQuotaSnap.exists() ? aiQuotaSnap.data() : null);
         renderAnalyticsUI();
         renderFeedbackInbox();
         renderSyncActivityUI();
         renderNoticeForm(noticeSnap.exists() ? noticeSnap.data() : null);
         renderChangelogAdmin();
         renderAnalyticsConfigForm(analyticsCfgSnap.exists() ? analyticsCfgSnap.data() : null);
-        renderAiQuotaForm(aiQuotaSnap && aiQuotaSnap.exists && aiQuotaSnap.exists() ? aiQuotaSnap.data() : null);
         if (typeof window.switchAdminTab === 'function') window.switchAdminTab('stats');
       } catch (err) {
         console.error('Admin load error:', err);
@@ -1004,18 +1126,18 @@
           datasets: [
             { label: '신규 UV', data: newArr, backgroundColor: '#6366f1', stack: 'uv', borderRadius: 4 },
             { label: '재방문 UV', data: retArr, backgroundColor: '#10b981', stack: 'uv', borderRadius: 4 },
-            { label: '조회수(PV)', data: pvArr, type: 'line', borderColor: '#38bdf8', backgroundColor: 'transparent', borderWidth: 2.5, tension: 0.35, pointRadius: 2.5, yAxisID: 'y1' }
+            { label: '조회수(PV)', data: pvArr, type: 'line', borderColor: '#3182f6', backgroundColor: 'transparent', borderWidth: 2.5, tension: 0.35, pointRadius: 2.5, yAxisID: 'y1' }
           ]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
           interaction: { mode: 'index', intersect: false },
-          plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 11, weight: 'bold' } } } },
+          plugins: { legend: { labels: { color: '#333d4b', font: { size: 11, weight: 'bold' } } } },
           scales: {
-            x: { stacked: true, ticks: { color: '#94a3b8', font: { size: 10 }, maxRotation: 45 }, grid: { display: false } },
-            y: { stacked: true, beginAtZero: true, ticks: { color: '#94a3b8', precision: 0 }, grid: { color: '#1e293b' }, title: { display: true, text: '방문자(명)', color: '#94a3b8', font: { size: 10 } } },
-            y1: { position: 'right', beginAtZero: true, ticks: { color: '#38bdf8', precision: 0 }, grid: { display: false }, title: { display: true, text: '조회수(회)', color: '#38bdf8', font: { size: 10 } } }
+            x: { stacked: true, ticks: { color: '#6b7684', font: { size: 10 }, maxRotation: 45 }, grid: { display: false } },
+            y: { stacked: true, beginAtZero: true, ticks: { color: '#6b7684', precision: 0 }, grid: { color: '#e5e8eb' }, title: { display: true, text: '방문자(명)', color: '#6b7684', font: { size: 10 } } },
+            y1: { position: 'right', beginAtZero: true, ticks: { color: '#3182f6', precision: 0 }, grid: { display: false }, title: { display: true, text: '조회수(회)', color: '#38bdf8', font: { size: 10 } } }
           }
         }
       });
@@ -1033,8 +1155,8 @@
           maintainAspectRatio: false,
           plugins: { legend: { display: false } },
           scales: {
-            x: { ticks: { color: '#94a3b8', font: { size: 9 } }, grid: { display: false } },
-            y: { beginAtZero: true, ticks: { color: '#94a3b8', precision: 0 }, grid: { color: '#1e293b' } }
+            x: { ticks: { color: '#6b7684', font: { size: 9 } }, grid: { display: false } },
+            y: { beginAtZero: true, ticks: { color: '#6b7684', precision: 0 }, grid: { color: '#e5e8eb' } }
           }
         }
       });
@@ -1052,8 +1174,8 @@
           maintainAspectRatio: false,
           plugins: { legend: { display: false } },
           scales: {
-            x: { ticks: { color: '#cbd5e1', font: { size: 11, weight: 'bold' } }, grid: { display: false } },
-            y: { beginAtZero: true, ticks: { color: '#94a3b8', precision: 0 }, grid: { color: '#1e293b' } }
+            x: { ticks: { color: '#333d4b', font: { size: 11, weight: 'bold' } }, grid: { display: false } },
+            y: { beginAtZero: true, ticks: { color: '#6b7684', precision: 0 }, grid: { color: '#e5e8eb' } }
           }
         }
       });
@@ -1558,7 +1680,7 @@
         const hasKey = u.hasApiKey === true;
         const absTime = fmtAbs(u.lastSyncMs);
         const kstToday = new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
-        const curLimit = Number(document.getElementById('ai-quota-limit-input')?.value ?? 10);
+        const curLimit = (typeof window.__mjAdminAiLimit === 'number') ? window.__mjAdminAiLimit : Number(document.getElementById('ai-quota-limit-input')?.value ?? 10);
         const usedToday = u.aiUsedDate === kstToday ? Number(u.aiUsedToday || 0) : 0;
         const totalAi = Number(u.aiTotalCount || 0);
         const isFull = !hasKey && curLimit > 0 && usedToday >= curLimit;
@@ -1641,6 +1763,7 @@
       const inp = document.getElementById('ai-quota-limit-input');
       const badge = document.getElementById('ai-quota-current-badge');
       const meta = document.getElementById('ai-quota-status-meta');
+      window.__mjAdminAiLimit = lim;
       if (inp) inp.value = String(lim);
       if (badge) badge.textContent = lim === 0 ? '일시 중단 (0회)' : `현재 ${lim}회 / 일`;
       if (meta) {
@@ -1666,6 +1789,7 @@
         const payload = { dailyLimit: lim, updatedAt: Date.now(), updatedBy: currentAdmin.email };
         await setDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'site_config', 'ai_quota'), payload);
         renderAiQuotaForm(payload);
+        if (typeof renderSyncActivityUI === 'function') renderSyncActivityUI();
         const meta = document.getElementById('ai-quota-status-meta');
         if (meta) meta.textContent = `✅ 저장 완료 (${lim}회/일) · 최대 60초 내 워커와 앱에 반영됩니다.`;
       } catch (err) {
@@ -1676,19 +1800,154 @@
     };
 
     
+    
+    const ADMIN_LAYOUT_KEY = 'mj_admin_layout_v1';
+    const DEFAULT_ADMIN_TABS = ['stats', 'sync', 'content', 'inbox'];
+    const ADMIN_TAB_NAMES = {
+      stats: '📊 통계 · 방문',
+      sync: '🔄 동기화 · AI',
+      content: '📢 공지 · 업데이트',
+      inbox: '✉️ 문의 · 설정'
+    };
+    const DEFAULT_SEC_CONFIG = [
+      { id: 'sec-trend', tab: 'stats', label: '일별 UV/PV 추이' },
+      { id: 'sec-traffic', tab: 'stats', label: '유입 경로 · 인기 페이지' },
+      { id: 'sec-sync', tab: 'sync', label: '최근 동기화 · AI 사용량' },
+      { id: 'sec-ai-quota', tab: 'sync', label: '무료 AI 일일 횟수 설정' },
+      { id: 'sec-notice', tab: 'content', label: '상단 공지 배너' },
+      { id: 'sec-changelog', tab: 'content', label: '업데이트 내역 (Changelog)' },
+      { id: 'sec-inbox', tab: 'inbox', label: '문의 · 개선의견 함' },
+      { id: 'sec-analytics', tab: 'inbox', label: '외부 분석 도구 (GA4/Clarity)' }
+    ];
+
+    function loadAdminLayout() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(ADMIN_LAYOUT_KEY) || 'null');
+        if (raw && Array.isArray(raw.tabOrder) && Array.isArray(raw.sections)) {
+          const tabOrder = raw.tabOrder.filter(t => DEFAULT_ADMIN_TABS.includes(t));
+          DEFAULT_ADMIN_TABS.forEach(t => { if (!tabOrder.includes(t)) tabOrder.push(t); });
+          const secMap = new Map(raw.sections.map(s => [s.id, s]));
+          const sections = raw.sections.filter(s => DEFAULT_SEC_CONFIG.some(d => d.id === s.id));
+          DEFAULT_SEC_CONFIG.forEach(d => { if (!secMap.has(d.id)) sections.push({ ...d }); });
+          return { tabOrder, sections };
+        }
+      } catch (_) {}
+      return { tabOrder: [...DEFAULT_ADMIN_TABS], sections: DEFAULT_SEC_CONFIG.map(x => ({ ...x })) };
+    }
+
+    function saveAdminLayout(cfg) {
+      try { localStorage.setItem(ADMIN_LAYOUT_KEY, JSON.stringify(cfg)); } catch (_) {}
+    }
+
+    function applyAdminLayout() {
+      const cfg = loadAdminLayout();
+      const nav = document.getElementById('admin-tab-nav');
+      if (nav) {
+        cfg.tabOrder.forEach(t => {
+          const b = nav.querySelector(`[data-atab="${t}"]`);
+          if (b) nav.appendChild(b);
+        });
+      }
+      const parentMap = new Map();
+      cfg.sections.forEach(s => {
+        const el = document.getElementById(s.id);
+        if (!el) return;
+        el.setAttribute('data-admin-tab', s.tab);
+        const parent = el.parentElement;
+        if (parent) {
+          parentMap.set(el, parent);
+          parent.appendChild(el);
+        }
+      });
+    }
+
+    let currentAdminTab = 'stats';
     window.switchAdminTab = function (tabName) {
-      const active = tabName || 'stats';
+      const cfg = loadAdminLayout();
+      currentAdminTab = tabName || cfg.tabOrder[0] || 'stats';
+      applyAdminLayout();
       document.querySelectorAll('[data-admin-tab]').forEach((el) => {
-        el.classList.toggle('hidden', el.getAttribute('data-admin-tab') !== active);
+        el.classList.toggle('hidden', el.getAttribute('data-admin-tab') !== currentAdminTab);
       });
       document.querySelectorAll('.admin-tab-btn').forEach((btn) => {
-        const on = btn.getAttribute('data-atab') === active;
+        const on = btn.getAttribute('data-atab') === currentAdminTab;
         btn.className = on
-          ? 'admin-tab-btn px-3.5 py-2 rounded-xl bg-indigo-600 text-white whitespace-nowrap shadow-xs inline-flex items-center gap-1.5 transition-colors'
-          : 'admin-tab-btn px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white whitespace-nowrap inline-flex items-center gap-1.5 transition-colors';
+          ? 'admin-tab-btn px-3.5 py-2 rounded-2xl bg-indigo-600 text-white whitespace-nowrap shadow-xs inline-flex items-center gap-1.5 transition-colors'
+          : 'admin-tab-btn px-3.5 py-2 rounded-2xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 whitespace-nowrap inline-flex items-center gap-1.5 transition-colors';
       });
     };
-    window.switchAdminTab('stats');
+
+    function renderAdminLayoutEditor() {
+      const cfg = loadAdminLayout();
+      const tabsEl = document.getElementById('layout-tabs-editor');
+      const secsEl = document.getElementById('layout-secs-editor');
+      if (tabsEl) {
+        tabsEl.innerHTML = cfg.tabOrder.map((t, i) => `
+          <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
+            <span class="font-bold text-slate-800">${ADMIN_TAB_NAMES[t] || t}</span>
+            <div class="flex items-center gap-1">
+              <button type="button" onclick="moveAdminTabOrder(${i}, -1)" class="px-2 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 font-bold">↑</button>
+              <button type="button" onclick="moveAdminTabOrder(${i}, 1)" class="px-2 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 font-bold">↓</button>
+            </div>
+          </div>`).join('');
+      }
+      if (secsEl) {
+        secsEl.innerHTML = cfg.sections.map((s, i) => `
+          <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
+            <span class="font-bold text-slate-800 truncate flex-1 min-w-[120px]">${escapeHtml(s.label)}</span>
+            <select onchange="moveAdminSecToTab(${i}, this.value)" class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-[11px] font-bold">
+              ${cfg.tabOrder.map(t => `<option value="${t}" ${s.tab === t ? 'selected' : ''}>${ADMIN_TAB_NAMES[t] || t}</option>`).join('')}
+            </select>
+            <div class="flex items-center gap-1">
+              <button type="button" onclick="moveAdminSecOrder(${i}, -1)" class="px-2 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 font-bold">↑</button>
+              <button type="button" onclick="moveAdminSecOrder(${i}, 1)" class="px-2 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 font-bold">↓</button>
+            </div>
+          </div>`).join('');
+      }
+    }
+
+    window.openAdminLayoutModal = function () {
+      renderAdminLayoutEditor();
+      document.getElementById('admin-layout-modal')?.classList.remove('hidden');
+    };
+    window.closeAdminLayoutModal = function () {
+      document.getElementById('admin-layout-modal')?.classList.add('hidden');
+    };
+    window.moveAdminTabOrder = function (idx, dir) {
+      const cfg = loadAdminLayout();
+      const ni = idx + dir;
+      if (ni < 0 || ni >= cfg.tabOrder.length) return;
+      [cfg.tabOrder[idx], cfg.tabOrder[ni]] = [cfg.tabOrder[ni], cfg.tabOrder[idx]];
+      saveAdminLayout(cfg);
+      renderAdminLayoutEditor();
+      window.switchAdminTab(currentAdminTab);
+    };
+    window.moveAdminSecOrder = function (idx, dir) {
+      const cfg = loadAdminLayout();
+      const ni = idx + dir;
+      if (ni < 0 || ni >= cfg.sections.length) return;
+      [cfg.sections[idx], cfg.sections[ni]] = [cfg.sections[ni], cfg.sections[idx]];
+      saveAdminLayout(cfg);
+      renderAdminLayoutEditor();
+      window.switchAdminTab(currentAdminTab);
+    };
+    window.moveAdminSecToTab = function (idx, tab) {
+      const cfg = loadAdminLayout();
+      if (!cfg.sections[idx]) return;
+      cfg.sections[idx].tab = tab;
+      saveAdminLayout(cfg);
+      renderAdminLayoutEditor();
+      window.switchAdminTab(currentAdminTab);
+    };
+    window.resetAdminLayout = function () {
+      try { localStorage.removeItem(ADMIN_LAYOUT_KEY); } catch (_) {}
+      renderAdminLayoutEditor();
+      window.switchAdminTab('stats');
+      showToast('어드민 탭·카드 순서가 기본값으로 초기화되었습니다.');
+    };
+
+    window.switchAdminTab(loadAdminLayout().tabOrder[0] || 'stats');
+
 
     window.saveNoticeConfig = async function () {
       const enabled = document.getElementById('notice-enabled').checked;
