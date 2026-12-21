@@ -733,6 +733,20 @@
         <div id="ai-quota-status-meta" class="text-[11px] text-slate-400">현재 상태 불러오는 중...</div>
       </section>
 
+      <!-- 8-2. 공용 음식 DB 관리 -->
+      <section id="sec-shared-foods" data-admin-tab="sync" data-admin-label="공용 음식 DB 관리" class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-extrabold text-white">🍱 공용 음식 DB 관리 (<span id="sf-admin-count">0</span>건)</h2>
+            <p class="text-xs text-slate-400 mt-0.5">회원이 직접 등록하거나 영양표·AI로 저장된 음식 캐시입니다. 이상한 항목은 즉시 삭제할 수 있습니다.</p>
+          </div>
+          <input id="sf-admin-search" type="text" oninput="renderSharedFoodsAdmin()" placeholder="음식명·등록자 검색" class="w-48 px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div id="sf-admin-list" class="space-y-2 max-h-96 overflow-y-auto pr-1 text-xs">
+          <div class="text-slate-500 py-4 text-center">불러오는 중...</div>
+        </div>
+      </section>
+
       <!-- 9. 문의 · 개선의견 함 (Inbox) -->
       <section id="sec-inbox" data-admin-tab="inbox" data-admin-label="문의 · 개선의견 함" class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -969,14 +983,15 @@
       if (!currentAdmin) return;
       showAdminError('');
       try {
-        const [dailySnap, fbSnap, noticeSnap, clSnap, analyticsCfgSnap, syncSnap, aiQuotaSnap] = await Promise.all([
+        const [dailySnap, fbSnap, noticeSnap, clSnap, analyticsCfgSnap, syncSnap, aiQuotaSnap, sharedFoodsSnap] = await Promise.all([
           getDocs(collection(db, 'artifacts', APP_ID, 'public', 'data', 'analytics_daily')),
           getDocs(collection(db, 'artifacts', APP_ID, 'feedback')),
           getDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'site_config', 'notice')),
           getDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'site_config', 'changelog')),
           getDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'site_config', 'analytics')),
           getDocs(collection(db, 'artifacts', APP_ID, 'public', 'data', 'sync_activity')).catch(err => ({ docs: [], _err: err })),
-          getDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'site_config', 'ai_quota')).catch(() => ({ exists: () => false }))
+          getDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'site_config', 'ai_quota')).catch(() => ({ exists: () => false })),
+          getDocs(collection(db, 'artifacts', APP_ID, 'public', 'data', 'shared_foods')).catch(err => ({ docs: [], _err: err }))
         ]);
 
         dailyDocs = dailySnap.docs.map(d => ({ ...d.data(), id: d.id }));
@@ -988,6 +1003,11 @@
           .map(d => ({ ...d.data(), id: d.id }))
           .sort((a, b) => Number(b.lastSyncMs || 0) - Number(a.lastSyncMs || 0));
         window.__mjSyncErr = syncSnap._err || null;
+        window.__mjSharedFoodsDocs = (sharedFoodsSnap.docs || [])
+          .map(d => ({ ...d.data(), id: d.id }))
+          .sort((a, b) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0));
+        window.__mjSharedFoodsErr = sharedFoodsSnap._err || null;
+        if (typeof window.renderSharedFoodsAdmin === 'function') window.renderSharedFoodsAdmin();
 
         renderAiQuotaForm(aiQuotaSnap && aiQuotaSnap.exists && aiQuotaSnap.exists() ? aiQuotaSnap.data() : null);
         renderAnalyticsUI();
@@ -1736,6 +1756,7 @@
               ${statChip('💉 투약', `${Number(u.injCount || 0)}건`)}
               ${statChip('⚖️ 체중', `${Number(u.bodyCount || 0)}건`)}
               ${statChip('🍽️ 식단', `${Number(u.mealCount || 0)}건`)}
+              ${statChip('🍱 음식등록', `${Number(u.sharedFoodCount || 0)}건`)}
               ${statChip('🏃 운동', `${Number(u.workoutCount || 0)}건`)}
               ${statChip('📸 사진', `${Number(u.photoCount || 0)}장`)}
               ${statChip('🔄 동기화', `${Number(u.syncCount || 0)}회`)}
@@ -1846,6 +1867,7 @@
       { id: 'sec-events', tab: 'stats', label: '핵심 기능 · 테마 · 체험 프리셋' },
       { id: 'sec-sync', tab: 'sync', label: '최근 동기화 · AI 사용량' },
       { id: 'sec-ai-quota', tab: 'sync', label: '무료 AI 일일 횟수 설정' },
+      { id: 'sec-shared-foods', tab: 'sync', label: '공용 음식 DB 관리' },
       { id: 'sec-notice', tab: 'content', label: '상단 공지 배너' },
       { id: 'sec-changelog', tab: 'content', label: '업데이트 내역 (Changelog)' },
       { id: 'sec-inbox', tab: 'inbox', label: '문의 · 개선의견 함' },
@@ -2068,6 +2090,67 @@
         showToast(nextStatus === 'done' ? '처리완료로 변경되었습니다.' : '미확인 상태로 되돌렸습니다.');
       } catch (err) {
         showToast(`변경 실패: ${err.code || err.message}`, true);
+      }
+    };
+
+    window.renderSharedFoodsAdmin = function() {
+      const listEl = document.getElementById('sf-admin-list');
+      const countEl = document.getElementById('sf-admin-count');
+      const q = String(document.getElementById('sf-admin-search')?.value || '').trim().toLowerCase();
+      if (!listEl) return;
+      const all = Array.isArray(window.__mjSharedFoodsDocs) ? window.__mjSharedFoodsDocs : [];
+      if (countEl) countEl.textContent = String(all.length);
+      if (window.__mjSharedFoodsErr) {
+        listEl.innerHTML = `<div class="rounded-xl bg-amber-500/10 border border-amber-500/30 p-3 text-xs text-amber-200">공용 음식 DB 조회 권한을 확인해 주세요. Firestore 규칙에 <code>shared_foods</code> 규칙을 게시했는지 확인해 주세요.</div>`;
+        return;
+      }
+      const rows = q
+        ? all.filter(it => `${it.name || ''} ${it.createdByLabel || ''} ${it.source || ''}`.toLowerCase().includes(q))
+        : all;
+      if (rows.length === 0) {
+        listEl.innerHTML = `<div class="text-slate-500 py-4 text-center">${q ? '검색 결과가 없습니다.' : '아직 등록된 공용 음식이 없습니다.'}</div>`;
+        return;
+      }
+      const fmtDate = (ms) => {
+        if (!ms) return '-';
+        const d = new Date(Number(ms));
+        if (isNaN(d.getTime())) return '-';
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      };
+      listEl.innerHTML = rows.map(it => {
+        const badge = it.source === 'label'
+          ? '<span class="px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 text-[10px] font-bold">영양표</span>'
+          : it.source === 'manual'
+            ? '<span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-bold">직접등록</span>'
+            : '<span class="px-1.5 py-0.5 rounded bg-violet-500/20 text-violet-300 text-[10px] font-bold">AI</span>';
+        const safeId = String(it.id || '').replace(/'/g, "\\'");
+        const safeName = escapeHtml(String(it.name || ''));
+        const creator = escapeHtml(String(it.createdByLabel || '익명'));
+        return `<div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-950 border border-slate-800 px-3.5 py-2.5">
+          <div class="min-w-0 flex-1 space-y-0.5">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="font-extrabold text-white truncate">${safeName}</span>
+              ${badge}
+              <span class="text-[11px] text-indigo-300 font-bold tabular-nums">${Math.round(Number(it.kcal || 0))} kcal</span>
+            </div>
+            <div class="text-[10px] text-slate-400 tabular-nums">
+              기준 ${Number(it.grams || 100)}g · 단 ${Number(it.protein || 0)}g · 탄 ${Number(it.carbs || 0)}g · 지 ${Number(it.fat || 0)}g · 등록자 <span class="text-slate-200 font-semibold">${creator}</span> · ${fmtDate(it.updatedAt)}
+            </div>
+          </div>
+          <button type="button" onclick="deleteSharedFood('${safeId}')" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/30 text-rose-300 text-[11px] font-bold shrink-0">삭제</button>
+        </div>`;
+      }).join('');
+    };
+
+    window.deleteSharedFood = async function(docId) {
+      if (!docId || !confirm('이 공용 음식 항목을 삭제할까요?')) return;
+      try {
+        await deleteDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'shared_foods', docId));
+        window.__mjSharedFoodsDocs = (window.__mjSharedFoodsDocs || []).filter(x => x.id !== docId);
+        window.renderSharedFoodsAdmin();
+        showToast('공용 음식 항목이 삭제되었습니다.');
+      } catch (e) {
+        showToast(`삭제 실패: ${e?.code || e?.message || '권한 확인 필요'}`, true);
       }
     };
 

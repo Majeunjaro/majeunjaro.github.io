@@ -702,6 +702,17 @@ window.CloudSync = {
       const cleanName = String(item.name).trim().slice(0, 80);
       const docId = cleanName.toLowerCase().replace(/[^a-z0-9가-힣]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 80);
       if (!docId) return false;
+      let createdByUid = '';
+      let createdByLabel = '';
+      if (currentUser && !currentUser.isAnonymous) {
+        const providerId = currentUser.providerData?.[0]?.providerId || '';
+        const isKakao = providerId.includes('kakao') || String(currentUser.uid || '').startsWith('kakao');
+        const provider = isKakao ? '카카오' : 'Google';
+        const rawName = String(currentUser.displayName || currentUser.email?.split('@')?.[0] || (isKakao ? '카카오회원' : '사용자')).trim();
+        const masked = rawName.length <= 2 ? (rawName.slice(0, 1) + '*') : (rawName.slice(0, 2) + '*'.repeat(Math.min(4, Math.max(1, rawName.length - 2))));
+        createdByUid = currentUser.uid;
+        createdByLabel = `${masked} (${provider})`;
+      }
       await setDoc(
         doc(db, 'artifacts', appId, 'public', 'data', 'shared_foods', docId),
         {
@@ -713,10 +724,19 @@ window.CloudSync = {
           fat: Math.max(0, Number((Number(item.fat) || 0).toFixed(1))),
           keywords: String(item.keywords || '').trim().slice(0, 120),
           source: item.source === 'label' ? 'label' : (item.source === 'manual' ? 'manual' : 'ai'),
+          createdByUid,
+          createdByLabel,
           updatedAt: Date.now()
         },
         { merge: true }
       );
+      if (currentUser && !currentUser.isAnonymous) {
+        await setDoc(
+          doc(db, 'artifacts', appId, 'public', 'data', 'sync_activity', currentUser.uid),
+          { sharedFoodCount: increment(1), updatedAt: serverTimestamp() },
+          { merge: true }
+        ).catch(() => {});
+      }
       return true;
     } catch (_) {
       return false;

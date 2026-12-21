@@ -2680,10 +2680,7 @@
                 <input id="meal-sync-protein-chk" type="checkbox" checked class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
                 단백질 위젯 자동 합산
               </label>
-              <label class="flex items-center gap-1.5 text-[11px] font-semibold text-amber-800 cursor-pointer px-0.5">
-                <input id="meal-share-food-chk" type="checkbox" checked class="rounded border-amber-300 text-amber-600 focus:ring-amber-500" />
-                즐겨찾기 저장 시 공유 DB에도 등록
-              </label>
+
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               <button type="button" onclick="clearMealFormInputs()" class="py-2.5 px-3 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 font-bold text-[11px] whitespace-nowrap transition-colors">지우기</button>
@@ -3849,10 +3846,10 @@
   <script src="./js/stock.js?v=20261222b"></script>
   <script src="./js/simulator.js?v=20261221a"></script>
   <script src="./js/body.js?v=20261222h"></script>
-  <script src="./js/meals.js?v=20261222k"></script>
+  <script src="./js/meals.js?v=20261222l"></script>
   <script src="./js/workouts.js?v=20261222c"></script>
   <script src="./js/demo.js?v=20261222b"></script>
-  <script type="module" src="./js/cloud.js?v=20261222g"></script>
+  <script type="module" src="./js/cloud.js?v=20261222h"></script>
   <script>
     if (typeof renderCurrentTab === 'function') renderCurrentTab();
     if (typeof renderSimAiOpinionBox === 'function') renderSimAiOpinionBox();
@@ -4003,10 +4000,7 @@
             <input id="cf-fav-chk" type="checkbox" checked class="rounded border-amber-300 text-amber-600 focus:ring-amber-500" />
             내 즐겨찾기에 저장
           </label>
-          <label class="flex items-center gap-1.5 text-[11px] font-semibold text-teal-800 cursor-pointer">
-            <input id="cf-share-chk" type="checkbox" checked class="rounded border-teal-300 text-teal-600 focus:ring-teal-500" />
-            다른 사용자와 공유 DB에도 등록
-          </label>
+          <span class="text-[10px] text-slate-400">등록한 음식은 익명으로 공용 DB에 자동 반영됩니다.</span>
         </div>
       </div>
       <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">

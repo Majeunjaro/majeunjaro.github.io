@@ -958,7 +958,7 @@ function saveManualFoodToFavorites() {
   const protein = Number(document.getElementById('meal-protein-input')?.value || 0);
   const carbs = Number(document.getElementById('meal-carbs-input')?.value || 0);
   const fat = Number(document.getElementById('meal-fat-input')?.value || 0);
-  const shareChecked = Boolean(document.getElementById('meal-share-food-chk')?.checked);
+  const shareChecked = true;
 
   if (!name) {
     showToast('먼저 음식 이름을 입력해 주세요.', 'error');
@@ -1045,7 +1045,7 @@ function submitCustomFoodModal(addToBasket = false) {
   const carbs = Number(document.getElementById('cf-carbs-input')?.value || 0);
   const fat = Number(document.getElementById('cf-fat-input')?.value || 0);
   const saveFav = Boolean(document.getElementById('cf-fav-chk')?.checked);
-  const saveShare = Boolean(document.getElementById('cf-share-chk')?.checked);
+  const saveShare = true;
 
   if (!name) {
     showToast('음식 이름을 입력해 주세요.', 'error');
