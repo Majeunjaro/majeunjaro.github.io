@@ -1557,6 +1557,14 @@
         const badgeCls = isKakao ? 'bg-amber-300/90 text-slate-950' : 'bg-sky-500/20 text-sky-300 border border-sky-500/30';
         const hasKey = u.hasApiKey === true;
         const absTime = fmtAbs(u.lastSyncMs);
+        const kstToday = new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
+        const curLimit = Number(document.getElementById('ai-quota-limit-input')?.value ?? 10);
+        const usedToday = u.aiUsedDate === kstToday ? Number(u.aiUsedToday || 0) : 0;
+        const totalAi = Number(u.aiTotalCount || 0);
+        const isFull = !hasKey && curLimit > 0 && usedToday >= curLimit;
+        const aiHeadBadge = hasKey
+          ? '<span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0">🔑 AI ∞</span>'
+          : `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold shrink-0 ${isFull ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30' : 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30'}">✨ AI ${usedToday}/${curLimit}</span>`;
         const statChip = (label, val) =>
           `<span class="px-2 py-1 rounded-lg bg-slate-900 border border-slate-800 text-[11px] font-bold text-slate-300">${label} <strong class="text-white ml-0.5">${val}</strong></span>`;
         return `
@@ -1565,7 +1573,7 @@
               <div class="flex items-center gap-2 min-w-0">
                 <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold shrink-0 ${badgeCls}">${escapeHtml(u.provider || 'Google')}</span>
                 <span class="font-bold text-slate-100 truncate">${escapeHtml(u.maskedName || '사용자')}</span>
-                ${hasKey ? '<span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 shrink-0">🔑 API 등록</span>' : ''}
+                ${aiHeadBadge}
               </div>
               <div class="flex items-center gap-2 shrink-0">
                 <span class="font-extrabold text-white">${Number(u.totalRecords || 0)}건 <span class="text-indigo-300 font-bold">· 동기화 ${Number(u.syncCount || 0)}회</span></span>
@@ -1581,6 +1589,8 @@
               ${statChip('📸 사진', `${Number(u.photoCount || 0)}장`)}
               ${statChip('🔄 동기화', `${Number(u.syncCount || 0)}회`)}
               ${statChip('🔑 API', hasKey ? '등록됨' : '미등록')}
+              ${statChip('✨ 오늘 AI', hasKey ? '∞ (무제한)' : `${usedToday}/${curLimit}회`)}
+              ${statChip('📊 누적 AI', `${totalAi}회`)}
               ${statChip('🕒 마지막 동기화', absTime)}
             </div>
           </details>`;

@@ -322,7 +322,7 @@ async function callGeminiAPI(payload) {
       }
     }
 
-    try { window.CloudSync?.trackEvent?.('free_ai_proxy'); } catch (_) {}
+    try { window.CloudSync?.trackEvent?.('free_ai_proxy'); window.CloudSync?.recordUserAiUsage?.(); } catch (_) {}
     return {
       text,
       modelName: `${data?.modelName || selectedModel} · 무료`,
@@ -366,7 +366,7 @@ async function callGeminiAPI(payload) {
         const text = result?.candidates?.[0]?.content?.parts?.[0]?.text || '';
         if (!text) throw new Error('빈 응답');
 
-        try { window.CloudSync?.trackEvent?.('own_key_ai'); } catch (_) {}
+        try { window.CloudSync?.trackEvent?.('own_key_ai'); window.CloudSync?.recordUserAiUsage?.(); } catch (_) {}
         return { text, modelName };
       } catch (err) {
         lastErr = err;

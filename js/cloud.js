@@ -477,7 +477,7 @@ function getLocalHasApiKey() {
   }
 }
 
-async function writeSyncActivitySnapshot(user, payload = null, incrementSync = false) {
+async function writeSyncActivitySnapshot(user, payload = null, incrementSync = false, incrementAi = false) {
   if (!db || !user || user.isAnonymous) return;
   try {
     const data = payload || (typeof window.exportStatePayload === 'function' ? window.exportStatePayload(false) : {}) || {};
@@ -512,7 +512,22 @@ async function writeSyncActivitySnapshot(user, payload = null, incrementSync = f
       todayKey: (typeof getTodayStr === 'function' ? getTodayStr() : localToday),
       updatedAt: serverTimestamp()
     };
+    try {
+      const kstToday = new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
+      const qState = (typeof window.getFreeAiQuotaState === 'function')
+        ? window.getFreeAiQuotaState()
+        : (() => {
+            const raw = JSON.parse(localStorage.getItem('mj_free_ai_quota_v1') || 'null');
+            const lim = Number(localStorage.getItem('mj_free_ai_limit_v1') || 10);
+            if (raw && raw.date === kstToday) return { used: Number(raw.used || 0), limit: Number(raw.limit || lim) };
+            return { used: 0, limit: lim };
+          })();
+      docData.aiUsedDate = kstToday;
+      docData.aiUsedToday = Number(qState.used || 0);
+      docData.aiDailyLimit = Number(qState.limit || 10);
+    } catch (_) {}
     if (incrementSync) docData.syncCount = increment(1);
+    if (incrementAi) docData.aiTotalCount = increment(1);
     await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'sync_activity', user.uid), docData, { merge: true });
   } catch (_) {}
 }
@@ -750,7 +765,8 @@ window.CloudSync = {
   },
   pushNow(m) { pushToCloud(m); },
   pullNow(m) { pullFromCloud(m); },
-  refreshSyncActivity() { if (currentUser) writeSyncActivitySnapshot(currentUser, null, false); },
+  refreshSyncActivity() { if (currentUser) writeSyncActivitySnapshot(currentUser, null, false, false); },
+  recordUserAiUsage() { if (currentUser && !currentUser.isAnonymous) writeSyncActivitySnapshot(currentUser, null, false, true); },
   renderModal() { updateAuthUI(); },
   getSavedConfigText() {
     try { return localStorage.getItem(CUSTOM_CLOUD_CFG_KEY) || ''; } catch { return ''; }
