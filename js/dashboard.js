@@ -1862,7 +1862,7 @@ function applyDashLayout() {
   const container = document.getElementById('tab-dashboard');
   if (!container) return;
   const layout = loadDashLayout();
-  const anchor = document.getElementById('dash-top-toolbar');
+  const anchor = document.getElementById('dash-toolbar-home-slot') || document.getElementById('dash-top-toolbar');
   const legacyHero = container.querySelector('[data-dash-block="hero"]');
   if (legacyHero) legacyHero.classList.add('hidden');
 
