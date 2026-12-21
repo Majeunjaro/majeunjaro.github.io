@@ -1190,6 +1190,7 @@ async function shareReportCardImage() {
 }
 
 function downloadBodyReportCardPng() {
+  if (typeof closeAiReportModal === 'function') closeAiReportModal();
   openReportCardModal();
 }
 window.openReportCardModal = openReportCardModal;
