@@ -1127,8 +1127,18 @@ function wrapClinicText(ctx, text, maxWidth) {
 
 function renderClinicReportCardCanvas() {
   const d = buildClinicReportData(clinicReportRangeDays);
+  const accent = (getComputedStyle(document.documentElement).getPropertyValue('--accent-600') || '').trim() || '#e11d48';
+  const hexToRgba = (hex, a) => {
+    const h = String(hex).replace('#', '');
+    if (h.length !== 6) return `rgba(225,29,72,${a})`;
+    const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+    return `rgba(${r},${g},${b},${a})`;
+  };
+  const accentSoftBg = hexToRgba(accent, 0.06);
+  const accentSoftBd = hexToRgba(accent, 0.20);
+
   const fmtDelta = (ch, unit) => {
-    if (ch.latest == null) return '기록 없음';
+    if (!ch || ch.latest == null) return '기록 없음';
     if (ch.delta == null) return `${ch.latest}${unit}`;
     return `${ch.first} → ${ch.latest}${unit} (${ch.delta > 0 ? '+' : ''}${ch.delta}${unit})`;
   };
@@ -1136,175 +1146,250 @@ function renderClinicReportCardCanvas() {
   const seSummary = d.seSummaryList.length > 0
     ? d.seSummaryList.map(s => `${s.plainLabel} ${s.count}회${s.avgConc != null ? `(평균 ${s.avgConc}mg)` : ''}`).join(', ')
     : '특이 부작용 기록 없음';
+  const appTxt = d.avgAppetite != null ? `평균 ${d.avgAppetite} / 5점 (${d.appetiteEntries.length}일 기록)` : '기록 없음';
 
   const W = 1080;
-  const pad = 64;
+  const pad = 60;
   const contentW = W - pad * 2;
   const fontFam = "'Inter', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
 
-  // Pre-measure dynamic height
   const tmpCanvas = document.createElement('canvas');
   const tmpCtx = tmpCanvas.getContext('2d');
-  tmpCtx.font = `600 22px ${fontFam}`;
-  const seLines = wrapClinicText(tmpCtx, seSummary, contentW - 48);
+  tmpCtx.font = `600 20px ${fontFam}`;
+  const seLines = wrapClinicText(tmpCtx, seSummary, contentW - 56);
+
+  const sec1H = 266;
+  const sec2H = 286;
   const injRows = Math.max(1, recentInj.length);
-  const H = 760 + seLines.length * 32 + injRows * 46;
+  const sec3H = 112 + injRows * 50;
+  const sec4H = 148 + seLines.length * 30;
+  const headerH = 158;
+  const footerH = 112;
+  const H = 64 + headerH + 22 + sec1H + 22 + sec2H + 22 + sec3H + 22 + sec4H + footerH;
 
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext('2d');
 
-  // Clean clinical background
-  ctx.fillStyle = '#f8fafc';
+  // Background
+  ctx.fillStyle = '#f2f4f6';
   ctx.fillRect(0, 0, W, H);
 
-  // Main white card
-  drawClinicRoundedRect(ctx, 28, 28, W - 56, H - 56, 28);
+  // Outer white card
+  drawClinicRoundedRect(ctx, 24, 24, W - 48, H - 48, 28);
   ctx.fillStyle = '#ffffff';
   ctx.fill();
-  ctx.strokeStyle = '#e2e8f0';
+  ctx.strokeStyle = '#e5e7eb';
   ctx.lineWidth = 2;
   ctx.stroke();
 
-  let y = 76;
+  let y = 64;
 
-  // Badge + date
-  drawClinicRoundedRect(ctx, pad, y, 132, 36, 10);
-  ctx.fillStyle = '#4f46e5';
+  // Header badge + title
+  drawClinicRoundedRect(ctx, pad, y, 126, 36, 18);
+  ctx.fillStyle = accent;
   ctx.fill();
   ctx.fillStyle = '#ffffff';
-  ctx.font = `800 18px ${fontFam}`;
+  ctx.font = `800 17px ${fontFam}`;
   ctx.textBaseline = 'middle';
-  ctx.fillText('진료실 요약', pad + 20, y + 19);
-
-  ctx.fillStyle = '#64748b';
-  ctx.font = `600 20px ${fontFam}`;
-  ctx.textAlign = 'right';
-  ctx.fillText(`${d.rangeLabel} · ${d.today}`, W - pad, y + 19);
+  ctx.textAlign = 'center';
+  ctx.fillText('진료실 요약', pad + 63, y + 19);
   ctx.textAlign = 'left';
 
-  y += 66;
   ctx.fillStyle = '#0f172a';
-  ctx.font = `900 38px ${fontFam}`;
-  ctx.fillText('마운자로 투약 · 경과 요약 리포트', pad, y);
+  ctx.font = `900 34px ${fontFam}`;
+  ctx.fillText('마운자로 투약 · 경과 요약 리포트', pad + 142, y + 19);
 
-  y += 38;
-  const genderTxt = state.profile.gender === 'female' ? '여성' : '남성';
-  const heightTxt = state.profile.height ? `${state.profile.height}cm` : '미입력';
-  const bmiTxt = d.currentBmi ? ` · BMI ${d.currentBmi}` : '';
-  ctx.fillStyle = '#475569';
-  ctx.font = `600 22px ${fontFam}`;
-  ctx.fillText(`신체: ${genderTxt} / ${heightTxt}${bmiTxt}   |   주기: ${state.regimen.dose}mg / ${state.regimen.interval}일   |   오늘 추정 농도: ${d.todayConc.toFixed(2)}mg`, pad, y);
+  y += 58;
+  ctx.fillStyle = '#64748b';
+  ctx.font = `600 20px ${fontFam}`;
+  ctx.fillText(`기준일: ${d.today} · 조회 구간: ${d.rangeLabel}`, pad, y);
 
-  // Divider
-  y += 30;
-  ctx.strokeStyle = '#e2e8f0';
+  y += 32;
+  ctx.strokeStyle = '#e5e7eb';
   ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(W - pad, y); ctx.stroke();
 
-  // 4 Body KPIs (2x2)
-  y += 28;
-  const kpiW = (contentW - 20) / 2;
-  const kpiH = 104;
-  const kpis = [
-    { label: '체중 변화', val: fmtDelta(d.weightCh, 'kg'), bg: '#f4f6ff', bd: '#d9e0ff', ink: '#312e81' },
-    { label: '체지방량 변화', val: fmtDelta(d.fatCh, 'kg'), bg: '#fff5f6', bd: '#ffdbe2', ink: '#9f1239' },
-    { label: '골격근량 변화', val: fmtDelta(d.muscleCh, 'kg'), bg: '#f1fbf6', bd: '#c9ecdc', ink: '#065f46' },
-    { label: '기초대사량(BMR)', val: fmtDelta(d.bmrCh, 'kcal'), bg: '#fffaf0', bd: '#fce4b6', ink: '#92400e' }
-  ];
-  kpis.forEach((k, i) => {
-    const col = i % 2;
-    const row = Math.floor(i / 2);
-    const kx = pad + col * (kpiW + 20);
-    const ky = y + row * (kpiH + 16);
-    drawClinicRoundedRect(ctx, kx, ky, kpiW, kpiH, 16);
-    ctx.fillStyle = k.bg; ctx.fill();
-    ctx.strokeStyle = k.bd; ctx.lineWidth = 1.5; ctx.stroke();
-    ctx.fillStyle = k.ink;
-    ctx.font = `700 18px ${fontFam}`;
-    ctx.fillText(k.label, kx + 22, ky + 34);
-    ctx.fillStyle = '#0f172a';
-    ctx.font = `900 26px ${fontFam}`;
-    ctx.fillText(k.val, kx + 22, ky + 72);
-  });
+  // Section 1: 기본 정보 및 현재 투약 프로토콜 (2x2 tinted card)
+  y += 26;
+  drawClinicRoundedRect(ctx, pad, y, contentW, sec1H, 20);
+  ctx.fillStyle = accentSoftBg; ctx.fill();
+  ctx.strokeStyle = accentSoftBd; ctx.lineWidth = 1.5; ctx.stroke();
 
-  y += kpiH * 2 + 44;
-
-  // Appetite + Side effects summary box
-  const seBoxH = 92 + seLines.length * 32;
-  drawClinicRoundedRect(ctx, pad, y, contentW, seBoxH, 16);
-  ctx.fillStyle = '#f8fafc'; ctx.fill();
-  ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1.5; ctx.stroke();
-
-  const appTxt = d.avgAppetite != null ? `평균 ${d.avgAppetite} / 5점 (${d.appetiteEntries.length}일 기록)` : '기록 없음';
-  ctx.fillStyle = '#334155';
-  ctx.font = `800 20px ${fontFam}`;
-  ctx.fillText(`식욕 억제 체감: ${appTxt}`, pad + 24, y + 36);
-
-  ctx.fillStyle = '#334155';
-  ctx.font = `800 20px ${fontFam}`;
-  ctx.fillText('주요 부작용 기록:', pad + 24, y + 72);
-  ctx.fillStyle = '#475569';
-  ctx.font = `600 20px ${fontFam}`;
-  seLines.forEach((line, idx) => {
-    ctx.fillText(line, pad + 24, y + 104 + idx * 32);
-  });
-
-  y += seBoxH + 34;
-
-  // Recent injections list
   ctx.fillStyle = '#0f172a';
-  ctx.font = `800 24px ${fontFam}`;
-  ctx.fillText(`최근 투약 내역 (${d.filteredInj.length}회 중 최신 ${recentInj.length}건)`, pad, y);
-  y += 22;
+  ctx.font = `800 23px ${fontFam}`;
+  ctx.fillText('1. 기본 정보 및 현재 투약 프로토콜', pad + 26, y + 38);
 
-  if (recentInj.length === 0) {
-    drawClinicRoundedRect(ctx, pad, y, contentW, 48, 12);
-    ctx.fillStyle = '#f8fafc'; ctx.fill();
+  const genderTxt = state.profile.gender === 'female' ? '여성' : '남성';
+  const heightTxt = state.profile.height ? `${state.profile.height}cm` : '미입력';
+  const bmiTxt = d.currentBmi ? ` (BMI ${d.currentBmi})` : '';
+  const protoItems = [
+    { label: '성별 / 신장 / BMI', val: `${genderTxt} · ${heightTxt}${bmiTxt}`, color: '#0f172a' },
+    { label: '현재 설정 주기', val: `${state.regimen.dose}mg / ${state.regimen.interval}일`, color: accent },
+    { label: '오늘 추정 체내 농도', val: `${d.todayConc.toFixed(2)} mg`, color: '#0f172a' },
+    { label: '구간 투약 / 전체 누적', val: `${d.filteredInj.length}회 / 총 ${d.allInjCount}회`, color: '#0f172a' }
+  ];
+  const cellW = (contentW - 52 - 18) / 2;
+  const cellH = 82;
+  protoItems.forEach((it, i) => {
+    const col = i % 2, row = Math.floor(i / 2);
+    const cx = pad + 26 + col * (cellW + 18);
+    const cy = y + 66 + row * (cellH + 16);
+    drawClinicRoundedRect(ctx, cx, cy, cellW, cellH, 14);
+    ctx.fillStyle = '#ffffff'; ctx.fill();
+    ctx.strokeStyle = accentSoftBd; ctx.lineWidth = 1; ctx.stroke();
     ctx.fillStyle = '#64748b';
-    ctx.font = `600 20px ${fontFam}`;
-    ctx.fillText('해당 기간 내 투약 기록이 없습니다.', pad + 20, y + 25);
-    y += 60;
-  } else {
-    recentInj.forEach((inj, idx) => {
-      const ry = y + idx * 46;
-      if (idx % 2 === 0) {
-        drawClinicRoundedRect(ctx, pad, ry, contentW, 40, 10);
-        ctx.fillStyle = '#f8fafc'; ctx.fill();
-      }
-      ctx.fillStyle = '#0f172a';
-      ctx.font = `700 20px ${fontFam}`;
-      ctx.fillText(inj.date, pad + 18, ry + 21);
+    ctx.font = `600 17px ${fontFam}`;
+    ctx.fillText(it.label, cx + 20, cy + 28);
+    ctx.fillStyle = it.color;
+    ctx.font = `800 24px ${fontFam}`;
+    ctx.fillText(it.val, cx + 20, cy + 58);
+  });
 
-      ctx.fillStyle = '#4338ca';
-      ctx.font = `800 20px ${fontFam}`;
-      const kpTxt = inj.penType === 'kwikpen' ? ` (퀵펜 ${inj.kwikpenDose}mg/${inj.clicks}클릭)` : '';
-      ctx.fillText(`${inj.dose}mg${kpTxt}`, pad + 185, ry + 21);
+  // Section 2: 체중 · 체성분 변화 (4 horizontal rows + 목표 체중)
+  y += sec1H + 22;
+  drawClinicRoundedRect(ctx, pad, y, contentW, sec2H, 20);
+  ctx.fillStyle = '#ffffff'; ctx.fill();
+  ctx.strokeStyle = '#e5e7eb'; ctx.lineWidth = 1.5; ctx.stroke();
 
-      if (inj.memo) {
-        ctx.fillStyle = '#64748b';
-        ctx.font = `500 18px ${fontFam}`;
-        ctx.textAlign = 'right';
-        ctx.fillText(String(inj.memo).slice(0, 26), W - pad - 18, ry + 21);
-        ctx.textAlign = 'left';
-      }
-    });
-    y += recentInj.length * 46 + 18;
+  ctx.fillStyle = '#0f172a';
+  ctx.font = `800 23px ${fontFam}`;
+  ctx.fillText(`2. 체중 · 체성분 변화 (${d.filteredBody.length}일 측정)`, pad + 26, y + 38);
+
+  if (state.goalWeight) {
+    ctx.fillStyle = accent;
+    ctx.font = `800 20px ${fontFam}`;
+    ctx.textAlign = 'right';
+    ctx.fillText(`목표 체중 ${state.goalWeight}kg`, W - pad - 26, y + 38);
+    ctx.textAlign = 'left';
   }
 
-  // Footer
-  ctx.strokeStyle = '#e2e8f0';
-  ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.moveTo(pad, H - 96); ctx.lineTo(W - pad, H - 96); ctx.stroke();
+  const bodyRows = [
+    { label: '체중 변화', val: fmtDelta(d.weightCh, 'kg') },
+    { label: '체지방량 변화', val: fmtDelta(d.fatCh, 'kg') },
+    { label: '골격근량 변화', val: fmtDelta(d.muscleCh, 'kg') },
+    { label: '기초대사량(BMR)', val: fmtDelta(d.bmrCh, 'kcal') }
+  ];
+  bodyRows.forEach((r, idx) => {
+    const ry = y + 66 + idx * 50;
+    drawClinicRoundedRect(ctx, pad + 26, ry, contentW - 52, 42, 10);
+    ctx.fillStyle = '#f8fafc'; ctx.fill();
+    ctx.fillStyle = '#475569';
+    ctx.font = `600 19px ${fontFam}`;
+    ctx.fillText(r.label, pad + 44, ry + 22);
+    ctx.fillStyle = '#0f172a';
+    ctx.font = `800 20px ${fontFam}`;
+    ctx.textAlign = 'right';
+    ctx.fillText(r.val, W - pad - 44, ry + 22);
+    ctx.textAlign = 'left';
+  });
+
+  // Section 3: 투약 이력 및 용량 변화 (table: 투약일 / 용량 / 펜 유형 / 부위 · 메모)
+  y += sec2H + 22;
+  drawClinicRoundedRect(ctx, pad, y, contentW, sec3H, 20);
+  ctx.fillStyle = '#ffffff'; ctx.fill();
+  ctx.strokeStyle = '#e5e7eb'; ctx.lineWidth = 1.5; ctx.stroke();
 
   ctx.fillStyle = '#0f172a';
-  ctx.font = `800 20px ${fontFam}`;
-  ctx.fillText('마즌자로 · 마운자로 체내농도 & 체성분 트래커', pad, H - 62);
+  ctx.font = `800 23px ${fontFam}`;
+  ctx.fillText('3. 투약 이력 및 용량 변화', pad + 26, y + 38);
+  if (d.doseFlow) {
+    ctx.fillStyle = accent;
+    ctx.font = `800 19px ${fontFam}`;
+    ctx.textAlign = 'right';
+    ctx.fillText(`용량 흐름: ${d.doseFlow}`, W - pad - 26, y + 38);
+    ctx.textAlign = 'left';
+  }
+
+  const thY = y + 64;
+  drawClinicRoundedRect(ctx, pad + 26, thY, contentW - 52, 38, 8);
+  ctx.fillStyle = '#f8fafc'; ctx.fill();
+  const cols = [pad + 44, pad + 270, pad + 430, pad + 610];
   ctx.fillStyle = '#64748b';
+  ctx.font = `700 17px ${fontFam}`;
+  ctx.fillText('투약일', cols[0], thY + 20);
+  ctx.fillText('용량', cols[1], thY + 20);
+  ctx.fillText('펜 유형', cols[2], thY + 20);
+  ctx.fillText('부위 / 메모', cols[3], thY + 20);
+
+  if (recentInj.length === 0) {
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = `600 18px ${fontFam}`;
+    ctx.fillText('해당 기간 내 투약 기록이 없습니다.', cols[0], thY + 62);
+  } else {
+    const dayNames = ['일', '월', '화', '수', '목', '금', '토'];
+    const siteMap = {
+      abdomen_left: '복부 왼쪽', abdomen_right: '복부 오른쪽',
+      thigh_left: '허벅지 왼쪽', thigh_right: '허벅지 오른쪽',
+      arm_left: '팔뚝 왼쪽', arm_right: '팔뚝 오른쪽'
+    };
+    recentInj.forEach((inj, idx) => {
+      const ry = thY + 42 + idx * 50;
+      if (idx > 0) {
+        ctx.strokeStyle = '#f1f5f9'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(pad + 26, ry - 4); ctx.lineTo(W - pad - 26, ry - 4); ctx.stroke();
+      }
+      let dateTxt = inj.date || '-';
+      try {
+        const dt = new Date(inj.date + 'T00:00:00');
+        if (!isNaN(dt.getTime())) dateTxt = `${inj.date} (${dayNames[dt.getDay()]})`;
+      } catch (_) {}
+      const penTxt = inj.penType === 'kwikpen'
+        ? `퀵펜 ${inj.clicks ? `${inj.clicks}클릭` : ''}`.trim()
+        : '프리필드';
+      const siteTxt = (inj.site && siteMap[inj.site]) ? siteMap[inj.site] : (inj.site || '');
+      const memoTxt = [siteTxt, inj.memo].filter(Boolean).join(' · ') || '-';
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = `700 18px ${fontFam}`;
+      ctx.fillText(dateTxt, cols[0], ry + 20);
+      ctx.fillStyle = accent;
+      ctx.font = `800 18px ${fontFam}`;
+      ctx.fillText(`${inj.dose} mg`, cols[1], ry + 20);
+      ctx.fillStyle = '#334155';
+      ctx.font = `600 18px ${fontFam}`;
+      ctx.fillText(penTxt, cols[2], ry + 20);
+      ctx.fillStyle = '#64748b';
+      ctx.font = `500 17px ${fontFam}`;
+      ctx.fillText(String(memoTxt).slice(0, 22), cols[3], ry + 20);
+    });
+  }
+
+  // Section 4: 식욕 억제 체감 · 부작용 요약
+  y += sec3H + 22;
+  drawClinicRoundedRect(ctx, pad, y, contentW, sec4H, 20);
+  ctx.fillStyle = '#f8fafc'; ctx.fill();
+  ctx.strokeStyle = '#e5e7eb'; ctx.lineWidth = 1.5; ctx.stroke();
+
+  ctx.fillStyle = '#0f172a';
+  ctx.font = `800 22px ${fontFam}`;
+  ctx.fillText('4. 식욕 억제 체감 · 부작용 기록', pad + 26, y + 36);
+
+  ctx.fillStyle = '#334155';
+  ctx.font = `700 19px ${fontFam}`;
+  ctx.fillText(`식욕 억제 체감: ${appTxt}`, pad + 26, y + 74);
+
+  ctx.fillStyle = '#334155';
+  ctx.font = `700 19px ${fontFam}`;
+  ctx.fillText('주요 부작용:', pad + 26, y + 108);
+  ctx.fillStyle = '#475569';
   ctx.font = `600 19px ${fontFam}`;
+  seLines.forEach((line, idx) => {
+    ctx.fillText(line, pad + 26, y + 140 + idx * 30);
+  });
+
+  // Footer
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = `500 16px ${fontFam}`;
+  ctx.fillText('* 본 요약은 환자 자가 기록(마즌자로)이며, 체내 농도는 반감기 5일 기준 참고 추정치입니다.', pad, H - 72);
+  ctx.fillStyle = '#0f172a';
+  ctx.font = `800 18px ${fontFam}`;
+  ctx.fillText('마즌자로 · 마운자로 체내농도 & 체성분 트래커', pad, H - 44);
+  ctx.fillStyle = '#64748b';
+  ctx.font = `600 17px ${fontFam}`;
   ctx.textAlign = 'right';
-  ctx.fillText('https://majeunjaro.github.io', W - pad, H - 62);
+  ctx.fillText('https://majeunjaro.github.io', W - pad, H - 44);
   ctx.textAlign = 'left';
 
   return { canvas, today: d.today };
