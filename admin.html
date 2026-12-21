@@ -454,6 +454,7 @@
             <button type="button" data-sync-filter="noapi" onclick="setSyncFilter('noapi')" class="sync-filter-btn px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700">미등록</button>
             <button type="button" data-sync-filter="Google" onclick="setSyncFilter('Google')" class="sync-filter-btn px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700">Google</button>
             <button type="button" data-sync-filter="카카오" onclick="setSyncFilter('카카오')" class="sync-filter-btn px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700">카카오</button>
+            <button type="button" data-sync-filter="익명" onclick="setSyncFilter('익명')" class="sync-filter-btn px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700">익명</button>
           </div>
           <div class="flex items-center gap-1.5">
             <select id="sync-sort-select" onchange="renderSyncActivityUI()" class="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-700 text-slate-200 text-[11px] font-bold">
@@ -1682,13 +1683,15 @@
       const funnelEl = document.getElementById('sync-funnel-bar');
       if (funnelEl) {
         const totalUsers = syncDocs.length;
+        const anonUsers = syncDocs.filter(u => u.provider === '익명').length;
+        const loginUsers = totalUsers - anonUsers;
         const activeRecUsers = syncDocs.filter(u => Number(u.totalRecords || 0) >= 1).length;
         const apiRate = totalUsers > 0 ? Math.round((apiKeyUsers / totalUsers) * 100) : 0;
         const recRate = totalUsers > 0 ? Math.round((activeRecUsers / totalUsers) * 100) : 0;
         const apiErrToday = Number(todayDoc.evt_api_error_free_tier || 0);
         const syncErrToday = Number(todayDoc.evt_sync_error || 0);
         funnelEl.innerHTML = [
-          `<span class="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 text-slate-300 font-bold">로그인 <strong class="text-white">${totalUsers}명</strong></span>`,
+          `<span class="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 text-slate-300 font-bold">전체 <strong class="text-white">${totalUsers}명</strong> <span class="text-slate-400 font-semibold">(로그인 ${loginUsers} · 익명 ${anonUsers})</span></span>`,
           `<span class="text-slate-500">→</span>`,
           `<span class="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 text-slate-300 font-bold">기록 1건+ <strong class="text-emerald-300">${activeRecUsers}명 (${recRate}%)</strong></span>`,
           `<span class="text-slate-500">→</span>`,
@@ -1705,6 +1708,7 @@
         if (fMode === 'noapi') return u.hasApiKey !== true;
         if (fMode === 'Google') return (u.provider || 'Google') === 'Google';
         if (fMode === '카카오') return u.provider === '카카오';
+        if (fMode === '익명') return u.provider === '익명';
         return true;
       });
       if (sMode === 'records') rows.sort((a, b) => Number(b.totalRecords || 0) - Number(a.totalRecords || 0));
@@ -1725,7 +1729,12 @@
 
       listEl.innerHTML = rows.map(u => {
         const isKakao = u.provider === '카카오';
-        const badgeCls = isKakao ? 'bg-amber-300/90 text-slate-950' : 'bg-sky-500/20 text-sky-300 border border-sky-500/30';
+        const isAnon = u.provider === '익명';
+        const badgeCls = isKakao
+          ? 'bg-amber-300/90 text-slate-950'
+          : isAnon
+            ? 'bg-slate-700/80 text-slate-200 border border-slate-600'
+            : 'bg-sky-500/20 text-sky-300 border border-sky-500/30';
         const hasKey = u.hasApiKey === true;
         const absTime = fmtAbs(u.lastSyncMs);
         const kstToday = new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);

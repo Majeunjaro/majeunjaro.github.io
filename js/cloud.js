@@ -483,6 +483,72 @@ function getLocalHasApiKey() {
   }
 }
 
+const ANON_SYNC_ID_KEY = 'mj_anon_sync_id_v1';
+let anonSyncTimer = null;
+
+function getOrCreateAnonSyncId() {
+  try {
+    let id = String(localStorage.getItem(ANON_SYNC_ID_KEY) || '').trim();
+    if (!/^anon_[a-zA-Z0-9_-]{8,40}$/.test(id)) {
+      const rand = (typeof crypto !== 'undefined' && crypto.randomUUID)
+        ? crypto.randomUUID().replace(/-/g, '').slice(0, 16)
+        : Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+      id = `anon_${rand}`;
+      localStorage.setItem(ANON_SYNC_ID_KEY, id);
+    }
+    return id;
+  } catch (_) {
+    return '';
+  }
+}
+
+async function writeAnonActivitySnapshot(incrementAi = false) {
+  if (!db || window.__MJ_DEMO_MODE__) return;
+  if (currentUser && !currentUser.isAnonymous) return;
+  try {
+    const anonId = getOrCreateAnonSyncId();
+    if (!anonId) return;
+    const data = (typeof window.exportStatePayload === 'function' ? window.exportStatePayload(false) : {}) || {};
+    const injCount = Array.isArray(data.injections) ? data.injections.length : 0;
+    const bodyCount = Array.isArray(data.bodyLogs) ? data.bodyLogs.length : 0;
+    const mealCount = data.mealLogs && typeof data.mealLogs === 'object'
+      ? Object.values(data.mealLogs).reduce((s, arr) => s + (Array.isArray(arr) ? arr.length : 0), 0) : 0;
+    const workoutCount = data.workoutLogs && typeof data.workoutLogs === 'object'
+      ? Object.values(data.workoutLogs).reduce((s, arr) => s + (Array.isArray(arr) ? arr.length : 0), 0) : 0;
+    const photoCount = Array.isArray(data.bodyLogs)
+      ? data.bodyLogs.filter(b => b && (b.photoDataUrl || b.photoUrl)).length : 0;
+    const totalRecords = injCount + bodyCount + mealCount + workoutCount;
+    const hasApiKey = getLocalHasApiKey();
+    // 필터: 실제 기록 1건 이상 또는 개인 API 키 등록 익명 사용자만 집계
+    if (totalRecords < 1 && !hasApiKey && !incrementAi) return;
+    const now = new Date();
+    const localToday = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const docData = {
+      uid: anonId,
+      provider: '익명',
+      maskedName: `익명-${anonId.slice(-4).toUpperCase()}`,
+      injCount,
+      bodyCount,
+      mealCount,
+      workoutCount,
+      photoCount,
+      totalRecords,
+      hasApiKey,
+      lastSyncMs: Date.now(),
+      todayKey: (typeof getTodayStr === 'function' ? getTodayStr() : localToday),
+      updatedAt: serverTimestamp()
+    };
+    if (incrementAi) docData.aiTotalCount = increment(1);
+    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'sync_activity', anonId), docData, { merge: true });
+  } catch (_) {}
+}
+
+function scheduleAnonActivitySync() {
+  if (window.__MJ_DEMO_MODE__ || !db || (currentUser && !currentUser.isAnonymous)) return;
+  clearTimeout(anonSyncTimer);
+  anonSyncTimer = setTimeout(() => writeAnonActivitySnapshot(false), 5000);
+}
+
 async function writeSyncActivitySnapshot(user, payload = null, incrementSync = false, incrementAi = false) {
   if (!db || !user || user.isAnonymous) return;
   try {
@@ -749,7 +815,12 @@ window.CloudSync = {
     trackCustomEvent(eventKey);
   },
   schedulePush() {
-    if (window.__MJ_DEMO_MODE__ || isRemoteUpdating || !db || !currentUser || (configSource !== 'env' && currentUser.isAnonymous)) return;
+    if (window.__MJ_DEMO_MODE__ || isRemoteUpdating || !db) return;
+    if (!currentUser || currentUser.isAnonymous) {
+      scheduleAnonActivitySync();
+      return;
+    }
+    if (configSource !== 'env' && currentUser.isAnonymous) return;
     clearTimeout(pushTimer);
     pushTimer = setTimeout(() => pushToCloud(false), 3500);
   },
@@ -843,8 +914,11 @@ window.CloudSync = {
   },
   pushNow(m) { pushToCloud(m); },
   pullNow(m) { pullFromCloud(m); },
-  refreshSyncActivity() { if (currentUser) writeSyncActivitySnapshot(currentUser, null, false, false); },
-  recordUserAiUsage() { if (currentUser && !currentUser.isAnonymous) writeSyncActivitySnapshot(currentUser, null, false, true); },
+  refreshSyncActivity() { if (currentUser && !currentUser.isAnonymous) writeSyncActivitySnapshot(currentUser, null, false, false); else writeAnonActivitySnapshot(false); },
+  recordUserAiUsage() {
+    if (currentUser && !currentUser.isAnonymous) writeSyncActivitySnapshot(currentUser, null, false, true);
+    else writeAnonActivitySnapshot(true);
+  },
   renderModal() { updateAuthUI(); },
   getSavedConfigText() {
     try { return localStorage.getItem(CUSTOM_CLOUD_CFG_KEY) || ''; } catch { return ''; }
