@@ -1254,9 +1254,17 @@ function toggleQuickProfileBox(forceOpen) {
   if (open) {
     const gEl = document.getElementById('qp-gender');
     const hEl = document.getElementById('qp-height');
+    const cwEl = document.getElementById('qp-current-weight');
     const wEl = document.getElementById('qp-goal-weight');
     if (gEl) gEl.value = state.profile?.gender === 'female' ? 'female' : 'male';
     if (hEl) hEl.value = state.profile?.height || '';
+    if (cwEl) {
+      const sorted = Array.isArray(state.bodyLogs)
+        ? [...state.bodyLogs].filter(b => Number(b.weight) > 0).sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')))
+        : [];
+      const latest = sorted.length ? sorted[sorted.length - 1] : null;
+      cwEl.value = latest ? latest.weight : '';
+    }
     if (wEl) wEl.value = state.goalWeight || '';
   }
 }
@@ -1264,17 +1272,30 @@ function toggleQuickProfileBox(forceOpen) {
 function saveQuickProfileFromModal() {
   const gVal = document.getElementById('qp-gender')?.value === 'female' ? 'female' : 'male';
   const hRaw = parseFloat(document.getElementById('qp-height')?.value || '');
+  const cwRaw = parseFloat(document.getElementById('qp-current-weight')?.value || '');
   const wRaw = parseFloat(document.getElementById('qp-goal-weight')?.value || '');
   if (!isNaN(hRaw) && (hRaw < 100 || hRaw > 230)) {
     showToast('키는 100 ~ 230cm 사이로 입력해 주세요.', 'error');
     return;
   }
+  if (!isNaN(cwRaw) && (cwRaw < 20 || cwRaw > 250)) {
+    showToast('현재 체중은 20 ~ 250kg 사이로 입력해 주세요.', 'error');
+    return;
+  }
   state.profile = normalizeProfile({ gender: gVal, height: isNaN(hRaw) ? null : hRaw });
   state.goalWeight = (!isNaN(wRaw) && wRaw >= 30 && wRaw <= 250) ? Number(wRaw.toFixed(1)) : null;
+  if (!isNaN(cwRaw) && cwRaw >= 20 && cwRaw <= 250) {
+    const roundedW = Number(cwRaw.toFixed(1));
+    const today = (typeof getTodayStr === 'function') ? getTodayStr() : new Date().toISOString().slice(0, 10);
+    if (!Array.isArray(state.bodyLogs)) state.bodyLogs = [];
+    const existing = state.bodyLogs.find(b => b.date === today);
+    if (existing) existing.weight = roundedW;
+    else state.bodyLogs.push({ id: `body-${Date.now()}`, date: today, weight: roundedW });
+  }
   saveAll();
   if (typeof renderAll === 'function') renderAll();
   toggleQuickProfileBox(false);
-  showToast('내 신체정보를 저장했습니다.');
+  showToast('내 신체정보를 저장하고 동기화했어요.');
 }
 
 // =========================================================================
