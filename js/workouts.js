@@ -784,3 +784,244 @@ function renderDashboardWorkoutCard() {
       <span>최근 7일 합계: <strong class="text-slate-900">${wk.minutes}분 · ${wk.calories.toLocaleString()} kcal</strong></span>
     </div>`;
 }
+
+
+// ===== 갤럭시 워치 · 삼성 헬스 (Health Connect) 클라우드 브릿지 연동 =====
+const HC_CODE_CACHE_KEY = 'mj_hc_sync_code_v1';
+const HC_LAST_PULL_KEY = 'mj_hc_last_pull_v1';
+const HC_STRENGTH_TYPE_CODES = new Set([52, 70, 79, 80, 14]); // pilates, strength, weightlifting, calisthenics, cross-fit
+
+function getHealthSyncBaseUrl() {
+  return (typeof MJ_AI_PROXY_URL === 'string' && MJ_AI_PROXY_URL)
+    ? MJ_AI_PROXY_URL.replace(/\/+$/, '')
+    : 'https://majeunjaro-ai-proxy.myongkkoyariong.workers.dev';
+}
+
+function updateHealthConnectCardUI(code, statusText) {
+  const badge = document.getElementById('hc-sync-code-badge');
+  const copyBtn = document.getElementById('hc-copy-btn');
+  const statusEl = document.getElementById('hc-sync-status');
+  const savedCode = code !== undefined ? code : (localStorage.getItem(HC_CODE_CACHE_KEY) || '');
+  if (badge) {
+    if (savedCode) {
+      badge.textContent = savedCode;
+      badge.classList.remove('hidden');
+      if (copyBtn) copyBtn.classList.remove('hidden');
+    } else {
+      badge.classList.add('hidden');
+      if (copyBtn) copyBtn.classList.add('hidden');
+    }
+  }
+  if (statusEl && statusText !== undefined) {
+    statusEl.textContent = statusText;
+  } else if (statusEl && !statusEl.textContent) {
+    const last = localStorage.getItem(HC_LAST_PULL_KEY);
+    statusEl.textContent = last ? `마지막 동기화: ${last}` : '구글·카카오 로그인 후 코드를 발급해 브릿지 앱에 입력하세요.';
+  }
+}
+
+async function getHealthSyncAuthHeader() {
+  const idToken = typeof window.CloudSync?.getAiIdToken === 'function'
+    ? await window.CloudSync.getAiIdToken()
+    : null;
+  if (!idToken) return null;
+  return { 'Authorization': `Bearer ${idToken}` };
+}
+
+async function issueHealthSyncCode() {
+  const auth = await getHealthSyncAuthHeader();
+  if (!auth) {
+    showToast('먼저 구글 또는 카카오 로그인을 해주세요.', 'error');
+    return;
+  }
+  const btn = document.getElementById('hc-pair-btn');
+  if (btn) { btn.disabled = true; btn.textContent = '발급 중...'; }
+  try {
+    const res = await fetch(`${getHealthSyncBaseUrl()}/health-sync/pair`, {
+      method: 'POST',
+      headers: { ...auth, 'Content-Type': 'application/json' }
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data?.code) {
+      throw new Error(data?.message || `HTTP ${res.status}`);
+    }
+    localStorage.setItem(HC_CODE_CACHE_KEY, data.code);
+    updateHealthConnectCardUI(data.code, `연동 코드(${data.code})가 준비되었습니다. 브릿지 앱에 붙여넣으세요.`);
+    showToast(`연동 코드 발급 완료: ${data.code}`);
+  } catch (err) {
+    updateHealthConnectCardUI(undefined, `코드 발급 실패: ${err.message || '서버 /health-sync 설정을 확인하세요.'}`);
+    showToast('연동 코드 발급 실패', 'error');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '🔑 연동 코드 발급/보기'; }
+  }
+}
+
+async function copyHealthSyncCode() {
+  const code = localStorage.getItem(HC_CODE_CACHE_KEY) || '';
+  if (!code) {
+    showToast('먼저 연동 코드를 발급해 주세요.', 'error');
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(code);
+    showToast(`연동 코드 ${code} 복사 완료!`);
+  } catch (_) {
+    showToast(`코드: ${code} (직접 복사해 주세요)`);
+  }
+}
+
+function applyHealthConnectPayload(data) {
+  const today = getTodayStr();
+  let addedWorkouts = 0;
+  let updatedSteps = false;
+  let weightMsg = '';
+
+  const map = getWorkoutLogsMap();
+  const seenExternalIds = new Set();
+  Object.values(map).forEach(arr => {
+    if (!Array.isArray(arr)) return;
+    arr.forEach(w => { if (w && w.externalId) seenExternalIds.add(w.externalId); });
+  });
+
+  // 1) 운동 세션 추가 (externalId 중복 제거)
+  const workouts = Array.isArray(data?.workouts) ? data.workouts : [];
+  workouts.forEach(w => {
+    const extId = String(w?.externalId || '').trim();
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(String(w?.date || '')) ? w.date : today;
+    if (extId && seenExternalIds.has(extId)) return;
+
+    const minutes = Math.max(0, Math.round(Number(w?.durationMin) || 0));
+    const calories = Math.max(0, Math.round(Number(w?.calories) || 0));
+    if (minutes === 0 && calories === 0) return;
+
+    if (!Array.isArray(map[date])) map[date] = [];
+    const typeCode = Number(w?.typeCode || 0);
+    const isStrength = HC_STRENGTH_TYPE_CODES.has(typeCode);
+    map[date].push({
+      id: 'w_hc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      externalId: extId || undefined,
+      source: 'health_connect',
+      date,
+      name: String(w?.name || '헬스 커넥트 운동').trim(),
+      type: isStrength ? 'strength' : 'cardio',
+      minutes,
+      calories,
+      steps: 0,
+      distanceKm: 0,
+      memo: '삼성 헬스(헬스 커넥트) 자동 연동'
+    });
+    if (extId) seenExternalIds.add(extId);
+    addedWorkouts++;
+  });
+
+  // 2) 오늘 걸음 수 (하루 1개 요약 레코드로 갱신)
+  const todaySteps = Math.max(0, Math.round(Number(data?.todaySteps) || 0));
+  if (todaySteps > 0) {
+    const stepsDate = /^\d{4}-\d{2}-\d{2}$/.test(String(data?.todayStepsDate || '')) ? data.todayStepsDate : today;
+    const stepsExtId = `hc_steps_${stepsDate}`;
+    if (!Array.isArray(map[stepsDate])) map[stepsDate] = [];
+    const existingStep = map[stepsDate].find(x => x && x.externalId === stepsExtId);
+    if (existingStep) {
+      if (existingStep.steps !== todaySteps) {
+        existingStep.steps = todaySteps;
+        updatedSteps = true;
+      }
+    } else {
+      map[stepsDate].push({
+        id: 'w_hc_steps_' + stepsDate,
+        externalId: stepsExtId,
+        source: 'health_connect',
+        date: stepsDate,
+        name: '일일 걸음 수 (헬스 커넥트)',
+        type: 'cardio',
+        minutes: 0,
+        calories: 0,
+        steps: todaySteps,
+        distanceKm: 0,
+        memo: '삼성 헬스 걸음 수 자동 반영'
+      });
+      updatedSteps = true;
+    }
+  }
+
+  // 3) 최근 체중 동기화 (인바디 상세 기록이 있는 날짜는 덮어쓰지 않음)
+  const rawW = data?.latestWeightKg;
+  const weightVal = rawW !== null && rawW !== undefined && rawW !== '' ? Number(rawW) : NaN;
+  if (Number.isFinite(weightVal) && weightVal >= 20 && weightVal <= 300) {
+    const roundedW = Number(weightVal.toFixed(1));
+    const wDate = /^\d{4}-\d{2}-\d{2}$/.test(String(data?.latestWeightDate || '')) ? data.latestWeightDate : today;
+    if (!Array.isArray(state.bodyLogs)) state.bodyLogs = [];
+    const existingBody = state.bodyLogs.find(b => b && b.date === wDate);
+    if (!existingBody) {
+      state.bodyLogs.push({
+        id: 'body-hc-' + wDate,
+        date: wDate,
+        weight: roundedW,
+        source: 'health_connect',
+        memo: '삼성 헬스(헬스 커넥트) 연동'
+      });
+      weightMsg = `체중 ${roundedW}kg 추가`;
+    } else if (!existingBody.muscle && !existingBody.fat && Math.abs(Number(existingBody.weight) - roundedW) >= 0.05) {
+      existingBody.weight = roundedW;
+      weightMsg = `체중 ${roundedW}kg 갱신`;
+    }
+  }
+
+  if (addedWorkouts > 0 || updatedSteps || weightMsg) {
+    saveAll();
+    renderWorkoutsSection();
+    if (typeof renderDashboard === 'function') renderDashboard();
+    if (typeof renderUnifiedCalendars === 'function') renderUnifiedCalendars();
+    if (typeof renderBodySection === 'function') renderBodySection();
+  }
+  return { addedWorkouts, updatedSteps, weightMsg };
+}
+
+async function pullHealthConnectData(silent = false) {
+  const auth = await getHealthSyncAuthHeader();
+  if (!auth) {
+    if (!silent) showToast('먼저 구글 또는 카카오 로그인을 해주세요.', 'error');
+    return;
+  }
+  const btn = document.getElementById('hc-pull-btn');
+  if (btn && !silent) { btn.disabled = true; btn.textContent = '가져오는 중...'; }
+  try {
+    const res = await fetch(`${getHealthSyncBaseUrl()}/health-sync`, {
+      method: 'GET',
+      headers: auth
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json?.message || `HTTP ${res.status}`);
+
+    if (json?.code) {
+      localStorage.setItem(HC_CODE_CACHE_KEY, json.code);
+    }
+    if (!json?.data) {
+      updateHealthConnectCardUI(json?.code || undefined, '아직 브릿지 앱에서 전송된 기록이 없습니다. 앱에서 3번(전송)을 눌러주세요.');
+      if (!silent) showToast('전송된 헬스 커넥트 데이터가 없습니다.');
+      return;
+    }
+    const { addedWorkouts, updatedSteps, weightMsg } = applyHealthConnectPayload(json.data);
+    const stamp = new Date().toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    localStorage.setItem(HC_LAST_PULL_KEY, stamp);
+
+    const parts = [];
+    if (addedWorkouts > 0) parts.push(`운동 ${addedWorkouts}건 추가`);
+    if (updatedSteps) parts.push('걸음 수 반영');
+    if (weightMsg) parts.push(weightMsg);
+    const summary = parts.length > 0 ? parts.join(' · ') : '이미 모두 최신 상태입니다';
+    updateHealthConnectCardUI(json?.code || undefined, `동기화 완료 (${stamp}) — ${summary}`);
+    if (!silent) showToast(`헬스 커넥트: ${summary}`);
+  } catch (err) {
+    if (!silent) {
+      updateHealthConnectCardUI(undefined, `동기화 실패: ${err.message || '서버 확인 필요'}`);
+      showToast('헬스 커넥트 가져오기 실패', 'error');
+    }
+  } finally {
+    if (btn && !silent) { btn.disabled = false; btn.textContent = '🔄 운동·체중 가져오기'; }
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  updateHealthConnectCardUI();
+});
