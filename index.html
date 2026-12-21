@@ -2304,7 +2304,10 @@
         <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
           <div class="flex items-center justify-between mb-4">
             <h3 class="text-base font-bold text-slate-900">체성분 기록 & 사진 앨범 (<span id="body-count">0</span>건)</h3>
-            <span class="text-xs text-slate-500">사진 클릭 시 크게 보기</span>
+            <div class="flex items-center gap-2 flex-wrap">
+              <button type="button" onclick="if(typeof pullHealthConnectData==='function')pullHealthConnectData()" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-[11px] font-bold transition-colors">🔄 삼성헬스 체중 동기화</button>
+              <span class="text-xs text-slate-500">사진 클릭 시 크게 보기</span>
+            </div>
           </div>
           <div id="body-list" class="space-y-2.5"></div>
           <div class="flex items-center gap-2 mt-3">
@@ -3872,9 +3875,9 @@
   <script src="./js/injections.js?v=20261221c"></script>
   <script src="./js/stock.js?v=20261222b"></script>
   <script src="./js/simulator.js?v=20261221a"></script>
-  <script src="./js/body.js?v=20261222j"></script>
+  <script src="./js/body.js?v=20261222k"></script>
   <script src="./js/meals.js?v=20261222r"></script>
-  <script src="./js/workouts.js?v=20261222d"></script>
+  <script src="./js/workouts.js?v=20261222e"></script>
   <script src="./js/demo.js?v=20261222b"></script>
   <script type="module" src="./js/cloud.js?v=20261222j"></script>
   <script>

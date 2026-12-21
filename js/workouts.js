@@ -972,7 +972,7 @@ function applyHealthConnectPayload(data) {
     renderWorkoutsSection();
     if (typeof renderDashboard === 'function') renderDashboard();
     if (typeof renderUnifiedCalendars === 'function') renderUnifiedCalendars();
-    if (typeof renderBodySection === 'function') renderBodySection();
+    if (typeof renderBody === 'function') renderBody();
   }
   return { addedWorkouts, updatedSteps, weightMsg };
 }

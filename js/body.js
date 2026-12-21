@@ -1724,6 +1724,7 @@ function renderBody(disableAnim = false) {
             <div class="flex items-center gap-1.5 flex-wrap">
               <span class="font-bold text-sm">${log.date} (${getDayKor(log.date)})</span>
               <span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[11px] font-bold">농도 ${conc.toFixed(1)}mg</span>
+              ${log.source === 'health_connect' ? `<span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200/70 text-[10px] font-extrabold">⌚ 삼성헬스 연동</span>` : ''}
               ${log.inbodyAnomaly ? `<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-extrabold">⚠️ 인바디 오류 제외 (체중만 반영)</span>` : ''}
             </div>
             <div class="flex flex-wrap gap-x-2.5 mt-1 text-xs">
