@@ -1723,7 +1723,7 @@ async function shareWeeklyCard() {
 // ===== 대시보드 홈 순서 · 표시/숨김 커스터마이저 (localStorage 영구 저장) =====
 const DASH_LAYOUT_KEY = 'mj_dash_layout_v1';
 const DEFAULT_DASH_LAYOUT = [
-  { id: 'hero', label: '토스 홈 히어로 · 빠른 버튼 · 내 현황', group: '상단', visible: true },
+  { id: 'hero', label: '다음 투약 요약 · 빠른 버튼 · 내 현황', group: '상단', visible: true },
   { id: 'chart', label: '농도 변화 그래프', group: '상단', visible: true },
   { id: 'meds', label: '투약 기록 · 컨디션 (식욕/부작용/퀵펜)', group: '더보기', visible: true },
   { id: 'meals', label: '식단 · 운동 · 수분/단백질 루틴', group: '더보기', visible: true },

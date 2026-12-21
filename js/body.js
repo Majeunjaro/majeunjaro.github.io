@@ -1992,9 +1992,14 @@ function finishApiWizardToInput() {
   }, 80);
 }
 
-function setApiWizardStep(step) {
+function setApiWizardStep(step, skipConfirm) {
+  const target = Math.max(1, Math.min(API_WIZARD_TOTAL, Number(step) || 1));
+  if (!skipConfirm && apiWizardStep === 5 && target === 6) {
+    advanceWizardFromCloudToAiStudio();
+    return;
+  }
   apiWizardShowAll = false;
-  apiWizardStep = Math.max(1, Math.min(API_WIZARD_TOTAL, Number(step) || 1));
+  apiWizardStep = target;
   renderApiWizardState();
   // 전용 팝업이 닫혀 있을 때만 입력칸으로 스크롤·포커스
   if (apiWizardStep === 14) {
@@ -2004,14 +2009,24 @@ function setApiWizardStep(step) {
 }
 
 function advanceWizardFromCloudToAiStudio() {
+  const ua = navigator.userAgent || '';
+  const isAndroid = /Android/i.test(ua);
+  const isIOS = (typeof isIosDevice === 'function') ? isIosDevice() : /iPhone|iPad|iPod/i.test(ua);
+  const isPwa = (typeof isStandaloneMode === 'function') && isStandaloneMode();
+  let tipLine = '';
+  if (isAndroid) {
+    tipLine = '\n\n📱 내부 창이 열리면 오른쪽 위 [⋮ → 삼성 브라우저에서 열기]를 누르세요!\n↩ 외부 창이 열리면 왼쪽 위 ✕를 눌러 다시 마즌자로로 돌아오세요.';
+  } else if (isIOS && isPwa) {
+    tipLine = '\n\n🧭 아이폰·아이패드 웹앱에서는 창이 열리면 오른쪽 아래 나침반(Safari) 아이콘을 눌러 Safari로 열어주세요.\n↩ 내부 창의 왼쪽 위 [완료]를 눌러 다시 마즌자로로 돌아오세요.';
+  }
   if (typeof openConfirm === 'function') {
     openConfirm(
-      '이제 새 창에서 AI Studio를 열어야 해요',
-      'Google Cloud 프로젝트 만들기가 끝났어요!\n다음(6단계)은 다른 사이트(AI Studio)이므로 새 창을 열어 진행해 주세요.',
-      () => setApiWizardStep(6)
+      'AI Studio 열기 안내',
+      `Google Cloud 프로젝트 만들기가 끝났어요!\n다음(6단계)에서 [🔗 AI Studio 열기 ↗]를 눌러 새 창으로 이동한 뒤, 꼭 다시 마즌자로로 돌아와 [다음 →]을 눌러주세요.\n\n※ 안내: 새로 만든 구글 계정은 무료 등급이 막히는 경우가 많아 기존에 쓰던 @gmail.com 계정을 권장해요.\n\n🔒 안심하세요: 마즌자로는 비밀번호나 API 키를 서버로 전송·수집하지 않으며, 복사한 키는 내 기기 브라우저에만 저장됩니다.${tipLine}`,
+      () => setApiWizardStep(6, true)
     );
   } else {
-    setApiWizardStep(6);
+    setApiWizardStep(6, true);
   }
 }
 
