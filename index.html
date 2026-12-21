@@ -691,7 +691,7 @@
   </header>
 
   <!-- 메인 콘텐츠 -->
-  <main data-pc-width-container class="max-w-6xl mx-auto px-4 sm:px-6 py-5 space-y-5 transition-all">
+  <main data-pc-width-container class="max-w-6xl mx-auto px-4 sm:px-6 pt-3 pb-5 flex flex-col gap-3.5 transition-all">
     <!-- 원격 긴급 공지 배너 (관리자 페이지에서 제어) -->
     <div id="site-notice-banner" class="hidden"></div>
 
@@ -724,7 +724,7 @@
     <!-- ======================================================================
          TAB 1: 오늘의 농도 (대시보드)
          ====================================================================== -->
-    <section id="tab-dashboard" class="tab-panel space-y-5">
+    <section id="tab-dashboard" class="tab-panel flex flex-col gap-3.5">
       <!-- 서비스 한 줄 소개 & 핵심 가이드 바로가기 (기본 접힘 · '📖 가이드' 버튼으로 펼치기) -->
       <div id="core-guide-card" class="hidden bg-white rounded-2xl border border-slate-200 px-4 py-3 shadow-xs flex flex-col gap-2.5">
         <div class="flex items-center justify-between gap-2">
@@ -759,11 +759,12 @@
       <div id="dash-quickstart-wrap" class="hidden"></div>
 
       <!-- 공지 배너 아래 유틸 툴바 (폭 · 가이드 · 앱 설치 · 홈 구성) -->
-      <div id="dash-top-toolbar" class="flex flex-wrap items-center justify-end gap-1.5 -mb-2">
+      <div id="dash-top-toolbar" class="flex flex-wrap items-center justify-end gap-1.5 -mb-1">
         <button id="pc-width-toggle-btn" type="button" onclick="cyclePcWidthMode()" class="hidden lg:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[11px] font-bold text-slate-600 transition-colors" title="PC 화면 가로 폭 전환">
           <span>↔ 폭: 기본</span>
         </button>
         <button id="core-guide-open-btn" type="button" onclick="toggleCoreGuideBar(false)" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[11px] font-bold text-slate-700 transition-colors"><span>📖 가이드</span></button>
+        <button type="button" onclick="shareMajeunjaro()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[11px] font-bold text-slate-700 transition-colors"><span>🤝 친구에게 추천</span></button>
         <button type="button" onclick="handlePwaInstallClick()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-[11px] font-bold text-indigo-700 transition-colors">
           <span>📲 앱으로 설치</span>
         </button>
