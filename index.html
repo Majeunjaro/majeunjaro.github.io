@@ -2526,8 +2526,8 @@
           </div>
 
           <div class="flex items-center gap-2">
-            <input id="meal-photo-desc-input" type="text" placeholder="예: 중국집 우동에 면 빼고 밥이야 (설명 적고 다시 계산)" class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-            <button type="button" onclick="analyzeMealPhotoWithAI()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold whitespace-nowrap transition-colors shrink-0">✨ 다시 계산</button>
+            <input id="meal-photo-desc-input" type="text" placeholder="예: 반 정도만 먹었어, 밥 하나 더 먹었어 (선택 사항)" class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <button id="meal-photo-calc-btn" type="button" onclick="analyzeMealPhotoWithAI()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold whitespace-nowrap transition-colors shrink-0">✨ 계산하기</button>
           </div>
 
           <div id="meal-ai-breakdown-card" class="hidden rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-2.5">
@@ -2537,6 +2537,15 @@
             </div>
             <div id="meal-ai-breakdown-list" class="space-y-1.5 text-xs"></div>
             <div id="meal-ai-note" class="hidden pt-2 border-t border-slate-200 text-xs text-slate-600 leading-relaxed"></div>
+            <div id="meal-ai-action-row" class="hidden pt-2.5 border-t border-slate-200 space-y-2">
+              <div id="meal-ai-label-name-wrap" class="hidden flex items-center gap-2">
+                <input id="meal-ai-label-name-input" type="text" placeholder="제품명 입력 (예: 서울우유 프로틴 에너지 초코)" class="flex-1 min-w-0 px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div class="flex flex-wrap items-center justify-end gap-1.5">
+                <button id="meal-ai-save-db-btn" type="button" onclick="saveScannedAiLabelToDb()" class="hidden px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-[11px] font-extrabold whitespace-nowrap transition-colors">⭐ 즐겨찾기 · 공유DB 저장</button>
+                <button type="button" onclick="addScannedAiResultToMeal()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-extrabold whitespace-nowrap transition-colors">+ 식단에 바로 추가</button>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -3846,7 +3855,7 @@
   <script src="./js/stock.js?v=20261222b"></script>
   <script src="./js/simulator.js?v=20261221a"></script>
   <script src="./js/body.js?v=20261222h"></script>
-  <script src="./js/meals.js?v=20261222l"></script>
+  <script src="./js/meals.js?v=20261222n"></script>
   <script src="./js/workouts.js?v=20261222c"></script>
   <script src="./js/demo.js?v=20261222b"></script>
   <script type="module" src="./js/cloud.js?v=20261222j"></script>

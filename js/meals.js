@@ -91,8 +91,14 @@ async function handleMealPhotoSelected(input) {
     if (imgEl) imgEl.src = mealImageDraft.dataUrl;
     if (wrap) wrap.classList.remove('hidden');
 
+    const bdCard = document.getElementById('meal-ai-breakdown-card');
+    const actionRow = document.getElementById('meal-ai-action-row');
+    const calcBtn = document.getElementById('meal-photo-calc-btn');
+    if (bdCard) bdCard.classList.add('hidden');
+    if (actionRow) actionRow.classList.add('hidden');
+    if (calcBtn) calcBtn.textContent = '✨ 계산하기';
     if (hasSharedGeminiKey()) {
-      await analyzeMealPhotoWithAI();
+      showToast('사진이 첨부되었습니다. 추가 메모를 적거나 [계산하기]를 눌러 주세요.');
     } else {
       showToast('사진이 첨부되었습니다. 구글·카카오 로그인(하루 무료) 또는 개인 API 키 등록 후 AI 분석을 쓸 수 있어요.');
     }
@@ -129,6 +135,61 @@ function parseJsonFromGeminiText(rawText) {
   return JSON.parse(match[0]);
 }
 
+function saveScannedAiLabelToDb() {
+  const s = window.__lastScannedAiMeal;
+  if (!s) {
+    showToast('먼저 사진을 AI로 인식해 주세요.', 'error');
+    return;
+  }
+  const inputName = String(document.getElementById('meal-ai-label-name-input')?.value || '').trim();
+  const name = inputName || s.name || '';
+  if (!name) {
+    showToast('제품명을 입력한 뒤 저장해 주세요.', 'error');
+    document.getElementById('meal-ai-label-name-input')?.focus();
+    return;
+  }
+  const item = {
+    name,
+    grams: s.grams || 100,
+    kcal: Math.max(0, Math.round(Number(s.kcal) || 0)),
+    protein: Math.max(0, Number((Number(s.protein) || 0).toFixed(1))),
+    carbs: Math.max(0, Number((Number(s.carbs) || 0).toFixed(1))),
+    fat: Math.max(0, Number((Number(s.fat) || 0).toFixed(1))),
+    keywords: `${name} 영양표`,
+    source: 'label'
+  };
+  const nameEl = document.getElementById('meal-name-input');
+  if (nameEl) nameEl.value = name;
+  if (typeof getFavoriteFoods === 'function') {
+    const favs = getFavoriteFoods();
+    const key = normalizeFoodKey(name);
+    const idx = favs.findIndex(x => normalizeFoodKey(x?.name) === key);
+    if (idx >= 0) favs[idx] = item;
+    else favs.unshift(item);
+    if (favs.length > 50) favs.length = 50;
+    if (typeof saveState === 'function') saveState();
+    if (typeof renderFavoriteFoodsBar === 'function') renderFavoriteFoodsBar();
+  }
+  if (typeof saveFoodAiCacheItem === 'function') saveFoodAiCacheItem(item);
+  if (typeof saveSharedFoodSafe === 'function') saveSharedFoodSafe(item);
+  showToast(`⭐ '${name}'을(를) 즐겨찾기와 공유 DB에 저장했어요!`);
+}
+
+function addScannedAiResultToMeal() {
+  const s = window.__lastScannedAiMeal;
+  if (s?.isNutritionLabel) {
+    const lblName = String(document.getElementById('meal-ai-label-name-input')?.value || '').trim();
+    const nameEl = document.getElementById('meal-name-input');
+    if (lblName && nameEl) nameEl.value = lblName;
+    else if (nameEl && !String(nameEl.value || '').trim()) {
+      showToast('제품명을 입력해 주세요.', 'error');
+      document.getElementById('meal-ai-label-name-input')?.focus();
+      return;
+    }
+  }
+  if (typeof addMealEntry === 'function') addMealEntry();
+}
+
 async function analyzeMealPhotoWithAI() {
   window.CloudSync?.trackEvent?.('meal_ai');
   if (isAnalyzingMeal) return;
@@ -162,7 +223,7 @@ async function analyzeMealPhotoWithAI() {
     '1) 만약 제품 뒷면 "영양정보 / 영양성분표" 라벨 사진이면 추정하지 말고 표에 인쇄된 숫자를 그대로 읽어오세요.',
     '   - "총 내용량당" 수치가 있으면 반드시 총 내용량당 기준을 우선 사용하세요.',
     '   - "100g당" 또는 "100ml당" 수치만 있으면 표에 적힌 총 내용량(g/ml)에 맞춰 비례 환산하세요.',
-    '   - 제품명이 보이면 name에 그대로 적고 isNutritionLabel을 true, servingGrams에 총 내용량 숫자(예: 250)를 넣으세요.',
+    '   - 제품명이 사진에 보이면 name에 그대로 적고, 안 보이면 "영양정보 제품" 같은 임의 이름 대신 빈 문자열 ""로 두세요. isNutritionLabel은 true, servingGrams에 총 내용량 숫자(예: 240)를 넣으세요.',
     '2) 일반 식사 사진이면 보이는 음식을 품목별로 나누어 추정 영양 성분을 계산하고 isNutritionLabel을 false로 설정하세요.',
   ];
   if (userDesc) {
@@ -216,21 +277,27 @@ async function analyzeMealPhotoWithAI() {
       fat: Math.max(0, Math.round(Number(it.fat) || 0))
     }));
     if (bdCard) bdCard.classList.remove('hidden');
-    if (parsed.isNutritionLabel === true && parsed.name) {
-      const lblItem = {
-        name: String(parsed.name).trim(),
-        grams: Math.max(1, Math.round(Number(parsed.servingGrams) || 100)),
-        kcal: Math.max(0, Math.round(Number(parsed.calories) || 0)),
-        protein: Math.max(0, Number((Number(parsed.protein) || 0).toFixed(1))),
-        carbs: Math.max(0, Number((Number(parsed.carbs) || 0).toFixed(1))),
-        fat: Math.max(0, Number((Number(parsed.fat) || 0).toFixed(1))),
-        keywords: `${String(parsed.name).trim()} 영양표`,
-        source: 'label'
-      };
-      if (typeof saveFoodAiCacheItem === 'function') saveFoodAiCacheItem(lblItem);
-      if (typeof saveSharedFoodSafe === 'function') saveSharedFoodSafe(lblItem);
-    }
-    if (bdTitle) bdTitle.textContent = parsed.isNutritionLabel === true ? '영양성분표 인식 결과 (공유 DB 저장)' : `분석 내역 (${pLevel})`;
+    const isLabel = parsed.isNutritionLabel === true;
+    const rawLabelName = String(parsed.name || '').trim();
+    const isGenericLabel = !rawLabelName || /^(영양정보|영양성분표|영양정보\s*제품|영양성분표\s*제품|제품|식품)$/i.test(rawLabelName);
+    window.__lastScannedAiMeal = {
+      isNutritionLabel: isLabel,
+      name: isLabel && isGenericLabel ? '' : rawLabelName,
+      grams: Math.max(1, Math.round(Number(parsed.servingGrams) || 100)),
+      kcal: Math.max(0, Math.round(Number(parsed.calories) || 0)),
+      protein: Math.max(0, Number((Number(parsed.protein) || 0).toFixed(1))),
+      carbs: Math.max(0, Number((Number(parsed.carbs) || 0).toFixed(1))),
+      fat: Math.max(0, Number((Number(parsed.fat) || 0).toFixed(1)))
+    };
+    const actionRow = document.getElementById('meal-ai-action-row');
+    const lblNameWrap = document.getElementById('meal-ai-label-name-wrap');
+    const lblNameInput = document.getElementById('meal-ai-label-name-input');
+    const saveDbBtn = document.getElementById('meal-ai-save-db-btn');
+    if (actionRow) actionRow.classList.remove('hidden');
+    if (lblNameWrap) lblNameWrap.classList.toggle('hidden', !isLabel);
+    if (saveDbBtn) saveDbBtn.classList.toggle('hidden', !isLabel);
+    if (lblNameInput) lblNameInput.value = isLabel && !isGenericLabel ? rawLabelName : '';
+    if (bdTitle) bdTitle.textContent = isLabel ? '영양성분표 인식 결과 (제품명 확인 후 저장·추가)' : `분석 내역 (${pLevel})`;
     if (bdModel) bdModel.textContent = modelName ? `AI · ${modelName}` : '';
     if (bdList) {
       if (items.length > 0) {
@@ -253,6 +320,8 @@ async function analyzeMealPhotoWithAI() {
       noteEl.textContent = tip;
       noteEl.className = 'pt-2 border-t border-slate-200 text-xs text-slate-600 leading-relaxed';
     }
+    const calcBtn = document.getElementById('meal-photo-calc-btn');
+    if (calcBtn) calcBtn.textContent = '✨ 다시 계산';
     showToast('AI 칼로리 예측이 완료되었습니다! 수치를 확인 후 추가해 주세요.');
   } catch (err) {
     if (err?.code === 'NO_KEY') {
