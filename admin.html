@@ -236,18 +236,15 @@
 
     <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
       <div id="admin-error-box" class="hidden rounded-2xl bg-rose-500/15 border border-rose-500/30 p-4 text-xs text-rose-200 space-y-1.5"></div>
-      <nav aria-label="빠른 이동" class="flex items-center gap-1.5 overflow-x-auto pb-1 text-[11px] font-extrabold">
-        <a href="#sec-sync" class="px-3 py-1.5 rounded-full bg-slate-900 border border-slate-800 text-slate-300 hover:text-white whitespace-nowrap">🔄 동기화</a>
-        <a href="#sec-trend" class="px-3 py-1.5 rounded-full bg-slate-900 border border-slate-800 text-slate-300 hover:text-white whitespace-nowrap">📈 추이</a>
-        <a href="#sec-traffic" class="px-3 py-1.5 rounded-full bg-slate-900 border border-slate-800 text-slate-300 hover:text-white whitespace-nowrap">🌐 유입</a>
-        <a href="#sec-analytics" class="px-3 py-1.5 rounded-full bg-slate-900 border border-slate-800 text-slate-300 hover:text-white whitespace-nowrap">🛰️ 분석도구</a>
-        <a href="#sec-notice" class="px-3 py-1.5 rounded-full bg-slate-900 border border-slate-800 text-slate-300 hover:text-white whitespace-nowrap">📢 공지</a>
-        <a href="#sec-ai-quota" class="px-3 py-1.5 rounded-full bg-slate-900 border border-slate-800 text-slate-300 hover:text-white whitespace-nowrap">🤖 AI 한도</a>
-        <a href="#sec-inbox" class="px-3 py-1.5 rounded-full bg-slate-900 border border-slate-800 text-slate-300 hover:text-white whitespace-nowrap inline-flex items-center gap-1">✉️ 문의 <span id="fb-open-badge" class="hidden px-1.5 rounded-full bg-rose-600 text-white text-[10px]">0</span></a>
+      <nav aria-label="관리자 탭" class="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs font-extrabold">
+        <button type="button" data-atab="stats" onclick="switchAdminTab('stats')" class="admin-tab-btn px-3.5 py-2 rounded-xl bg-indigo-600 text-white whitespace-nowrap shadow-xs transition-colors">📊 통계 · 방문</button>
+        <button type="button" data-atab="sync" onclick="switchAdminTab('sync')" class="admin-tab-btn px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white whitespace-nowrap transition-colors">🔄 동기화 · AI</button>
+        <button type="button" data-atab="content" onclick="switchAdminTab('content')" class="admin-tab-btn px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white whitespace-nowrap transition-colors">📢 공지 · 업데이트</button>
+        <button type="button" data-atab="inbox" onclick="switchAdminTab('inbox')" class="admin-tab-btn px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white whitespace-nowrap inline-flex items-center gap-1.5 transition-colors">✉️ 문의 · 설정 <span id="fb-open-badge" class="hidden px-1.5 rounded-full bg-rose-600 text-white text-[10px]">0</span></button>
       </nav>
 
       <!-- 전역 기간 필터 -->
-      <div class="flex flex-wrap items-center justify-between gap-3">
+      <div data-admin-tab="stats" class="flex flex-wrap items-center justify-between gap-3">
         <div class="inline-flex bg-slate-900 border border-slate-800 p-1 rounded-xl text-xs font-bold">
           <button type="button" data-range="7" onclick="setGlobalRange(7)" class="global-range-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-white">7일</button>
           <button type="button" data-range="30" onclick="setGlobalRange(30)" class="global-range-btn px-3 py-1.5 rounded-lg bg-indigo-600 text-white">30일</button>
@@ -295,7 +292,7 @@
       </section>
 
       <!-- 8.5 사용자별 동기화 활동 & AI 사용 현황 -->
-      <section id="sec-sync" class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
+      <section id="sec-sync" data-admin-tab="sync" class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-base font-black text-white">🔄 최근 동기화 활동 · AI 사용량</h2>
@@ -348,7 +345,7 @@
       </section>
 
       <!-- 2. 일별 순방문자 추이 그래프 -->
-      <section id="sec-trend" class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
+      <section id="sec-trend" data-admin-tab="stats" class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-base font-extrabold text-white">📈 일별 순방문자(UV) & 조회수(PV) 추이</h2>
@@ -389,7 +386,7 @@
       </section>
 
       <!-- 4. 유입 경로 · UTM · 기기/PWA 비율 · 인기 페이지(전체) · 인기 탭(식단 포함) -->
-      <section id="sec-traffic" class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <section id="sec-traffic" data-admin-tab="stats" class="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <div class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-5">
           <div>
             <h2 class="text-base font-extrabold text-white">🌐 유입 경로 분석 (<span class="range-label">최근 30일</span> UV)</h2>
@@ -449,7 +446,7 @@
       </section>
 
       <!-- 6. 외부 분석 도구 (GA4 / Microsoft Clarity) 원격 연결 -->
-      <section id="sec-analytics" class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
+      <section id="sec-analytics" data-admin-tab="inbox" class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
         <div>
           <h2 class="text-base font-extrabold text-white">🛰️ 외부 상세 분석 도구 연결 (GA4 · Microsoft Clarity)</h2>
           <p class="text-xs text-slate-400 mt-0.5">코드 수정 없이 ID만 입력하면 메인 앱에서 자동으로 로드됩니다. 건강 입력 영역은 Clarity 마스킹(<code>data-clarity-mask</code>) 처리되어 안전합니다.</p>
@@ -477,7 +474,7 @@
       </section>
 
       <!-- 7. 원격 업데이트 내역(Changelog) 관리 -->
-      <section class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
+      <section data-admin-tab="content" class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
         <div>
           <h2 class="text-base font-extrabold text-white">📋 업데이트 내역 (Changelog) 원격 관리</h2>
           <p class="text-xs text-slate-400 mt-0.5">저장하면 메인 화면 하단 <strong>업데이트 내역</strong> 창에 즉시 반영됩니다. (비어 있으면 기본 내역이 표시됩니다.)</p>
@@ -492,7 +489,7 @@
           <textarea id="cl-bullets" rows="2" placeholder="세부 항목을 한 줄에 하나씩 입력하세요.&#10;예:&#10;어드민 시간대별 방문 통계 추가&#10;카카오 로그인 헤더 로고 개선" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
           <div class="flex flex-wrap items-center justify-between gap-2">
             <span class="text-[11px] text-slate-400">위에서부터 최신 버전 순으로 표시됩니다.</span>
-            <button type="button" onclick="addChangelogEntry()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold transition-colors">
+            <button type="button" id="btn-save-changelog" onclick="addChangelogEntry()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold transition-colors">
               + 버전 추가 및 저장
             </button>
           </div>
@@ -501,7 +498,7 @@
       </section>
 
       <!-- 8. 긴급 공지 배너 원격 제어 -->
-      <section id="sec-notice" class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
+      <section id="sec-notice" data-admin-tab="content" class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-base font-extrabold text-white">📢 메인 상단 공지 배너 원격 제어</h2>
@@ -567,7 +564,10 @@
                 <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
           <span id="notice-status-meta" class="text-[11px] text-slate-400">현재 상태 불러오는 중...</span>
           <div class="flex flex-wrap items-center gap-2">
-            <button type="button" onclick="addNoticeItemToList()" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 text-xs font-bold transition-colors">
+            <button id="btn-cancel-notice-edit" type="button" onclick="cancelEditNoticeItem()" class="hidden px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-300 text-xs font-bold transition-colors">
+              수정 취소
+            </button>
+            <button id="btn-add-notice-item" type="button" onclick="addNoticeItemToList()" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 text-xs font-bold transition-colors">
               + 목록에 추가
             </button>
             <button id="btn-save-notice" type="button" onclick="saveNoticeConfig()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm transition-colors">
@@ -578,7 +578,7 @@
       </section>
 
       <!-- 8.5. 무료 AI 일일 횟수 설정 -->
-      <section id="sec-ai-quota" class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
+      <section id="sec-ai-quota" data-admin-tab="sync" class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-base font-extrabold text-white">🤖 무료 AI 일일 횟수 설정</h2>
@@ -601,7 +601,7 @@
       </section>
 
       <!-- 9. 문의 · 개선의견 함 (Inbox) -->
-      <section id="sec-inbox" class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
+      <section id="sec-inbox" data-admin-tab="inbox" class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-base font-extrabold text-white">📬 문의 · 개선의견 함 (<span id="fb-total-count">0</span>건)</h2>
@@ -835,6 +835,7 @@
         renderChangelogAdmin();
         renderAnalyticsConfigForm(analyticsCfgSnap.exists() ? analyticsCfgSnap.data() : null);
         renderAiQuotaForm(aiQuotaSnap && aiQuotaSnap.exists && aiQuotaSnap.exists() ? aiQuotaSnap.data() : null);
+        if (typeof window.switchAdminTab === 'function') window.switchAdminTab('stats');
       } catch (err) {
         console.error('Admin load error:', err);
         showAdminError(`
@@ -1245,9 +1246,28 @@
             <div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-bold">${escapeHtml(item.version)}</span><span class="font-bold text-slate-300">${escapeHtml(item.date)}</span></div>
             <ul class="list-disc list-inside text-slate-400 space-y-0.5">${(item.bullets || []).map(b => `<li>${escapeHtml(b)}</li>`).join('')}</ul>
           </div>
-          <button type="button" onclick="deleteChangelogEntry(${idx})" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-rose-600/80 text-slate-300 hover:text-white text-[11px] font-bold shrink-0">삭제</button>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="editChangelogEntry(${idx})" class="px-2 py-1 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/35 text-indigo-300 text-[11px] font-bold">수정</button>
+            <button type="button" onclick="deleteChangelogEntry(${idx})" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-rose-600/80 text-slate-300 hover:text-white text-[11px] font-bold">삭제</button>
+          </div>
         </div>`).join('');
     }
+
+    let editingChangelogIdx = -1;
+    let editingNoticeIdx = -1;
+
+    window.editChangelogEntry = function (idx) {
+      const it = changelogItems[idx];
+      if (!it) return;
+      editingChangelogIdx = idx;
+      document.getElementById('cl-version').value = it.version || '';
+      document.getElementById('cl-date').value = it.date || '';
+      document.getElementById('cl-notes').value = '';
+      document.getElementById('cl-bullets').value = (it.bullets || []).join('\n');
+      const btn = document.getElementById('btn-save-changelog');
+      if (btn) btn.textContent = '💾 수정 내용 저장';
+      showToast(`'${it.version}' 수정 중입니다. 내용을 바꾸고 [수정 내용 저장]을 눌러주세요.`);
+    };
 
     window.addChangelogEntry = async function () {
       const version = document.getElementById('cl-version').value.trim();
@@ -1259,7 +1279,14 @@
         showToast('버전과 변경 항목을 1개 이상 입력해 주세요.', true);
         return;
       }
-      changelogItems = [{ version, date, bullets }, ...changelogItems];
+      if (editingChangelogIdx >= 0 && changelogItems[editingChangelogIdx]) {
+        changelogItems[editingChangelogIdx] = { version, date, bullets };
+        editingChangelogIdx = -1;
+        const btn = document.getElementById('btn-save-changelog');
+        if (btn) btn.textContent = '+ 업데이트 내역 추가';
+      } else {
+        changelogItems = [{ version, date, bullets }, ...changelogItems];
+      }
       try {
         await setDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'site_config', 'changelog'), {
           items: changelogItems, updatedAt: Date.now(), updatedBy: currentAdmin.email
@@ -1309,11 +1336,38 @@
           <div class="flex items-center gap-1 shrink-0">
             <button type="button" onclick="moveNoticeItem(${i}, -1)" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px]">↑</button>
             <button type="button" onclick="moveNoticeItem(${i}, 1)" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px]">↓</button>
+            <button type="button" onclick="editNoticeItem(${i})" class="px-1.5 py-0.5 rounded bg-indigo-500/20 hover:bg-indigo-500/35 text-indigo-300 text-[10px] font-bold">수정</button>
             <button type="button" onclick="removeNoticeItem(${i})" class="px-1.5 py-0.5 rounded bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 text-[10px] font-bold">삭제</button>
           </div>
         </div>
       `).join('');
     }
+
+    window.editNoticeItem = function (idx) {
+      const it = noticeItems[idx];
+      if (!it) return;
+      editingNoticeIdx = idx;
+      document.getElementById('notice-text').value = it.text || '';
+      document.getElementById('notice-tone').value = it.tone || 'indigo';
+      document.getElementById('notice-link-url').value = it.linkUrl || '';
+      document.getElementById('notice-link-label').value = it.linkLabel || '';
+      const addBtn = document.getElementById('btn-add-notice-item');
+      const cancelBtn = document.getElementById('btn-cancel-notice-edit');
+      if (addBtn) addBtn.textContent = '✓ 항목 수정 완료';
+      if (cancelBtn) cancelBtn.classList.remove('hidden');
+      showToast('공지 수정 중입니다. 변경 후 [✓ 항목 수정 완료] → [💾 공지 설정 즉시 반영]을 눌러주세요.');
+    };
+
+    window.cancelEditNoticeItem = function () {
+      editingNoticeIdx = -1;
+      document.getElementById('notice-text').value = '';
+      document.getElementById('notice-link-url').value = '';
+      document.getElementById('notice-link-label').value = '';
+      const addBtn = document.getElementById('btn-add-notice-item');
+      const cancelBtn = document.getElementById('btn-cancel-notice-edit');
+      if (addBtn) addBtn.textContent = '+ 목록에 추가';
+      if (cancelBtn) cancelBtn.classList.add('hidden');
+    };
 
     window.addNoticeItemToList = function () {
       const text = document.getElementById('notice-text').value.trim();
@@ -1321,12 +1375,20 @@
       const linkUrl = document.getElementById('notice-link-url').value.trim();
       const linkLabel = document.getElementById('notice-link-label').value.trim();
       if (!text) { showToast('추가할 공지 문구를 먼저 입력해 주세요.', true); return; }
-      noticeItems.push({ text, tone, linkUrl, linkLabel, enabled: true });
-      document.getElementById('notice-text').value = '';
-      document.getElementById('notice-link-url').value = '';
-      document.getElementById('notice-link-label').value = '';
-      renderNoticeItemsList();
-      showToast('목록에 추가되었습니다. [💾 공지 설정 즉시 반영]을 눌러 저장하세요.');
+      if (editingNoticeIdx >= 0 && noticeItems[editingNoticeIdx]) {
+        const prev = noticeItems[editingNoticeIdx];
+        noticeItems[editingNoticeIdx] = { ...prev, text, tone, linkUrl, linkLabel };
+        cancelEditNoticeItem();
+        renderNoticeItemsList();
+        showToast('수정되었습니다. [💾 공지 설정 즉시 반영]을 눌러 저장하세요.');
+      } else {
+        noticeItems.push({ text, tone, linkUrl, linkLabel, enabled: true });
+        document.getElementById('notice-text').value = '';
+        document.getElementById('notice-link-url').value = '';
+        document.getElementById('notice-link-label').value = '';
+        renderNoticeItemsList();
+        showToast('목록에 추가되었습니다. [💾 공지 설정 즉시 반영]을 눌러 저장하세요.');
+      }
     };
 
     window.toggleNoticeItem = function (idx, checked) {
@@ -1564,6 +1626,21 @@
         if (btn) { btn.disabled = false; btn.textContent = '💾 무료 AI 한도 즉시 반영'; }
       }
     };
+
+    
+    window.switchAdminTab = function (tabName) {
+      const active = tabName || 'stats';
+      document.querySelectorAll('[data-admin-tab]').forEach((el) => {
+        el.classList.toggle('hidden', el.getAttribute('data-admin-tab') !== active);
+      });
+      document.querySelectorAll('.admin-tab-btn').forEach((btn) => {
+        const on = btn.getAttribute('data-atab') === active;
+        btn.className = on
+          ? 'admin-tab-btn px-3.5 py-2 rounded-xl bg-indigo-600 text-white whitespace-nowrap shadow-xs inline-flex items-center gap-1.5 transition-colors'
+          : 'admin-tab-btn px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white whitespace-nowrap inline-flex items-center gap-1.5 transition-colors';
+      });
+    };
+    window.switchAdminTab('stats');
 
     window.saveNoticeConfig = async function () {
       const enabled = document.getElementById('notice-enabled').checked;

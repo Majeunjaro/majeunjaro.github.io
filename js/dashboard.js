@@ -352,7 +352,7 @@ const CORE_GUIDE_COLLAPSE_KEY = 'mj_core_guide_collapsed_v1';
 
 function applyCoreGuideState() {
   let collapsed = false;
-  try { const _saved = localStorage.getItem(CORE_GUIDE_COLLAPSE_KEY); collapsed = _saved === null ? true : _saved === '1'; } catch (_) { collapsed = true; }
+  try { const _saved = localStorage.getItem(CORE_GUIDE_COLLAPSE_KEY); collapsed = _saved === null ? false : _saved === '1'; } catch (_) { collapsed = true; }
   const card = document.getElementById('core-guide-card');
   const openBtn = document.getElementById('core-guide-open-btn');
   if (card) card.classList.toggle('hidden', collapsed);

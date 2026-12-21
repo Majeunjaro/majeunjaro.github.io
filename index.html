@@ -760,6 +760,7 @@
 
       <!-- 공지 배너 아래 유틸 툴바 (폭 · 가이드 · 앱 설치 · 홈 구성) -->
       <div id="dash-top-toolbar" class="flex flex-wrap items-center justify-end gap-1.5 -mb-1">
+        <button id="dash-ai-quota-btn" type="button" onclick="openAuthModalWithApiKey()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-[11px] font-extrabold text-indigo-700 transition-colors" title="무료 AI 남은 횟수 / 개인 API 키 설정"><span>✨ AI 10/10</span></button>
         <button id="pc-width-toggle-btn" type="button" onclick="cyclePcWidthMode()" class="hidden lg:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[11px] font-bold text-slate-600 transition-colors" title="PC 화면 가로 폭 전환">
           <span>↔ 폭: 기본</span>
         </button>
@@ -2218,7 +2219,7 @@
           <div class="space-y-2">
             <div class="flex items-center justify-between">
               <label class="block text-xs font-bold text-slate-600">체성분표 / 체중계 사진</label>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">🔍 무료 내장 OCR + AI</span>
+              <span class="inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">🔍 내장 OCR + AI <span class="ai-quota-pill ml-1 inline-flex items-center px-1.5 py-0.5 rounded-full bg-emerald-200/70 text-emerald-900 text-[9px] font-extrabold leading-none">10/10</span></span>
             </div>
             <input id="photo-file-input" type="file" accept="image/*" onchange="handlePhotoSelect(event)" class="hidden" />
             <div id="photo-preview-box" class="hidden space-y-2">
@@ -2253,8 +2254,8 @@
             <div id="ai-scan-status" class="hidden rounded-xl p-2.5 text-xs font-semibold border"></div>
 
             <div class="pt-0.5">
-              <button type="button" onclick="openAuthModalWithApiKey()" class="text-[10px] font-semibold text-slate-400 hover:text-indigo-600 underline">
-                🔑 개인 Gemini API 키 설정 (선택·무제한) · 로그인 시 하루 무료 제공
+              <button id="body-ai-status-link" type="button" onclick="openAuthModalWithApiKey()" class="text-[10px] font-semibold text-slate-500 hover:text-indigo-600 underline">
+                ✨ 로그인 시 하루 무료 AI (10/10) · 개인 키(무제한)
               </button>
             </div>
           </div>
@@ -3189,7 +3190,7 @@
           </button>
           <p class="text-[10px] text-slate-500 text-center break-keep">이미 API 키가 있다면 아래 칸에 바로 붙여넣고 [저장]하세요.</p>
           <div class="rounded-lg bg-white border border-slate-200/80 px-2.5 py-2 space-y-1 text-[10px] text-slate-600">
-            <div class="font-extrabold text-slate-800">등록하면 바로 열리는 AI 기능 8가지</div>
+            <div class="font-extrabold text-slate-800">로그인 시 하루 무료 · 개인 키 등록 시 무제한 AI 기능 8가지</div>
             <div class="grid grid-cols-2 gap-x-2 gap-y-0.5">
               <span>• 체성분(인바디) 사진 인식</span>
               <span>• 식단 사진·품목별 분석</span>
@@ -3202,14 +3203,15 @@
             </div>
             <p class="text-slate-400 pt-1 border-t border-slate-100">※ 오류·지연 시 위 모델 선택에서 다른 무료 모델로 바꿔 보세요. 무료 한도가 차면 잠시 후 다시 됩니다.</p>
           </div>
-          <div class="flex items-center justify-between gap-2 pt-0.5">
+          <div id="custom-api-model-wrap" class="flex items-center justify-between gap-2 pt-0.5">
             <label for="custom-api-model-select" class="text-[11px] font-bold text-slate-600 shrink-0">무료 AI 모델</label>
-            <select id="custom-api-model-select" onchange="saveCustomApiModel(this.value)" class="flex-1 min-w-0 max-w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+            <select id="custom-api-model-select" onchange="saveCustomApiModel(this.value)" class="flex-1 min-w-0 max-w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed">
               <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash Lite (가장 빠름 · 추천)</option>
               <option value="gemini-3.6-flash">Gemini 3.6 Flash (균형형)</option>
               <option value="gemini-3.8-flash">Gemini 3.8 Flash (고성능)</option>
             </select>
           </div>
+          <p id="custom-api-model-lock-note" class="text-[10px] font-semibold text-indigo-600/90">기본 모델은 <strong>Gemini 3.5 Flash Lite</strong>로 고정되며, 개인 API 키를 등록하면 모델을 직접 변경할 수 있어요.</p>
           <div class="flex items-center gap-1.5 pt-0.5">
             <input id="custom-api-key-input" type="password" placeholder="AIza... 또는 AQ... 붙여넣기" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500" />
             <button type="button" onclick="navigator.clipboard?.readText?.().then(t=>{const el=document.getElementById('custom-api-key-input');if(el&&t){el.value=t.trim();if(typeof showToast==='function')showToast('클립보드에서 키를 붙여넣었습니다. 저장을 눌러주세요.');}}).catch(()=>{if(typeof showToast==='function')showToast('입력칸을 길게 눌러 직접 붙여넣어 주세요.','error');})" class="px-2 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-[11px] font-bold shrink-0">📋 붙여넣기</button>
@@ -3844,14 +3846,14 @@
        분리된 7개 자바스크립트 모듈 로드 (순서 유지 · 캐시 방지 버전 적용)
        ========================================================================= -->
   <script src="./js/core.js?v=20261221z"></script>
-  <script src="./js/dashboard.js?v=20261222a"></script>
+  <script src="./js/dashboard.js?v=20261222b"></script>
   <script src="./js/injections.js?v=20261221c"></script>
-  <script src="./js/stock.js?v=20261222a"></script>
+  <script src="./js/stock.js?v=20261222b"></script>
   <script src="./js/simulator.js?v=20261221a"></script>
-  <script src="./js/body.js?v=20261222b"></script>
+  <script src="./js/body.js?v=20261222c"></script>
   <script src="./js/meals.js?v=20261222b"></script>
-  <script src="./js/workouts.js?v=20261222a"></script>
-  <script src="./js/demo.js?v=20261222a"></script>
+  <script src="./js/workouts.js?v=20261222b"></script>
+  <script src="./js/demo.js?v=20261222b"></script>
   <script type="module" src="./js/cloud.js?v=20261222b"></script>
   <script>
     if (typeof renderCurrentTab === 'function') renderCurrentTab();

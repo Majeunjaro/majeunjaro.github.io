@@ -92,8 +92,11 @@ function setFreeAiQuotaState(remaining, limit = getFreeAiDailyLimit()) {
 
 function updateAllAiQuotaLabels() {
   const hasOwnKey = Boolean(getStoredGeminiApiKey());
+  const isSignedIn = Boolean(window.CloudSync?.isSignedInForAi?.());
   const q = getFreeAiQuotaState();
   const text = `${q.remaining}/${q.limit}`;
+
+  // 1) 모든 AI 버튼 안의 짧은 알약 배지 (10/10)
   document.querySelectorAll('.ai-quota-pill').forEach((el) => {
     if (hasOwnKey) {
       el.classList.add('hidden');
@@ -103,6 +106,47 @@ function updateAllAiQuotaLabels() {
     el.classList.remove('hidden');
     el.classList.toggle('opacity-60', q.remaining <= 0);
   });
+
+  // 2) 홈 상단 툴바 왼쪽 AI 알약 버튼
+  const dashPill = document.getElementById('dash-ai-quota-btn');
+  if (dashPill) {
+    if (hasOwnKey) {
+      dashPill.innerHTML = '<span>🔑 AI 무제한</span>';
+      dashPill.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-[11px] font-extrabold text-emerald-700 transition-colors';
+    } else if (isSignedIn) {
+      dashPill.innerHTML = `<span>✨ AI ${q.remaining}/${q.limit}</span>`;
+      dashPill.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-[11px] font-extrabold text-indigo-700 transition-colors';
+    } else {
+      dashPill.innerHTML = `<span>✨ AI ${q.remaining}/${q.limit}</span>`;
+      dashPill.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-[11px] font-extrabold text-indigo-700 transition-colors';
+    }
+  }
+
+  // 3) 체성분 카드 엑셀 아래 상태 링크
+  const bodyLink = document.getElementById('body-ai-status-link');
+  if (bodyLink) {
+    if (hasOwnKey) {
+      bodyLink.textContent = '🔑 개인 AI 키 연결됨 (무제한)';
+      bodyLink.className = 'text-[10px] font-bold text-emerald-600 hover:text-emerald-700 underline';
+    } else if (isSignedIn) {
+      bodyLink.textContent = `✨ 오늘 무료 AI ${q.remaining}/${q.limit}회 · 개인 키(무제한)`;
+      bodyLink.className = 'text-[10px] font-bold text-indigo-600 hover:text-indigo-700 underline';
+    } else {
+      bodyLink.textContent = `✨ 로그인 시 하루 무료 AI (${q.remaining}/${q.limit}) · 개인 키(무제한)`;
+      bodyLink.className = 'text-[10px] font-semibold text-slate-500 hover:text-indigo-600 underline';
+    }
+  }
+
+  // 4) 무료 AI 모델 드롭다운: 개인 API 키 등록자만 변경 가능
+  const modelWrap = document.getElementById('custom-api-model-wrap');
+  const modelSel = document.getElementById('custom-api-model-select');
+  const modelLockNote = document.getElementById('custom-api-model-lock-note');
+  if (modelSel) {
+    modelSel.disabled = !hasOwnKey;
+    if (!hasOwnKey) modelSel.value = FREE_GEMINI_MODELS[0];
+  }
+  if (modelWrap) modelWrap.classList.toggle('opacity-60', !hasOwnKey);
+  if (modelLockNote) modelLockNote.classList.toggle('hidden', hasOwnKey);
 }
 
 function ensureAiButtonPill(btn, baseText, darkBg = true) {
@@ -245,7 +289,7 @@ async function callGeminiAPI(payload) {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${idToken}`
       },
-      body: JSON.stringify({ payload, modelName: selectedModel })
+      body: JSON.stringify({ payload, modelName: FREE_GEMINI_MODELS[0] })
     });
 
     const data = await res.json().catch(() => ({}));
@@ -498,11 +542,11 @@ async function runBodyAiOpinion() {
             <span class="px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[10px] font-extrabold">예시 결과</span>
             <span class="text-[10px] font-bold text-indigo-600">AI 체성분 코멘트 (${escapeHtml(rangeLabel)})</span>
           </div>
-          <span class="text-[10px] text-slate-400">API 키 미등록 · 체험용</span>
+          <span class="text-[10px] font-bold text-indigo-500">예시 결과 · 로그인 시 무료 AI</span>
         </div>
         <div class="text-xs text-slate-700 leading-relaxed whitespace-pre-line">${escapeHtml(sampleLines.join('\n'))}</div>
         <div class="mt-2.5 pt-2 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
-          <span class="text-[10px] text-slate-500">Google 무료 등급 · 카드 불필요 · 내 브라우저에만 저장</span>
+          <span class="text-[10px] text-slate-500">구글·카카오 로그인 시 하루 무료 AI 분석 제공</span>
           <button type="button" onclick="if(typeof openMealApiSettings==='function'){openMealApiSettings();}else if(typeof openAuthModalWithApiKey==='function'){openAuthModalWithApiKey();}" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-extrabold whitespace-nowrap">무료 API 키 등록 →</button>
         </div>`;
     }

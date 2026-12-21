@@ -587,11 +587,11 @@ async function runWorkoutAiOpinion() {
             <span class="px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[10px] font-extrabold">예시 결과</span>
             <span class="text-[10px] font-bold text-indigo-600">최근 7일 AI 운동 코칭</span>
           </div>
-          <span class="text-[10px] text-slate-400">API 키 미등록 · 체험용</span>
+          <span class="text-[10px] font-bold text-indigo-500">예시 결과 · 로그인 시 무료 AI</span>
         </div>
         <p class="text-xs text-slate-700 leading-relaxed">${escapeHtml(coaching)}</p>
         <div class="mt-2.5 pt-2 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
-          <span class="text-[10px] text-slate-500">Google 무료 등급 · 카드 불필요 · 내 브라우저에만 저장</span>
+          <span class="text-[10px] text-slate-500">구글·카카오 로그인 시 하루 무료 AI 분석 제공</span>
           <button type="button" onclick="if(typeof openMealApiSettings==='function')openMealApiSettings();" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-extrabold whitespace-nowrap">무료 API 키 등록 →</button>
         </div>`;
     }
