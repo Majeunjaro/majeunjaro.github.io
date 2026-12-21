@@ -242,6 +242,7 @@
         <a href="#sec-traffic" class="px-3 py-1.5 rounded-full bg-slate-900 border border-slate-800 text-slate-300 hover:text-white whitespace-nowrap">🌐 유입</a>
         <a href="#sec-analytics" class="px-3 py-1.5 rounded-full bg-slate-900 border border-slate-800 text-slate-300 hover:text-white whitespace-nowrap">🛰️ 분석도구</a>
         <a href="#sec-notice" class="px-3 py-1.5 rounded-full bg-slate-900 border border-slate-800 text-slate-300 hover:text-white whitespace-nowrap">📢 공지</a>
+        <a href="#sec-ai-quota" class="px-3 py-1.5 rounded-full bg-slate-900 border border-slate-800 text-slate-300 hover:text-white whitespace-nowrap">🤖 AI 한도</a>
         <a href="#sec-inbox" class="px-3 py-1.5 rounded-full bg-slate-900 border border-slate-800 text-slate-300 hover:text-white whitespace-nowrap inline-flex items-center gap-1">✉️ 문의 <span id="fb-open-badge" class="hidden px-1.5 rounded-full bg-rose-600 text-white text-[10px]">0</span></a>
       </nav>
 
@@ -576,6 +577,29 @@
         </div>
       </section>
 
+      <!-- 8.5. 무료 AI 일일 횟수 설정 -->
+      <section id="sec-ai-quota" class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-extrabold text-white">🤖 무료 AI 일일 횟수 설정</h2>
+            <p class="text-xs text-slate-400 mt-0.5">구글·카카오 로그인 사용자에게 제공하는 하루 무료 AI 분석 횟수입니다. 저장하면 Cloudflare 워커(최대 60초 캐시)와 앱 배지에 반영됩니다.</p>
+          </div>
+          <span id="ai-quota-current-badge" class="px-2.5 py-1 rounded-full bg-indigo-500/20 text-indigo-300 text-xs font-extrabold">현재 10회</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <input id="ai-quota-limit-input" type="number" min="0" max="100" step="1" value="10" class="w-24 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-extrabold text-center focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <span class="text-slate-400 font-bold">회 / 일</span>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="document.getElementById('ai-quota-limit-input').value='10'" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold">10회</button>
+            <button type="button" onclick="document.getElementById('ai-quota-limit-input').value='5'" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold">5회</button>
+            <button type="button" onclick="document.getElementById('ai-quota-limit-input').value='3'" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold">3회</button>
+            <button type="button" onclick="document.getElementById('ai-quota-limit-input').value='0'" class="px-2.5 py-1.5 rounded-lg bg-rose-900/50 hover:bg-rose-800/60 text-rose-200 font-bold">0회(중단)</button>
+          </div>
+          <button id="btn-save-ai-quota" type="button" onclick="saveAiQuotaConfig()" class="ml-auto px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm transition-colors">💾 무료 AI 한도 즉시 반영</button>
+        </div>
+        <div id="ai-quota-status-meta" class="text-[11px] text-slate-400">현재 상태 불러오는 중...</div>
+      </section>
+
       <!-- 9. 문의 · 개선의견 함 (Inbox) -->
       <section id="sec-inbox" class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -784,13 +808,14 @@
       if (!currentAdmin) return;
       showAdminError('');
       try {
-        const [dailySnap, fbSnap, noticeSnap, clSnap, analyticsCfgSnap, syncSnap] = await Promise.all([
+        const [dailySnap, fbSnap, noticeSnap, clSnap, analyticsCfgSnap, syncSnap, aiQuotaSnap] = await Promise.all([
           getDocs(collection(db, 'artifacts', APP_ID, 'public', 'data', 'analytics_daily')),
           getDocs(collection(db, 'artifacts', APP_ID, 'feedback')),
           getDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'site_config', 'notice')),
           getDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'site_config', 'changelog')),
           getDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'site_config', 'analytics')),
-          getDocs(collection(db, 'artifacts', APP_ID, 'public', 'data', 'sync_activity')).catch(err => ({ docs: [], _err: err }))
+          getDocs(collection(db, 'artifacts', APP_ID, 'public', 'data', 'sync_activity')).catch(err => ({ docs: [], _err: err })),
+          getDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'site_config', 'ai_quota')).catch(() => ({ exists: () => false }))
         ]);
 
         dailyDocs = dailySnap.docs.map(d => ({ ...d.data(), id: d.id }));
@@ -809,6 +834,7 @@
         renderNoticeForm(noticeSnap.exists() ? noticeSnap.data() : null);
         renderChangelogAdmin();
         renderAnalyticsConfigForm(analyticsCfgSnap.exists() ? analyticsCfgSnap.data() : null);
+        renderAiQuotaForm(aiQuotaSnap && aiQuotaSnap.exists && aiQuotaSnap.exists() ? aiQuotaSnap.data() : null);
       } catch (err) {
         console.error('Admin load error:', err);
         showAdminError(`
@@ -1499,7 +1525,47 @@
       showToast('API 키 설정 창 열기 링크(#apikey)가 입력되었습니다. 저장 버튼을 눌러 반영해 주세요.');
     };
 
-window.saveNoticeConfig = async function () {
+
+    function renderAiQuotaForm(data) {
+      const lim = (data && Number.isFinite(Number(data.dailyLimit))) ? Math.max(0, Math.min(100, Math.floor(Number(data.dailyLimit)))) : 10;
+      const inp = document.getElementById('ai-quota-limit-input');
+      const badge = document.getElementById('ai-quota-current-badge');
+      const meta = document.getElementById('ai-quota-status-meta');
+      if (inp) inp.value = String(lim);
+      if (badge) badge.textContent = lim === 0 ? '일시 중단 (0회)' : `현재 ${lim}회 / 일`;
+      if (meta) {
+        if (data?.updatedAt) {
+          meta.textContent = `마지막 변경: ${new Date(data.updatedAt).toLocaleString('ko-KR')}`;
+        } else {
+          meta.textContent = '아직 별도 저장 이력이 없어 기본값(10회/일)이 적용 중입니다.';
+        }
+      }
+    }
+
+    window.saveAiQuotaConfig = async function() {
+      if (!db || !currentAdmin) return;
+      const inp = document.getElementById('ai-quota-limit-input');
+      const btn = document.getElementById('btn-save-ai-quota');
+      const lim = Math.floor(Number(inp?.value));
+      if (!Number.isFinite(lim) || lim < 0 || lim > 100) {
+        showAdminError('0 ~ 100 사이의 정수를 입력해 주세요.');
+        return;
+      }
+      if (btn) { btn.disabled = true; btn.textContent = '저장 중...'; }
+      try {
+        const payload = { dailyLimit: lim, updatedAt: Date.now(), updatedBy: currentAdmin.email };
+        await setDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'site_config', 'ai_quota'), payload);
+        renderAiQuotaForm(payload);
+        const meta = document.getElementById('ai-quota-status-meta');
+        if (meta) meta.textContent = `✅ 저장 완료 (${lim}회/일) · 최대 60초 내 워커와 앱에 반영됩니다.`;
+      } catch (err) {
+        showAdminError(`무료 AI 한도 저장 실패: ${err?.message || err}`);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '💾 무료 AI 한도 즉시 반영'; }
+      }
+    };
+
+    window.saveNoticeConfig = async function () {
       const enabled = document.getElementById('notice-enabled').checked;
       const draftText = document.getElementById('notice-text').value.trim();
       const draftTone = document.getElementById('notice-tone').value || 'indigo';

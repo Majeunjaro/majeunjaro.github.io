@@ -394,8 +394,7 @@ function promptNextQuickStartStep(justFinishedKey) {
   const order = [
     { key: 'profile', done: st.profileDone, title: '내 신체 정보 등록', go: () => openBodyWithProfile() },
     { key: 'inj', done: st.injDone, title: '첫 투약 기록 등록', go: () => switchTab('injections') },
-    { key: 'stock', done: st.stockDone, title: '보유 재고 · 퀵펜 등록', go: () => openStockWithAdd() },
-    { key: 'api', done: st.apiKeyDone, title: '무료 AI API 키 등록', go: () => openAuthModalWithApiKey() }
+    { key: 'stock', done: st.stockDone, title: '보유 재고 · 퀵펜 등록', go: () => openStockWithAdd() }
   ];
   const next = order.find(it => !it.done && it.key !== justFinishedKey);
   if (!next) { window.__mjFromQuickStart = false; return; }
@@ -425,10 +424,10 @@ function renderQuickStartChecklist() {
     return;
   }
 
-  const { profileDone, injDone, stockDone, apiKeyDone } = getQuickStartStatus();
+  const { profileDone, injDone, stockDone } = getQuickStartStatus();
 
-  const doneCount = [profileDone, injDone, stockDone, apiKeyDone].filter(Boolean).length;
-  if (doneCount === 4) {
+  const doneCount = [profileDone, injDone, stockDone].filter(Boolean).length;
+  if (doneCount === 3) {
     wrap.classList.add('hidden');
     return;
   }
@@ -457,14 +456,6 @@ function renderQuickStartChecklist() {
       desc: stockDone ? '보유 재고 등록 완료!' : '프리필드 펜 또는 퀵펜 재고를 넣으면 소진 예정일을 알려드려요.',
       cta: '재고 등록하기 →',
       action: "window.__mjFromQuickStart=true; openStockWithAdd()"
-    },
-    {
-      done: apiKeyDone,
-      icon: '🔑',
-      title: '무료 AI API 키 등록',
-      desc: apiKeyDone ? 'AI 기능 8가지 연결 완료!' : '카드 불필요 · 무료 키 1번 등록으로 인바디·식단·로드맵 AI가 열려요.',
-      cta: '1:1 따라하며 등록 →',
-      action: "window.__mjFromQuickStart=true; openAuthModalWithApiKey()"
     }
   ];
 
@@ -474,11 +465,11 @@ function renderQuickStartChecklist() {
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 flex-wrap">
           <span class="text-sm font-black text-slate-900">🚀 빠른 시작 체크리스트</span>
-          <span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-[11px] font-extrabold">${doneCount} / 4 완료</span>
+          <span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-[11px] font-extrabold">${doneCount} / 3 완료</span>
         </div>
         <button type="button" onclick="dismissQuickStartCard()" class="px-2 py-0.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 text-xs font-extrabold" title="체크리스트 숨기기">✕</button>
       </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
         ${cards.map(c => c.done ? `
           <div class="min-h-[96px] sm:min-h-[116px] rounded-xl bg-emerald-50/80 border border-emerald-200 p-3.5 flex flex-col justify-between">
             <div class="flex items-start justify-between gap-2">

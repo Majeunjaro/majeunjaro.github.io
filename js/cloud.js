@@ -326,6 +326,19 @@ window.stepSiteNotice = function (delta) {
   renderSiteNoticeItem();
 };
 
+async function loadAiQuotaConfig() {
+  if (!db) return;
+  try {
+    const snap = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'site_config', 'ai_quota'));
+    if (snap.exists()) {
+      const lim = Number(snap.data()?.dailyLimit);
+      if (Number.isFinite(lim) && lim >= 0 && lim <= 100 && typeof window.setFreeAiDailyLimit === 'function') {
+        window.setFreeAiDailyLimit(lim);
+      }
+    }
+  } catch (_) {}
+}
+
 async function loadSiteNoticeBanner() {
   const banner = document.getElementById('site-notice-banner');
   if (!db || !banner) return;
@@ -597,6 +610,7 @@ async function initCloudEngine() {
     loadSiteNoticeBanner();
     loadRemoteChangelog();
     loadExternalAnalytics();
+    loadAiQuotaConfig();
 
     unsubAuth = onAuthStateChanged(auth, (user) => {
       currentUser = user;
@@ -610,6 +624,7 @@ async function initCloudEngine() {
         updateAuthUI();
       }
       if (typeof window.updateMealApiBadge === 'function') window.updateMealApiBadge();
+      if (typeof window.updateAllAiQuotaLabels === 'function') window.updateAllAiQuotaLabels();
       // 관리자 계정 여부 확인 후 방문자 1회 집계 실행
       trackPageVisit();
     });

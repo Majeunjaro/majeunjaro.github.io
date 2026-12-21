@@ -183,7 +183,7 @@ async function sendAiChatMessage() {
 
   if (typeof hasSharedGeminiKey === 'function' && !hasSharedGeminiKey()) {
     if (typeof openMealApiSettings === 'function') openMealApiSettings();
-    showToast('AI 질문을 쓰려면 먼저 Gemini API 키를 등록해 주세요.', 'error');
+    showToast('구글·카카오 로그인(하루 무료) 또는 개인 Gemini API 키 등록 후 AI 질문을 쓸 수 있어요.', 'error');
     return;
   }
 

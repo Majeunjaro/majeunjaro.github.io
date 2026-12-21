@@ -14,6 +14,112 @@ const FREE_GEMINI_MODELS = [
   'gemini-3.8-flash'
 ];
 const MJ_AI_PROXY_URL = 'https://majeunjaro-ai-proxy.myongkkoyariong.workers.dev';
+const FREE_AI_QUOTA_STORAGE = 'mj_free_ai_quota_v1';
+const FREE_AI_LIMIT_STORAGE = 'mj_free_ai_limit_v1';
+const DEFAULT_FREE_AI_LIMIT = 10;
+
+function getFreeAiKstDate() {
+  return new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
+function getFreeAiDailyLimit() {
+  try {
+    const v = localStorage.getItem(FREE_AI_LIMIT_STORAGE);
+    if (v !== null && v !== '') {
+      const n = Number(v);
+      if (Number.isFinite(n) && n >= 0 && n <= 100) return Math.floor(n);
+    }
+  } catch (_) {}
+  return DEFAULT_FREE_AI_LIMIT;
+}
+
+function setFreeAiDailyLimit(limit) {
+  const n = Math.floor(Number(limit));
+  if (!Number.isFinite(n) || n < 0 || n > 100) return;
+  try { localStorage.setItem(FREE_AI_LIMIT_STORAGE, String(n)); } catch (_) {}
+  try {
+    const today = getFreeAiKstDate();
+    const raw = JSON.parse(localStorage.getItem(FREE_AI_QUOTA_STORAGE) || 'null');
+    if (raw && raw.date === today && typeof raw.used === 'number') {
+      localStorage.setItem(FREE_AI_QUOTA_STORAGE, JSON.stringify({
+        date: today,
+        used: raw.used,
+        remaining: Math.max(0, n - raw.used),
+        limit: n
+      }));
+    }
+  } catch (_) {}
+  updateAllAiQuotaLabels();
+  if (typeof updateMealApiBadge === 'function') updateMealApiBadge();
+  if (typeof updateAllAiQuotaLabels === 'function') updateAllAiQuotaLabels();
+}
+
+function getFreeAiQuotaState() {
+  const limit = getFreeAiDailyLimit();
+  const today = getFreeAiKstDate();
+  try {
+    const raw = JSON.parse(localStorage.getItem(FREE_AI_QUOTA_STORAGE) || 'null');
+    if (raw && raw.date === today) {
+      const used = typeof raw.used === 'number'
+        ? Math.max(0, raw.used)
+        : (typeof raw.remaining === 'number' ? Math.max(0, Number(raw.limit ?? limit) - raw.remaining) : 0);
+      return {
+        used,
+        remaining: Math.max(0, limit - used),
+        limit
+      };
+    }
+  } catch (_) {}
+  return { used: 0, remaining: limit, limit };
+}
+
+function setFreeAiQuotaState(remaining, limit = getFreeAiDailyLimit()) {
+  const lim = Number.isFinite(Number(limit)) && Number(limit) >= 0 ? Math.floor(Number(limit)) : getFreeAiDailyLimit();
+  const rem = Math.max(0, Math.min(lim, Math.floor(Number(remaining))));
+  const used = Math.max(0, lim - rem);
+  try {
+    localStorage.setItem(FREE_AI_LIMIT_STORAGE, String(lim));
+    localStorage.setItem(FREE_AI_QUOTA_STORAGE, JSON.stringify({
+      date: getFreeAiKstDate(),
+      used,
+      remaining: rem,
+      limit: lim
+    }));
+  } catch (_) {}
+  updateAllAiQuotaLabels();
+  if (typeof updateMealApiBadge === 'function') updateMealApiBadge();
+}
+
+function updateAllAiQuotaLabels() {
+  const hasOwnKey = Boolean(getStoredGeminiApiKey());
+  const q = getFreeAiQuotaState();
+  const text = `${q.remaining}/${q.limit}`;
+  document.querySelectorAll('.ai-quota-pill').forEach((el) => {
+    if (hasOwnKey) {
+      el.classList.add('hidden');
+      return;
+    }
+    el.textContent = text;
+    el.classList.remove('hidden');
+    el.classList.toggle('opacity-60', q.remaining <= 0);
+  });
+}
+
+function ensureAiButtonPill(btn, baseText, darkBg = true) {
+  if (!btn) return;
+  btn.disabled = false;
+  const pillCls = darkBg
+    ? 'ai-quota-pill ml-1 inline-flex items-center px-1.5 py-0.5 rounded-full bg-white/20 text-[10px] font-extrabold leading-none'
+    : 'ai-quota-pill ml-1 inline-flex items-center px-1.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-extrabold leading-none';
+  btn.innerHTML = `${baseText} <span class="${pillCls}"></span>`;
+  updateAllAiQuotaLabels();
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => updateAllAiQuotaLabels());
+} else {
+  setTimeout(() => updateAllAiQuotaLabels(), 0);
+}
 
 // =========================================================================
 // 공용 Gemini API 호출 엔진 (선택한 무료 모델 우선 + 나머지 2종 폴백)
@@ -144,6 +250,9 @@ async function callGeminiAPI(payload) {
 
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
+      if (data?.error === 'DAILY_LIMIT_EXCEEDED' || (res.status === 429 && typeof data?.remaining === 'number')) {
+        setFreeAiQuotaState(0, data?.limit ?? getFreeAiDailyLimit());
+      }
       const err = new Error(data?.message || `AI 프록시 오류 (HTTP ${res.status})`);
       err.status = res.status;
       if (data?.error) err.code = data.error;
@@ -153,10 +262,13 @@ async function callGeminiAPI(payload) {
     const text = String(data?.text || '');
     if (!text) throw new Error('빈 응답');
 
-    if (typeof data?.remaining === 'number' && typeof showToast === 'function') {
-      const lim = data?.limit || 10;
+    if (typeof data?.remaining === 'number') {
+      const lim = typeof data?.limit === 'number' ? data.limit : getFreeAiDailyLimit();
       window.__mjFreeAiRemaining = data.remaining;
-      setTimeout(() => showToast(`오늘 무료 AI 남은 횟수: ${data.remaining}/${lim}회`), 400);
+      setFreeAiQuotaState(data.remaining, lim);
+      if (typeof showToast === 'function') {
+        setTimeout(() => showToast(`오늘 무료 AI 남은 횟수: ${data.remaining}/${lim}회`), 400);
+      }
     }
 
     return {
@@ -242,7 +354,7 @@ function renderBodyAiOpinionBox() {
   if (!box) return;
   const cached = loadCachedAiOpinion(AI_OPINION_STORAGE.BODY);
   if (!cached) {
-    box.innerHTML = `<span class="text-slate-500">저장된 Gemini API 키로 내 체중·체지방·골격근·BMR 추세와 수분/단백질 루틴을 종합 분석해 드립니다.</span>`;
+    box.innerHTML = `<span class="text-slate-500">구글·카카오 로그인(하루 10회 무료) 또는 개인 Gemini API 키로 내 체중·체지방·골격근·BMR 추세와 수분/단백질 루틴을 종합 분석해 드립니다.</span>`;
     return;
   }
   box.innerHTML = `
@@ -432,14 +544,14 @@ async function runBodyAiOpinion() {
     showToast('AI 체성분 의견 분석이 완료되었습니다!');
   } catch (err) {
     if (err.code === 'NO_KEY') {
-      showToast('먼저 우측 상단 계정 팝업에서 Gemini API 키를 저장해 주세요.', 'error');
+      showToast('구글·카카오 로그인(하루 무료) 또는 개인 Gemini API 키 등록 후 이용해 주세요.', 'error');
       openAuthModalWithApiKey();
     } else {
       showToast(`AI 분석 실패: ${err.message}`, 'error');
     }
     renderBodyAiOpinionBox();
   } finally {
-    if (btn) { btn.disabled = false; btn.textContent = '✨ AI 의견 받기'; }
+    if (btn) ensureAiButtonPill(btn, '✨ AI 의견 받기', true);
   }
 }
 
@@ -511,7 +623,7 @@ async function runSimAiOpinion() {
     }
     renderSimAiOpinionBox();
   } finally {
-    if (btn) { btn.disabled = false; btn.textContent = '✨ AI 분석'; }
+    if (btn) ensureAiButtonPill(btn, '✨ AI 분석', false);
   }
 }
 
@@ -659,7 +771,7 @@ async function analyzeInbodyPhoto(autoFallback = false) {
   } catch (err) {
     setAiScanStatus('error', `AI 인식 실패 (${err.message}). 내장 OCR이나 직접 입력을 이용해 주세요.`);
   } finally {
-    if (btn) { btn.disabled = false; btn.textContent = '✨ AI 정밀 인식'; }
+    if (btn) ensureAiButtonPill(btn, '✨ AI 정밀 인식', true);
     if (ocrBtn) ocrBtn.disabled = false;
   }
 }

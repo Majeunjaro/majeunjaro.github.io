@@ -1676,7 +1676,7 @@ async function runRoadmapAiRecommend() {
       box.innerHTML = (typeof formatGeminiErrorHtml === 'function') ? formatGeminiErrorHtml(err, 'AI 추천을 불러오지 못했습니다.') : `<span class="text-rose-600 font-bold">AI 추천을 불러오지 못했습니다. (${escapeHtml(err?.message || '오류')})</span>`;
     }
   } finally {
-    if (btn) { btn.disabled = false; btn.textContent = '✨ AI 로드맵 추천'; }
+    if (btn && typeof ensureAiButtonPill === 'function') ensureAiButtonPill(btn, '✨ AI 로드맵 추천', true); else if (btn) { btn.disabled = false; btn.textContent = '✨ AI 로드맵 추천'; }
   }
 }
 
@@ -1942,7 +1942,7 @@ async function runKwikpenRoadmapAiRecommend() {
       box.innerHTML = (typeof formatGeminiErrorHtml === 'function') ? formatGeminiErrorHtml(err, '퀵펜 AI 추천을 불러오지 못했습니다.') : `<span class="text-rose-600 font-bold">퀵펜 AI 추천을 불러오지 못했습니다. (${escapeHtml(err?.message || '오류')})</span>`;
     }
   } finally {
-    if (btn) { btn.disabled = false; btn.textContent = '✨ AI 로드맵 추천'; }
+    if (btn && typeof ensureAiButtonPill === 'function') ensureAiButtonPill(btn, '✨ AI 로드맵 추천', true); else if (btn) { btn.disabled = false; btn.textContent = '✨ AI 로드맵 추천'; }
   }
 }
 

@@ -39,7 +39,8 @@ function updateMealApiBadge() {
     badge.textContent = '🔑 AI 연결됨';
     badge.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition-colors';
   } else if (hasFreeLogin) {
-    badge.textContent = '✨ 무료 AI (일 10회)';
+    const q = typeof getFreeAiQuotaState === 'function' ? getFreeAiQuotaState() : { remaining: 10, limit: 10 };
+    badge.textContent = `✨ 무료 AI (${q.remaining}/${q.limit}회)`;
     badge.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition-colors';
   } else {
     badge.textContent = '⚙️ 로그인·API 설정';
@@ -93,7 +94,7 @@ async function handleMealPhotoSelected(input) {
     if (hasSharedGeminiKey()) {
       await analyzeMealPhotoWithAI();
     } else {
-      showToast('사진이 첨부되었습니다. AI 자동 분석을 쓰려면 [API 키 설정]에서 공용 Gemini 키를 등록해 주세요.');
+      showToast('사진이 첨부되었습니다. 구글·카카오 로그인(하루 무료) 또는 개인 API 키 등록 후 AI 분석을 쓸 수 있어요.');
     }
   } catch (err) {
     showToast(err?.message || '사진 처리 중 오류가 발생했습니다.', 'error');
@@ -133,7 +134,7 @@ async function analyzeMealPhotoWithAI() {
   if (isAnalyzingMeal) return;
   if (!hasSharedGeminiKey()) {
     openMealApiSettings();
-    showToast('먼저 계정/설정 팝업에서 공용 Gemini API 키를 등록해 주세요.', 'error');
+    showToast('구글·카카오 로그인(하루 무료) 또는 개인 Gemini API 키 등록 후 이용해 주세요.', 'error');
     return;
   }
   if (!mealImageDraft?.base64) {
@@ -245,7 +246,7 @@ async function analyzeMealPhotoWithAI() {
     showToast('AI 식사 분석에 실패했습니다. API 키를 확인해 주세요.', 'error');
   } finally {
     isAnalyzingMeal = false;
-    if (btn) { btn.disabled = false; btn.textContent = '✨ AI 칼로리 예측'; }
+    if (btn && typeof ensureAiButtonPill === 'function') ensureAiButtonPill(btn, '✨ AI 칼로리 예측', true); else if (btn) { btn.disabled = false; btn.textContent = '✨ AI 칼로리 예측'; }
   }
 }
 
@@ -552,7 +553,7 @@ async function runDailyMealAiOpinion() {
   }
   if (!hasSharedGeminiKey()) {
     openMealApiSettings();
-    showToast('계정/설정 팝업에서 공용 Gemini API 키를 먼저 등록해 주세요.', 'error');
+    showToast('구글·카카오 로그인(하루 무료) 또는 개인 Gemini API 키 등록 후 이용해 주세요.', 'error');
     return;
   }
   if (typeof callGeminiAPI !== 'function') {
@@ -603,7 +604,7 @@ async function runDailyMealAiOpinion() {
     if (box) box.textContent = `⚠️ AI 분석 실패: ${err?.message || 'API 키 또는 네트워크를 확인해 주세요.'}`;
     showToast('오늘 식단 AI 분석에 실패했습니다.', 'error');
   } finally {
-    if (btn) { btn.disabled = false; btn.textContent = '✨ AI 의견'; }
+    if (btn && typeof ensureAiButtonPill === 'function') ensureAiButtonPill(btn, '✨ AI 의견', false); else if (btn) { btn.disabled = false; btn.textContent = '✨ AI 의견'; }
   }
 }
 window.runDailyMealAiOpinion = runDailyMealAiOpinion;
@@ -841,7 +842,7 @@ async function searchFoodNutrition(forceAi = false) {
     if (resultsEl) resultsEl.classList.add('hidden');
     if (statusEl) {
       statusEl.className = 'rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-[11px] text-amber-900 flex items-center justify-between gap-2';
-      statusEl.innerHTML = `<span>'${escapeFoodHtml(q)}'은(는) 내장 DB에 없어요. API 키를 등록하면 AI가 바로 찾아줍니다.</span>
+      statusEl.innerHTML = `<span>'${escapeFoodHtml(q)}'은(는) 내장 DB에 없어요. 로그인(무료 AI) 또는 API 키 등록 시 AI가 바로 찾아줍니다.</span>
         <button type="button" onclick="openMealApiSettings()" class="px-2 py-1 rounded-lg bg-amber-500 text-white font-bold shrink-0">키 설정</button>`;
     }
     return;

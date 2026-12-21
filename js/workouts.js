@@ -274,7 +274,7 @@ async function searchWorkoutWithAI(query) {
   if (!q) return;
   if (!hasSharedGeminiKey()) {
     if (typeof openMealApiSettings === 'function') openMealApiSettings();
-    showToast('AI 운동 검색을 쓰려면 먼저 Gemini API 키를 등록해 주세요.', 'error');
+    showToast('구글·카카오 로그인(하루 무료) 또는 개인 Gemini API 키 등록 후 AI 운동 검색을 쓸 수 있어요.', 'error');
     return;
   }
   const cache = getWorkoutAiCache();
@@ -337,7 +337,7 @@ async function handleWorkoutPhotoSelected(input) {
     if (hasSharedGeminiKey()) {
       await analyzeWorkoutScreenshotWithAI();
     } else {
-      showToast('캡처가 첨부되었습니다. AI 자동 인식을 쓰려면 Gemini API 키를 등록해 주세요.');
+      showToast('캡처가 첨부되었습니다. 구글·카카오 로그인(하루 무료) 또는 API 키 등록 후 AI 인식을 쓸 수 있어요.');
     }
   } catch (err) {
     showToast('이미지 처리 중 오류가 발생했습니다.', 'error');
@@ -361,7 +361,7 @@ async function analyzeWorkoutScreenshotWithAI() {
   if (isAnalyzingWorkoutImg) return;
   if (!hasSharedGeminiKey()) {
     if (typeof openMealApiSettings === 'function') openMealApiSettings();
-    showToast('먼저 계정/설정 팝업에서 Gemini API 키를 등록해 주세요.', 'error');
+    showToast('구글·카카오 로그인(하루 무료) 또는 개인 Gemini API 키 등록 후 이용해 주세요.', 'error');
     return;
   }
   if (!workoutImageDraft?.base64) {
@@ -449,7 +449,7 @@ async function analyzeWorkoutScreenshotWithAI() {
     showToast('운동 캡처 AI 인식에 실패했습니다.', 'error');
   } finally {
     isAnalyzingWorkoutImg = false;
-    if (btn) { btn.disabled = false; btn.textContent = '✨ 캡처 AI 인식'; }
+    if (btn && typeof ensureAiButtonPill === 'function') ensureAiButtonPill(btn, '✨ 캡처 AI 인식', true); else if (btn) { btn.disabled = false; btn.textContent = '✨ 캡처 AI 인식'; }
   }
 }
 
@@ -624,7 +624,7 @@ async function runWorkoutAiOpinion() {
     showToast('AI 운동 코칭 실패', 'error');
   } finally {
     isRunningWorkoutAi = false;
-    if (btn) { btn.disabled = false; btn.textContent = '✨ AI 운동 의견'; }
+    if (btn && typeof ensureAiButtonPill === 'function') ensureAiButtonPill(btn, '✨ AI 운동 의견', false); else if (btn) { btn.disabled = false; btn.textContent = '✨ AI 운동 의견'; }
   }
 }
 
