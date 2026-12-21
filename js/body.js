@@ -116,13 +116,13 @@ function updateAllAiQuotaLabels() {
   const dashPill = document.getElementById('dash-ai-quota-btn');
   if (dashPill) {
     if (hasOwnKey) {
-      dashPill.innerHTML = '<span>🔑 AI ∞</span>';
+      dashPill.innerHTML = '<span>🔑<span class="tb-label"> AI</span> ∞</span>';
       dashPill.className = 'inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-[11px] font-extrabold text-emerald-700 whitespace-nowrap shrink-0 transition-colors';
     } else if (isSignedIn) {
-      dashPill.innerHTML = `<span>✨ AI ${q.remaining}/${q.limit}</span>`;
+      dashPill.innerHTML = `<span>✨<span class="tb-label"> AI</span> ${q.remaining}/${q.limit}</span>`;
       dashPill.className = 'inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-[11px] font-extrabold text-indigo-700 whitespace-nowrap shrink-0 transition-colors';
     } else {
-      dashPill.innerHTML = `<span>✨ AI ${q.remaining}/${q.limit}</span>`;
+      dashPill.innerHTML = `<span>✨<span class="tb-label"> AI</span> ${q.remaining}/${q.limit}</span>`;
       dashPill.className = 'inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-[11px] font-extrabold text-indigo-700 whitespace-nowrap shrink-0 transition-colors';
     }
   }
