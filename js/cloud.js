@@ -275,7 +275,7 @@ async function loadRemoteChangelog() {
       const badgeCls = idx === 0 ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-100 text-slate-700';
       return `<div class="${idx > 0 ? 'space-y-1 pt-2 border-t border-slate-100' : 'space-y-1'}">
         <div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-md ${badgeCls} font-bold">${safeEscape(entry.version || '업데이트')}</span><span class="font-bold text-slate-900">${safeEscape(entry.date || '')}</span></div>
-        <ul class="list-disc list-inside text-slate-600 space-y-0.5 leading-relaxed">${bullets.map(b => `<li>${safeEscape(b)}</li>`).join('')}</ul>
+        <ul class="list-disc pl-4 text-slate-600 space-y-1 leading-relaxed break-keep">${bullets.map(b => `<li>${safeEscape(b)}</li>`).join('')}</ul>
       </div>`;
     }).join('');
   } catch (_) {}
