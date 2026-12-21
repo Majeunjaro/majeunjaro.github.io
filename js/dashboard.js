@@ -766,6 +766,7 @@ function renderDashboard() {
 let clinicReportRangeDays = 28;
 
 function openClinicReportModal() {
+  if (typeof closeAiReportModal === 'function') closeAiReportModal();
   renderClinicReportContent();
   document.getElementById('clinic-report-modal')?.classList.remove('hidden');
 }
@@ -2267,4 +2268,35 @@ function closeQuickConditionModal() {
 function finishQuickConditionModal() {
   closeQuickConditionModal();
   if (typeof showToast === 'function') showToast('오늘 컨디션 체크를 저장했어요!');
+}
+
+
+// ===== 홈 AI 리포트 팝업 (기존 #body-report-card 노드 그대로 이동·복원) =====
+let __mjBodyReportPlaceholder = null;
+
+function openAiReportModal() {
+  const modal = document.getElementById('ai-report-modal');
+  const slot = document.getElementById('ai-report-modal-slot');
+  const card = document.getElementById('body-report-card');
+  if (!modal || !slot || !card) {
+    if (typeof switchTab === 'function') switchTab('body');
+    return;
+  }
+  if (!__mjBodyReportPlaceholder) {
+    __mjBodyReportPlaceholder = document.createComment('mj-body-report-home');
+    card.parentNode.insertBefore(__mjBodyReportPlaceholder, card);
+  }
+  slot.appendChild(card);
+  card.classList.remove('hidden');
+  if (typeof renderBody === 'function') renderBody();
+  modal.classList.remove('hidden');
+}
+
+function closeAiReportModal() {
+  const modal = document.getElementById('ai-report-modal');
+  const card = document.getElementById('body-report-card');
+  if (modal) modal.classList.add('hidden');
+  if (card && __mjBodyReportPlaceholder && __mjBodyReportPlaceholder.parentNode) {
+    __mjBodyReportPlaceholder.parentNode.insertBefore(card, __mjBodyReportPlaceholder.nextSibling);
+  }
 }
