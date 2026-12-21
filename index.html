@@ -2701,22 +2701,6 @@
 
       <!-- 운동 탭 -->
       <div id="meals-subtab-workouts" class="hidden space-y-5">
-        <!-- 요약 링 + 순 칼로리 + 주간 근력 -->
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 class="text-base font-bold text-slate-900">🏃 오늘의 활동 요약 · 운동 기록</h2>
-              <p class="text-xs text-slate-500 mt-0.5">내 체중·신장·기초대사량(BMR) 정보를 바탕으로 예상 소모 칼로리를 계산합니다.</p>
-            </div>
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <span id="workout-body-basis-badge" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600">체성분 확인 중</span>
-              <button id="btn-workout-ai" type="button" onclick="runWorkoutAiOpinion()" class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-xs font-extrabold transition-colors">✨ AI 운동 의견 <span class="ai-quota-pill ml-1 inline-flex items-center px-1.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-extrabold leading-none">10/10</span></button>
-            </div>
-          </div>
-          <div id="workout-rings-card"></div>
-          <div id="workout-ai-opinion-box" class="hidden rounded-xl bg-indigo-50 border border-indigo-200 px-3.5 py-3 text-xs text-indigo-900 leading-relaxed font-semibold"></div>
-        </div>
-
         <div class="flex items-center justify-end">
           <button type="button" onclick="toggleUiFold('workout-input-fold-body', 'workout-input-toggle-label', '입력 폼 접기 ▴', '＋ 운동 기록 추가 (캡처 AI · 직접 등록) ▾')" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-xs transition-colors">
             <span id="workout-input-toggle-label">＋ 운동 기록 추가 (캡처 AI · 직접 등록) ▾</span>
@@ -2811,8 +2795,25 @@
           </div>
         </div>
 
-        <!-- 최근 운동 기록 -->
         </div>
+
+        <!-- 요약 링 + 순 칼로리 + 주간 근력 -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">🏃 오늘의 활동 요약 · 운동 기록</h2>
+              <p class="text-xs text-slate-500 mt-0.5">내 체중·신장·기초대사량(BMR) 정보를 바탕으로 예상 소모 칼로리를 계산합니다.</p>
+            </div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span id="workout-body-basis-badge" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600">체성분 확인 중</span>
+              <button id="btn-workout-ai" type="button" onclick="runWorkoutAiOpinion()" class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-xs font-extrabold transition-colors">✨ AI 운동 의견 <span class="ai-quota-pill ml-1 inline-flex items-center px-1.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-extrabold leading-none">10/10</span></button>
+            </div>
+          </div>
+          <div id="workout-rings-card"></div>
+          <div id="workout-ai-opinion-box" class="hidden rounded-xl bg-indigo-50 border border-indigo-200 px-3.5 py-3 text-xs text-indigo-900 leading-relaxed font-semibold"></div>
+        </div>
+
+        <!-- 최근 운동 기록 -->
         <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
           <h3 class="text-sm font-extrabold text-slate-900">📅 최근 운동 기록</h3>
           <div id="workout-history-list" class="space-y-2.5"></div>
@@ -3837,7 +3838,7 @@
   <script src="./js/stock.js?v=20261222b"></script>
   <script src="./js/simulator.js?v=20261221a"></script>
   <script src="./js/body.js?v=20261222h"></script>
-  <script src="./js/meals.js?v=20261222g"></script>
+  <script src="./js/meals.js?v=20261222h"></script>
   <script src="./js/workouts.js?v=20261222c"></script>
   <script src="./js/demo.js?v=20261222b"></script>
   <script type="module" src="./js/cloud.js?v=20261222e"></script>
