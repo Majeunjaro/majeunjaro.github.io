@@ -1449,27 +1449,38 @@ function applyDashToolbarDock() {
   const headerDock = document.getElementById('header-toolbar-dock');
   const dockBtn = document.getElementById('dash-toolbar-dock-btn');
   const dockIcon = document.getElementById('dash-toolbar-dock-icon');
+  const brandText = document.getElementById('header-brand-text');
   if (!toolbar || !homeSlot || !headerDock) return;
 
   const docked = isDashToolbarDocked();
   const isHome = (state.activeTab || 'dashboard') === 'dashboard';
 
-  if (docked) {
+  if (docked && isHome) {
     if (toolbar.parentElement !== headerDock) headerDock.appendChild(toolbar);
-    toolbar.className = 'flex flex-nowrap items-center justify-start gap-1 overflow-x-auto';
-    headerDock.classList.toggle('hidden', !isHome);
-    headerDock.classList.toggle('flex', isHome);
+    if (dockBtn && dockBtn.parentElement !== headerDock) headerDock.appendChild(dockBtn);
+    toolbar.className = 'flex flex-nowrap items-center justify-start gap-1 min-w-0 flex-1 overflow-x-auto';
+    headerDock.classList.remove('hidden');
+    headerDock.classList.add('flex');
     homeSlot.classList.add('hidden');
+    if (brandText) {
+      brandText.classList.add('hidden', 'sm:flex');
+      brandText.classList.remove('flex');
+    }
     if (dockIcon) dockIcon.textContent = '▼';
     if (dockBtn) dockBtn.title = '툴바를 아래로 내리기';
   } else {
     if (toolbar.parentElement !== homeSlot) homeSlot.appendChild(toolbar);
+    if (dockBtn && dockBtn.parentElement !== toolbar) toolbar.appendChild(dockBtn);
     toolbar.className = 'flex flex-nowrap items-center justify-end gap-1 sm:gap-1.5 -mb-1 overflow-x-auto';
     headerDock.classList.add('hidden');
     headerDock.classList.remove('flex');
-    homeSlot.classList.remove('hidden');
-    if (dockIcon) dockIcon.textContent = '▲';
-    if (dockBtn) dockBtn.title = '툴바를 상단 마즌자로 옆으로 올리기';
+    homeSlot.classList.toggle('hidden', docked);
+    if (brandText) {
+      brandText.classList.remove('hidden', 'sm:flex');
+      brandText.classList.add('flex');
+    }
+    if (dockIcon) dockIcon.textContent = docked ? '▼' : '▲';
+    if (dockBtn) dockBtn.title = docked ? '툴바를 아래로 내리기' : '툴바를 상단 마즌자로 옆으로 올리기';
   }
 }
 function toggleDashToolbarDock() {
