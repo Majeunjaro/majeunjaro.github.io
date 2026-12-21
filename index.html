@@ -759,18 +759,18 @@
       <div id="dash-quickstart-wrap" class="hidden"></div>
 
       <!-- 공지 배너 아래 유틸 툴바 (폭 · 가이드 · 앱 설치 · 홈 구성) -->
-      <div id="dash-top-toolbar" class="flex flex-wrap items-center justify-end gap-1.5 -mb-1">
-        <button id="dash-ai-quota-btn" type="button" onclick="openAuthModalWithApiKey()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-[11px] font-extrabold text-indigo-700 transition-colors" title="무료 AI 남은 횟수 / 개인 API 키 설정"><span>✨ AI 10/10</span></button>
-        <button id="pc-width-toggle-btn" type="button" onclick="cyclePcWidthMode()" class="hidden lg:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[11px] font-bold text-slate-600 transition-colors" title="PC 화면 가로 폭 전환">
+      <div id="dash-top-toolbar" class="flex flex-nowrap items-center justify-end gap-1 sm:gap-1.5 -mb-1 overflow-x-auto">
+        <button id="dash-ai-quota-btn" type="button" onclick="openAuthModalWithApiKey()" class="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-[11px] font-extrabold text-indigo-700 whitespace-nowrap shrink-0 transition-colors" title="무료 AI 남은 횟수 / 개인 API 키 설정"><span>✨ AI 10/10</span></button>
+        <button id="pc-width-toggle-btn" type="button" onclick="cyclePcWidthMode()" class="hidden lg:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[11px] font-bold text-slate-600 whitespace-nowrap shrink-0 transition-colors" title="PC 화면 가로 폭 전환">
           <span>↔ 폭: 기본</span>
         </button>
-        <button id="core-guide-open-btn" type="button" onclick="toggleCoreGuideBar(false)" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[11px] font-bold text-slate-700 transition-colors"><span>📖 가이드</span></button>
-        <button type="button" onclick="shareMajeunjaro()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[11px] font-bold text-slate-700 transition-colors"><span>🤝 친구에게 추천</span></button>
-        <button type="button" onclick="handlePwaInstallClick()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-[11px] font-bold text-indigo-700 transition-colors">
-          <span>📲 앱으로 설치</span>
+        <button id="core-guide-open-btn" type="button" onclick="toggleCoreGuideBar(false)" class="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[11px] font-bold text-slate-700 whitespace-nowrap shrink-0 transition-colors"><span>📖 가이드</span></button>
+        <button type="button" onclick="shareMajeunjaro()" class="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[11px] font-bold text-slate-700 whitespace-nowrap shrink-0 transition-colors" title="친구에게 추천"><span>🤝 추천</span></button>
+        <button id="pwa-install-toolbar-btn" type="button" onclick="handlePwaInstallClick()" class="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-[11px] font-bold text-indigo-700 whitespace-nowrap shrink-0 transition-colors" title="홈 화면에 앱으로 설치">
+          <span>📲 앱 설치</span>
         </button>
-        <button type="button" onclick="openDashLayoutModal()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[11px] font-bold text-slate-600 transition-colors">
-          <span>⚙️ 홈 구성</span>
+        <button type="button" onclick="openDashLayoutModal()" class="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[11px] font-bold text-slate-600 whitespace-nowrap shrink-0 transition-colors" title="홈 화면 구성 편집">
+          <span>⚙️ 구성</span>
         </button>
       </div>
 
@@ -3845,7 +3845,7 @@
   <!-- =========================================================================
        분리된 7개 자바스크립트 모듈 로드 (순서 유지 · 캐시 방지 버전 적용)
        ========================================================================= -->
-  <script src="./js/core.js?v=20261221z"></script>
+  <script src="./js/core.js?v=20261222a"></script>
   <script src="./js/dashboard.js?v=20261222b"></script>
   <script src="./js/injections.js?v=20261221c"></script>
   <script src="./js/stock.js?v=20261222b"></script>
