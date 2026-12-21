@@ -1720,31 +1720,45 @@ async function shareWeeklyCard() {
 }
 
 
-// ===== 대시보드 홈 순서 · 표시/숨김 커스터마이저 (localStorage 영구 저장) =====
-const DASH_LAYOUT_KEY = 'mj_dash_layout_v1';
+// ===== 대시보드 홈 순서 · 3그룹(홈 표시 / 접어두기 / 숨기기) 커스터마이저 =====
+const DASH_LAYOUT_KEY = 'mj_dash_layout_v2';
+const DASH_LAYOUT_LEGACY_KEY = 'mj_dash_layout_v1';
 const DEFAULT_DASH_LAYOUT = [
-  { id: 'hero', label: '다음 투약 요약 · 빠른 버튼 · 내 현황', visible: true },
-  { id: 'chart', label: '농도 변화 그래프', visible: true },
-  { id: 'meds', label: '투약 기록 · 컨디션 (식욕/부작용/퀵펜)', visible: true },
-  { id: 'meals', label: '식단 · 운동 · 수분/단백질 루틴', visible: true },
-  { id: 'next_dose', label: '다음 투약 예정일 상세', visible: true },
-  { id: 'calendar', label: '통합 월간 달력', visible: true },
-  { id: 'compare', label: '마운자로 vs 위고비 비교표', visible: true },
-  { id: 'pk_faq', label: '약동학 원리 · 의학적 안내 & FAQ', visible: true },
-  { id: 'column', label: '실전 심층 가이드 칼럼', visible: true },
+  { id: 'hero', label: '다음 투약 요약 · 빠른 버튼 · 내 현황', mode: 'home' },
+  { id: 'chart', label: '농도 변화 그래프', mode: 'home' },
+  { id: 'meds', label: '투약 기록 · 컨디션 (식욕/부작용/퀵펜)', mode: 'fold' },
+  { id: 'meals', label: '식단 · 운동 · 수분/단백질 루틴', mode: 'fold' },
+  { id: 'next_dose', label: '다음 투약 예정일 상세', mode: 'fold' },
+  { id: 'calendar', label: '통합 월간 달력', mode: 'fold' },
+  { id: 'compare', label: '마운자로 vs 위고비 비교표', mode: 'fold' },
+  { id: 'pk_faq', label: '약동학 원리 · 의학적 안내 & FAQ', mode: 'fold' },
+  { id: 'column', label: '실전 심층 가이드 칼럼', mode: 'fold' },
 ];
 
 function loadDashLayout() {
+  const defMap = new Map(DEFAULT_DASH_LAYOUT.map(d => [d.id, d]));
+  const validModes = new Set(['home', 'fold', 'hide']);
   try {
-    const saved = JSON.parse(localStorage.getItem(DASH_LAYOUT_KEY) || 'null');
+    let saved = JSON.parse(localStorage.getItem(DASH_LAYOUT_KEY) || 'null');
+    if (!Array.isArray(saved) || saved.length === 0) {
+      // Backwards-compat: migrate legacy v1 { id, visible } layout
+      const legacy = JSON.parse(localStorage.getItem(DASH_LAYOUT_LEGACY_KEY) || 'null');
+      if (Array.isArray(legacy) && legacy.length > 0) {
+        saved = legacy.map(s => ({
+          id: s?.id,
+          mode: s?.visible === false ? 'hide' : (defMap.get(s?.id)?.mode || 'fold')
+        }));
+      }
+    }
     if (Array.isArray(saved) && saved.length > 0) {
-      const map = new Map(DEFAULT_DASH_LAYOUT.map(d => [d.id, d]));
       const seen = new Set();
       const merged = [];
       saved.forEach(s => {
-        if (s && map.has(s.id) && !seen.has(s.id)) {
+        if (s && defMap.has(s.id) && !seen.has(s.id)) {
           seen.add(s.id);
-          merged.push({ ...map.get(s.id), visible: s.visible !== false });
+          const def = defMap.get(s.id);
+          const mode = validModes.has(s.mode) ? s.mode : (s.visible === false ? 'hide' : def.mode);
+          merged.push({ id: def.id, label: def.label, mode });
         }
       });
       DEFAULT_DASH_LAYOUT.forEach(d => {
@@ -1757,7 +1771,14 @@ function loadDashLayout() {
 }
 
 function saveDashLayout(layout) {
-  try { localStorage.setItem(DASH_LAYOUT_KEY, JSON.stringify(layout.map(({ id, visible }) => ({ id, visible })))); } catch (_) {}
+  try {
+    localStorage.setItem(DASH_LAYOUT_KEY, JSON.stringify(layout.map(({ id, mode }) => ({ id, mode }))));
+  } catch (_) {}
+}
+
+function getDashBlockEl(container, id) {
+  if (id === 'hero') return document.getElementById('toss-home-wrap');
+  return container.querySelector(`[data-dash-block="${id}"]`);
 }
 
 function applyDashLayout() {
@@ -1765,61 +1786,64 @@ function applyDashLayout() {
   if (!container) return;
   const layout = loadDashLayout();
   const anchor = document.getElementById('dash-top-toolbar');
-  const tossHero = document.getElementById('toss-home-wrap');
   const legacyHero = container.querySelector('[data-dash-block="hero"]');
   if (legacyHero) legacyHero.classList.add('hidden');
 
   const moreBody = document.getElementById('toss-home-more-body');
+  const moreToggleWrap = moreBody
+    ? container.querySelector('button[onclick*="toss-home-more-body"]')?.closest('div')
+    : null;
   const articlesBody = document.getElementById('dash-info-articles-body');
+  const articlesToggleWrap = articlesBody
+    ? container.querySelector('button[onclick*="dash-info-articles-body"]')?.closest('div')
+    : null;
   const articleIds = new Set(['compare', 'pk_faq', 'column']);
 
-  // Last index of hero or chart determines the live home-screen boundary:
-  // anything dragged above or between them renders DIRECTLY on the home screen in exact order!
-  let topCutoff = -1;
-  layout.forEach((item, i) => {
-    if (item.id === 'hero' || item.id === 'chart') topCutoff = i;
-  });
+  const homeFrag = document.createDocumentFragment();
+  const foldFrag = document.createDocumentFragment();
+  const articlesFoldFrag = document.createDocumentFragment();
+  let foldCount = 0;
 
-  const topFrag = document.createDocumentFragment();
-  const moreFrag = document.createDocumentFragment();
-  const articlesFrag = document.createDocumentFragment();
-
-  layout.forEach((item, idx) => {
-    const isTop = idx <= topCutoff;
-    if (item.id === 'hero') {
-      if (tossHero) {
-        tossHero.classList.toggle('hidden', !item.visible);
-        (isTop ? topFrag : moreFrag).appendChild(tossHero);
-      }
+  layout.forEach(item => {
+    const el = getDashBlockEl(container, item.id);
+    if (!el) return;
+    if (item.mode === 'hide') {
+      el.classList.add('hidden');
       return;
     }
-    const el = container.querySelector(`[data-dash-block="${item.id}"]`);
-    if (!el) return;
-    el.classList.toggle('hidden', !item.visible);
-    if (isTop) {
-      topFrag.appendChild(el);
+    el.classList.remove('hidden');
+    if (item.mode === 'home') {
+      homeFrag.appendChild(el);
     } else if (articlesBody && articleIds.has(item.id)) {
-      articlesFrag.appendChild(el);
+      articlesFoldFrag.appendChild(el);
+      foldCount++;
     } else if (moreBody) {
-      moreFrag.appendChild(el);
+      foldFrag.appendChild(el);
+      foldCount++;
     } else {
-      topFrag.appendChild(el);
+      homeFrag.appendChild(el);
     }
   });
 
-  if (anchor && topFrag.childNodes.length) {
-    anchor.after(topFrag);
+  if (anchor && homeFrag.childNodes.length) {
+    anchor.after(homeFrag);
   }
-  if (moreBody && moreFrag.childNodes.length) {
-    const articlesToggle = moreBody.querySelector('button[onclick*="dash-info-articles-body"]')?.closest('div');
-    if (articlesToggle && articlesToggle.parentElement === moreBody) {
-      moreBody.insertBefore(moreFrag, articlesToggle);
-    } else {
-      moreBody.prepend(moreFrag);
+  if (moreBody) {
+    if (articlesToggleWrap && articlesToggleWrap.parentElement === moreBody) {
+      if (foldFrag.childNodes.length) moreBody.insertBefore(foldFrag, articlesToggleWrap);
+    } else if (foldFrag.childNodes.length) {
+      moreBody.prepend(foldFrag);
     }
   }
-  if (articlesBody && articlesFrag.childNodes.length) {
-    articlesBody.appendChild(articlesFrag);
+  if (articlesBody && articlesFoldFrag.childNodes.length) {
+    articlesBody.appendChild(articlesFoldFrag);
+  }
+  if (articlesToggleWrap) {
+    articlesToggleWrap.classList.toggle('hidden', articlesFoldFrag.childNodes.length === 0);
+  }
+  if (moreToggleWrap) {
+    moreToggleWrap.classList.toggle('hidden', foldCount === 0);
+    if (foldCount === 0 && moreBody) moreBody.classList.add('hidden');
   }
   if (typeof renderUnifiedCalendars === 'function') renderUnifiedCalendars();
 }
@@ -1828,19 +1852,50 @@ function renderDashLayoutModalList() {
   const box = document.getElementById('dash-layout-list');
   if (!box) return;
   const layout = loadDashLayout();
-  box.innerHTML = layout.map((item, i) => `
-    <div class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
-      <label class="flex items-center gap-2 min-w-0 flex-1 cursor-pointer">
-        <input type="checkbox" ${item.visible ? 'checked' : ''} onchange="toggleDashLayoutItem('${item.id}', this.checked)" class="w-4 h-4 accent-indigo-600 rounded shrink-0" />
-        <span class="font-bold text-slate-800 truncate">${item.label}</span>
-        ${(() => { let c = -1; layout.forEach((x, k) => { if (x.id === 'hero' || x.id === 'chart') c = k; }); return i <= c ? '<span class="shrink-0 px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[10px] font-bold">홈 표시</span>' : ''; })()}
-      </label>
-      <div class="flex items-center gap-1 shrink-0">
-        <button type="button" onclick="moveDashLayoutItem(${i}, -1)" ${i === 0 ? 'disabled' : ''} class="px-2 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 disabled:opacity-35 font-bold">↑</button>
-        <button type="button" onclick="moveDashLayoutItem(${i}, 1)" ${i === layout.length - 1 ? 'disabled' : ''} class="px-2 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 disabled:opacity-35 font-bold">↓</button>
-      </div>
-    </div>
-  `).join('');
+  const groups = [
+    { key: 'home', title: '홈 표시', desc: '홈 화면에 바로 보여요' },
+    { key: 'fold', title: '접어두기', desc: '하단 더보기 안에 보관돼요' },
+    { key: 'hide', title: '숨기기', desc: '화면에서 숨겨져요' },
+  ];
+
+  const modeBtn = (id, curMode, targetMode, label) => {
+    const active = curMode === targetMode;
+    return `<button type="button" onclick="setDashLayoutItemMode('${id}', '${targetMode}')" class="px-2 py-1 rounded-lg text-[10px] font-bold border transition-all" style="${
+      active
+        ? 'background:var(--mj-accent);border-color:var(--mj-accent);color:#fff;'
+        : 'background:#fff;border-color:#e2e8f0;color:#64748b;'
+    }">${label}</button>`;
+  };
+
+  box.innerHTML = groups.map(g => {
+    const items = layout.filter(it => it.mode === g.key);
+    return `
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between px-1 pt-1">
+          <div class="flex items-center gap-1.5">
+            <span class="text-xs font-extrabold text-slate-800">${g.title}</span>
+            <span class="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-bold">${items.length}</span>
+          </div>
+          <span class="text-[10px] text-slate-400 font-semibold">${g.desc}</span>
+        </div>
+        ${items.length === 0
+          ? `<div class="rounded-xl border border-dashed border-slate-200 px-3 py-2.5 text-[11px] text-slate-400 text-center">항목 없음</div>`
+          : items.map((item, idx) => `
+            <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+              <span class="font-bold text-slate-800 truncate min-w-0 flex-1">${item.label}</span>
+              <div class="flex items-center gap-1 shrink-0">
+                ${modeBtn(item.id, item.mode, 'home', '홈')}
+                ${modeBtn(item.id, item.mode, 'fold', '접기')}
+                ${modeBtn(item.id, item.mode, 'hide', '숨김')}
+                ${g.key !== 'hide' ? `
+                  <button type="button" onclick="moveDashLayoutItemInGroup('${item.id}', -1)" ${idx === 0 ? 'disabled' : ''} class="ml-0.5 px-1.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 disabled:opacity-30 font-bold text-[11px]">↑</button>
+                  <button type="button" onclick="moveDashLayoutItemInGroup('${item.id}', 1)" ${idx === items.length - 1 ? 'disabled' : ''} class="px-1.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 disabled:opacity-30 font-bold text-[11px]">↓</button>
+                ` : ''}
+              </div>
+            </div>
+          `).join('')}
+      </div>`;
+  }).join('<div class="h-2"></div>');
 }
 
 function openDashLayoutModal() {
@@ -1852,34 +1907,48 @@ function closeDashLayoutModal() {
   document.getElementById('dash-layout-modal')?.classList.add('hidden');
 }
 
-function moveDashLayoutItem(idx, dir) {
+function setDashLayoutItemMode(id, mode) {
   const layout = loadDashLayout();
-  const ni = idx + dir;
-  if (ni < 0 || ni >= layout.length) return;
-  const tmp = layout[idx];
-  layout[idx] = layout[ni];
-  layout[ni] = tmp;
+  const idx = layout.findIndex(x => x.id === id);
+  if (idx < 0) return;
+  const [item] = layout.splice(idx, 1);
+  item.mode = mode;
+  // Append to end of target group so placement feels natural
+  let insertAt = layout.length;
+  for (let i = layout.length - 1; i >= 0; i--) {
+    if (layout[i].mode === mode) { insertAt = i + 1; break; }
+  }
+  layout.splice(insertAt, 0, item);
   saveDashLayout(layout);
   applyDashLayout();
   renderDashLayoutModalList();
 }
 
-function toggleDashLayoutItem(id, visible) {
+function moveDashLayoutItemInGroup(id, dir) {
   const layout = loadDashLayout();
-  const it = layout.find(x => x.id === id);
-  if (it) it.visible = Boolean(visible);
+  const curIdx = layout.findIndex(x => x.id === id);
+  if (curIdx < 0) return;
+  const mode = layout[curIdx].mode;
+  const groupIndices = layout.map((x, i) => (x.mode === mode ? i : -1)).filter(i => i >= 0);
+  const pos = groupIndices.indexOf(curIdx);
+  const nextPos = pos + dir;
+  if (nextPos < 0 || nextPos >= groupIndices.length) return;
+  const swapIdx = groupIndices[nextPos];
+  const tmp = layout[curIdx];
+  layout[curIdx] = layout[swapIdx];
+  layout[swapIdx] = tmp;
   saveDashLayout(layout);
   applyDashLayout();
+  renderDashLayoutModalList();
 }
 
 function resetDashLayout() {
   saveDashLayout(DEFAULT_DASH_LAYOUT);
   applyDashLayout();
   renderDashLayoutModalList();
-  showToast('홈 화면 구성을 기본 순서로 복원했습니다.');
+  if (typeof showToast === 'function') showToast('홈 화면 구성을 기본값으로 복원했어요.');
 }
 
-// 초기 로드 시 저장된 홈 구성 자동 적용
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', () => setTimeout(applyDashLayout, 0));
 } else {
