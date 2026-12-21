@@ -96,22 +96,27 @@ function updateAllAiQuotaLabels() {
   const q = getFreeAiQuotaState();
   const text = `${q.remaining}/${q.limit}`;
 
-  // 1) 모든 AI 버튼 안의 짧은 알약 배지 (10/10)
+  // 1) 모든 AI 버튼 안의 짧은 알약 배지 (무료: 10/10, 개인 키 등록: 초록 ∞)
   document.querySelectorAll('.ai-quota-pill').forEach((el) => {
+    el.classList.remove('hidden');
     if (hasOwnKey) {
-      el.classList.add('hidden');
+      el.textContent = '∞';
+      el.classList.add('bg-emerald-500/25', 'text-emerald-100');
+      el.classList.remove('opacity-60');
+      el.title = '개인 API 키 연결됨 (무제한)';
       return;
     }
     el.textContent = text;
-    el.classList.remove('hidden');
+    el.classList.remove('bg-emerald-500/25', 'text-emerald-100');
     el.classList.toggle('opacity-60', q.remaining <= 0);
+    el.title = `오늘 무료 AI 남은 횟수: ${q.remaining}/${q.limit}회`;
   });
 
   // 2) 홈 상단 툴바 왼쪽 AI 알약 버튼
   const dashPill = document.getElementById('dash-ai-quota-btn');
   if (dashPill) {
     if (hasOwnKey) {
-      dashPill.innerHTML = '<span>🔑 AI 무제한</span>';
+      dashPill.innerHTML = '<span>🔑 AI ∞</span>';
       dashPill.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-[11px] font-extrabold text-emerald-700 transition-colors';
     } else if (isSignedIn) {
       dashPill.innerHTML = `<span>✨ AI ${q.remaining}/${q.limit}</span>`;
@@ -207,6 +212,7 @@ function openAuthModalWithApiKey() {
     if (input) input.value = getStoredGeminiApiKey();
     const sel = document.getElementById('custom-api-model-select');
     if (sel) sel.value = getStoredGeminiModel();
+    updateAllAiQuotaLabels();
     setTimeout(() => box.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 80);
   }
 }
@@ -223,6 +229,7 @@ function toggleApiKeyBox() {
     if (input) input.value = getStoredGeminiApiKey();
     const sel = document.getElementById('custom-api-model-select');
     if (sel) sel.value = getStoredGeminiModel();
+    updateAllAiQuotaLabels();
   }
 }
 
@@ -315,6 +322,7 @@ async function callGeminiAPI(payload) {
       }
     }
 
+    try { window.CloudSync?.trackEvent?.('free_ai_proxy'); } catch (_) {}
     return {
       text,
       modelName: `${data?.modelName || selectedModel} · 무료`,
@@ -358,6 +366,7 @@ async function callGeminiAPI(payload) {
         const text = result?.candidates?.[0]?.content?.parts?.[0]?.text || '';
         if (!text) throw new Error('빈 응답');
 
+        try { window.CloudSync?.trackEvent?.('own_key_ai'); } catch (_) {}
         return { text, modelName };
       } catch (err) {
         lastErr = err;
@@ -617,6 +626,7 @@ function renderSimAiOpinionBox() {
 }
 
 async function runSimAiOpinion() {
+  window.CloudSync?.trackEvent?.('sim_ai');
   const btn = document.getElementById('btn-sim-ai-opinion');
   const box = document.getElementById('sim-ai-opinion-box');
   if (btn) { btn.disabled = true; btn.textContent = '분석 중...'; }
@@ -781,6 +791,7 @@ async function analyzeInbodyPhoto(autoFallback = false) {
   const ocrBtn = document.getElementById('btn-ocr-scan'), btn = document.getElementById('btn-ai-scan');
   if (btn) { btn.disabled = true; btn.textContent = 'AI 분석 중...'; }
   if (ocrBtn) ocrBtn.disabled = true;
+  window.CloudSync?.trackEvent?.('inbody_photo_ai');
   setAiScanStatus('loading', '✨ AI가 체성분 사진을 정밀 분석 중입니다...');
 
   try {

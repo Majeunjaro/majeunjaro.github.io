@@ -838,6 +838,7 @@ async function searchFoodNutrition(forceAi = false) {
   }
 
   // 내장 DB에 없거나 AI 강제 검색 시 -> Gemini AI 자동 검색
+  if (hasSharedGeminiKey()) { window.CloudSync?.trackEvent?.('meal_search_ai'); }
   if (!hasSharedGeminiKey()) {
     if (resultsEl) resultsEl.classList.add('hidden');
     if (statusEl) {

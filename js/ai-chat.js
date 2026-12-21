@@ -223,6 +223,7 @@ async function sendAiChatMessage() {
 
   try {
     if (typeof callGeminiAPI !== 'function') throw new Error('Gemini API 모듈이 준비되지 않았습니다.');
+    window.CloudSync?.trackEvent?.('chat_ai');
     const { text } = await callGeminiAPI({
       contents: [
         { role: 'user', parts: [{ text: sysPrompt }] },

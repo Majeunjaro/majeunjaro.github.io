@@ -304,21 +304,49 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div class="rounded-xl bg-slate-950 border border-slate-800 p-3.5">
-            <div class="text-[11px] font-bold text-slate-400">식단 AI 분석</div>
-            <div id="ai-meal-today" class="text-xl font-black text-white mt-0.5">오늘 0회</div>
-            <div id="ai-meal-total" class="text-[11px] text-slate-400 mt-0.5">누적 0회</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="rounded-xl bg-indigo-950/50 border border-indigo-500/40 p-3.5">
+            <div class="text-[11px] font-bold text-indigo-300">✨ 무료 AI (프록시) 호출</div>
+            <div id="ai-free-proxy-today" class="text-2xl font-black text-white mt-0.5">오늘 0회</div>
+            <div id="ai-free-proxy-total" class="text-[11px] text-indigo-200/80 mt-0.5">누적 0회</div>
           </div>
-          <div class="rounded-xl bg-slate-950 border border-slate-800 p-3.5">
-            <div class="text-[11px] font-bold text-slate-400">인바디 AI 인식</div>
-            <div id="ai-inbody-today" class="text-xl font-black text-white mt-0.5">오늘 0회</div>
-            <div id="ai-inbody-total" class="text-[11px] text-slate-400 mt-0.5">누적 0회</div>
+          <div class="rounded-xl bg-emerald-950/40 border border-emerald-500/35 p-3.5">
+            <div class="text-[11px] font-bold text-emerald-300">🔑 개인 키 AI (∞) 호출</div>
+            <div id="ai-own-key-today" class="text-2xl font-black text-white mt-0.5">오늘 0회</div>
+            <div id="ai-own-key-total" class="text-[11px] text-emerald-200/80 mt-0.5">누적 0회</div>
           </div>
-          <div class="rounded-xl bg-slate-950 border border-slate-800 p-3.5">
-            <div class="text-[11px] font-bold text-slate-400">운동 캡처 인식</div>
-            <div id="ai-workout-today" class="text-xl font-black text-white mt-0.5">오늘 0회</div>
-            <div id="ai-workout-total" class="text-[11px] text-slate-400 mt-0.5">누적 0회</div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+          <div class="rounded-xl bg-slate-950 border border-slate-800 p-3">
+            <div class="text-[10px] font-bold text-slate-400">식단 AI</div>
+            <div id="ai-meal-today" class="text-base font-black text-white mt-0.5">오늘 0회</div>
+            <div id="ai-meal-total" class="text-[10px] text-slate-400 mt-0.5">누적 0회</div>
+          </div>
+          <div class="rounded-xl bg-slate-950 border border-slate-800 p-3">
+            <div class="text-[10px] font-bold text-slate-400">인바디·체성분 AI</div>
+            <div id="ai-inbody-today" class="text-base font-black text-white mt-0.5">오늘 0회</div>
+            <div id="ai-inbody-total" class="text-[10px] text-slate-400 mt-0.5">누적 0회</div>
+          </div>
+          <div class="rounded-xl bg-slate-950 border border-slate-800 p-3">
+            <div class="text-[10px] font-bold text-slate-400">운동 AI</div>
+            <div id="ai-workout-today" class="text-base font-black text-white mt-0.5">오늘 0회</div>
+            <div id="ai-workout-total" class="text-[10px] text-slate-400 mt-0.5">누적 0회</div>
+          </div>
+          <div class="rounded-xl bg-slate-950 border border-slate-800 p-3">
+            <div class="text-[10px] font-bold text-slate-400">로드맵 AI</div>
+            <div id="ai-roadmap-today" class="text-base font-black text-white mt-0.5">오늘 0회</div>
+            <div id="ai-roadmap-total" class="text-[10px] text-slate-400 mt-0.5">누적 0회</div>
+          </div>
+          <div class="rounded-xl bg-slate-950 border border-slate-800 p-3">
+            <div class="text-[10px] font-bold text-slate-400">시뮬레이터 AI</div>
+            <div id="ai-sim-today" class="text-base font-black text-white mt-0.5">오늘 0회</div>
+            <div id="ai-sim-total" class="text-[10px] text-slate-400 mt-0.5">누적 0회</div>
+          </div>
+          <div class="rounded-xl bg-slate-950 border border-slate-800 p-3">
+            <div class="text-[10px] font-bold text-slate-400">플로팅 AI 질문</div>
+            <div id="ai-chat-today" class="text-base font-black text-white mt-0.5">오늘 0회</div>
+            <div id="ai-chat-total" class="text-[10px] text-slate-400 mt-0.5">누적 0회</div>
           </div>
         </div>
 
@@ -1177,7 +1205,7 @@
 
     window.exportAnalyticsCsv = function () {
       const docs = getFilteredDocs(globalRange).slice().sort((a, b) => String(a.date || a.id).localeCompare(String(b.date || b.id)));
-      const header = ['date', 'uv', 'pv', 'newUv', 'retUv', 'src_direct', 'src_google', 'src_naver', 'src_kakao', 'src_other', 'dev_mobile', 'dev_pc', 'dev_pwa', 'tab_dashboard', 'tab_injections', 'tab_stock', 'tab_simulator', 'tab_body', 'tab_meals', 'evt_demo_enter', 'evt_body_ai', 'evt_meal_ai', 'evt_meal_daily_ai', 'evt_workout_ai', 'evt_roadmap_ai', 'evt_kp_roadmap_ai', 'evt_meal_add', 'evt_report_card_save', 'evt_report_card_share', 'evt_share_click'];
+      const header = ['date', 'uv', 'pv', 'newUv', 'retUv', 'src_direct', 'src_google', 'src_naver', 'src_kakao', 'src_other', 'dev_mobile', 'dev_pc', 'dev_pwa', 'tab_dashboard', 'tab_injections', 'tab_stock', 'tab_simulator', 'tab_body', 'tab_meals', 'evt_demo_enter', 'evt_free_ai_proxy', 'evt_own_key_ai', 'evt_body_ai', 'evt_inbody_photo_ai', 'evt_meal_ai', 'evt_meal_daily_ai', 'evt_meal_search_ai', 'evt_workout_ai', 'evt_workout_search_ai', 'evt_roadmap_ai', 'evt_kp_roadmap_ai', 'evt_sim_ai', 'evt_chat_ai', 'evt_meal_add', 'evt_report_card_save', 'evt_report_card_share', 'evt_share_click'];
       const rows = [header, ...docs.map(d => header.map(k => k === 'date' ? (d.date || d.id) : Number(d[k] || 0)))];
       downloadCsv(`majeunjaro_analytics_${globalRange}_${getDateStrOffset(0)}.csv`, rows);
       showToast('통계 CSV를 다운로드했습니다.');
@@ -1425,12 +1453,22 @@
       const sumField = (k) => dailyDocs.reduce((s, d) => s + (Number(d[k]) || 0), 0);
 
       const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-      setTxt('ai-meal-today', `오늘 ${Number(todayDoc.evt_meal_ai || 0)}회`);
-      setTxt('ai-meal-total', `누적 ${sumField('evt_meal_ai')}회`);
-      setTxt('ai-inbody-today', `오늘 ${Number(todayDoc.evt_body_ai || 0)}회`);
-      setTxt('ai-inbody-total', `누적 ${sumField('evt_body_ai')}회`);
-      setTxt('ai-workout-today', `오늘 ${Number(todayDoc.evt_workout_ai || 0)}회`);
-      setTxt('ai-workout-total', `누적 ${sumField('evt_workout_ai')}회`);
+      setTxt('ai-free-proxy-today', `오늘 ${Number(todayDoc.evt_free_ai_proxy || 0)}회`);
+      setTxt('ai-free-proxy-total', `누적 ${sumField('evt_free_ai_proxy')}회`);
+      setTxt('ai-own-key-today', `오늘 ${Number(todayDoc.evt_own_key_ai || 0)}회`);
+      setTxt('ai-own-key-total', `누적 ${sumField('evt_own_key_ai')}회`);
+      setTxt('ai-meal-today', `오늘 ${Number(todayDoc.evt_meal_ai || 0) + Number(todayDoc.evt_meal_daily_ai || 0) + Number(todayDoc.evt_meal_search_ai || 0)}회`);
+      setTxt('ai-meal-total', `누적 ${sumField('evt_meal_ai') + sumField('evt_meal_daily_ai') + sumField('evt_meal_search_ai')}회`);
+      setTxt('ai-inbody-today', `오늘 ${Number(todayDoc.evt_body_ai || 0) + Number(todayDoc.evt_inbody_photo_ai || 0)}회`);
+      setTxt('ai-inbody-total', `누적 ${sumField('evt_body_ai') + sumField('evt_inbody_photo_ai')}회`);
+      setTxt('ai-workout-today', `오늘 ${Number(todayDoc.evt_workout_ai || 0) + Number(todayDoc.evt_workout_search_ai || 0)}회`);
+      setTxt('ai-workout-total', `누적 ${sumField('evt_workout_ai') + sumField('evt_workout_search_ai')}회`);
+      setTxt('ai-roadmap-today', `오늘 ${Number(todayDoc.evt_roadmap_ai || 0) + Number(todayDoc.evt_kp_roadmap_ai || 0)}회`);
+      setTxt('ai-roadmap-total', `누적 ${sumField('evt_roadmap_ai') + sumField('evt_kp_roadmap_ai')}회`);
+      setTxt('ai-sim-today', `오늘 ${Number(todayDoc.evt_sim_ai || 0)}회`);
+      setTxt('ai-sim-total', `누적 ${sumField('evt_sim_ai')}회`);
+      setTxt('ai-chat-today', `오늘 ${Number(todayDoc.evt_chat_ai || 0)}회`);
+      setTxt('ai-chat-total', `누적 ${sumField('evt_chat_ai')}회`);
 
       const todayActive = syncDocs.filter(u => u.todayKey === todayKey).length;
       const apiKeyUsers = syncDocs.filter(u => u.hasApiKey === true).length;

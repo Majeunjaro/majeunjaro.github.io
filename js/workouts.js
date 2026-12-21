@@ -270,6 +270,7 @@ function onWorkoutMinutesChange() {
 }
 
 async function searchWorkoutWithAI(query) {
+  window.CloudSync?.trackEvent?.('workout_search_ai');
   const q = String(query || document.getElementById('workout-db-search')?.value || '').trim();
   if (!q) return;
   if (!hasSharedGeminiKey()) {
