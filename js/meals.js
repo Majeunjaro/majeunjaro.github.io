@@ -789,7 +789,7 @@ function handleFoodSearchInput() {
     resultsEl.classList.remove('hidden');
     resultsEl.innerHTML = `
       <div class="px-3 py-2.5 text-xs text-slate-500 flex items-center justify-between gap-2">
-        <span>내장 DB에 없는 음식이에요.</span>
+        <span>엔터/검색 버튼을 누르면 <strong>식약처 공식 DB</strong>에서 찾아드려요.</span>
         <button type="button" onclick="searchFoodNutrition(true)" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold shrink-0">✨ AI로 바로 찾기</button>
       </div>`;
     return;
@@ -806,7 +806,7 @@ function renderFoodSearchResults(items) {
       <div class="min-w-0">
         <div class="flex items-center gap-1.5">
           <span class="text-xs font-extrabold text-slate-900 truncate">${escapeFoodHtml(item.name)}</span>
-          ${item.source === 'ai' ? '<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-violet-100 text-violet-700 shrink-0">AI</span>' : ''}
+          ${item.source === 'mfds' ? '<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 shrink-0">식약처</span>' : item.source === 'ai' ? '<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-violet-100 text-violet-700 shrink-0">AI</span>' : ''}
         </div>
         <div class="text-[10px] text-slate-500 mt-0.5 tabular-nums">
           기준 ${item.grams}g · 단 ${item.protein}g · 탄 ${item.carbs}g · 지 ${item.fat}g
@@ -829,6 +829,33 @@ async function searchFoodNutrition(forceAi = false) {
   }
 
   if (!forceAi) {
+    // 1) 식약처 식품영양성분 DB 실시간 검색 (Cloudflare 워커 경유 · AI 횟수 차감 0회 · 로그인 불필요)
+    if (btn) { btn.disabled = true; btn.textContent = '검색 중...'; }
+    if (statusEl) {
+      statusEl.className = 'rounded-xl bg-indigo-50 border border-indigo-200 px-3 py-2 text-[11px] text-indigo-800 font-bold';
+      statusEl.textContent = `🔎 식약처 DB에서 '${q}' 검색 중...`;
+    }
+    try {
+      const proxyBase = typeof MJ_AI_PROXY_URL === 'string' && MJ_AI_PROXY_URL
+        ? MJ_AI_PROXY_URL.replace(/\/$/, '')
+        : 'https://majeunjaro-ai-proxy.myongkkoyariong.workers.dev';
+      const mfdsRes = await fetch(`${proxyBase}/food?q=${encodeURIComponent(q)}`);
+      if (mfdsRes.ok) {
+        const mfdsData = await mfdsRes.json().catch(() => ({}));
+        const mfdsItems = Array.isArray(mfdsData?.items) ? mfdsData.items : [];
+        if (mfdsItems.length > 0) {
+          if (statusEl) { statusEl.classList.add('hidden'); statusEl.innerHTML = ''; }
+          renderFoodSearchResults(mfdsItems);
+          return;
+        }
+      }
+    } catch (_) {
+      // 식약처 API 오류 시 내장 DB로 폴백
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = '검색'; }
+    }
+
+    // 2) 내장 DB 검색 폴백
     const hits = getAllSearchableFoods().filter(item => matchFoodQuery(item, q)).slice(0, 10);
     if (hits.length > 0) {
       if (statusEl) { statusEl.classList.add('hidden'); statusEl.innerHTML = ''; }
@@ -837,7 +864,7 @@ async function searchFoodNutrition(forceAi = false) {
     }
   }
 
-  // 내장 DB에 없거나 AI 강제 검색 시 -> Gemini AI 자동 검색
+  // 3) 식약처 DB·내장 DB에 없거나 AI 강제 검색 시 -> Gemini AI 자동 검색
   if (hasSharedGeminiKey()) { window.CloudSync?.trackEvent?.('meal_search_ai'); }
   if (!hasSharedGeminiKey()) {
     if (resultsEl) resultsEl.classList.add('hidden');
