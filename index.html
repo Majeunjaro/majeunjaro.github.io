@@ -2119,7 +2119,7 @@
         </div>
 
         <div id="profile-card-body" class="hidden space-y-3 pt-2.5 border-t border-slate-100">
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
           <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200/70">
             <span class="block text-[10px] font-bold text-slate-500 mb-1.5">성별</span>
             <div class="grid grid-cols-2 gap-1.5">
@@ -2135,6 +2135,13 @@
             </div>
           </div>
           <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200/70">
+            <label for="profile-current-weight-input" class="block text-[10px] font-bold text-slate-500 mb-1.5">현재 체중 (kg)</label>
+            <div class="flex items-center gap-1.5">
+              <input id="profile-current-weight-input" type="number" step="0.1" min="20" max="250" placeholder="예: 99.2" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-900 focus:outline-none focus:ring-1 focus:ring-indigo-500" />
+              <span class="text-xs font-bold text-slate-400 shrink-0">kg</span>
+            </div>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200/70">
             <div class="flex items-center justify-between mb-1.5">
               <label for="profile-goal-input" class="text-[10px] font-bold text-slate-500">목표 체중 (kg)</label>
               <button id="btn-apply-std-goal" type="button" onclick="applyStandardWeightAsGoal()" class="hidden text-[10px] font-bold text-indigo-600 hover:underline">표준체중 적용</button>
@@ -2144,6 +2151,11 @@
               <span class="text-xs font-bold text-slate-400 shrink-0">kg</span>
             </div>
           </div>
+        </div>
+        <div class="flex justify-end">
+          <button id="profile-save-btn" type="button" onclick="saveBodyProfileForm()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold transition-colors">
+            저장하기
+          </button>
         </div>
 
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
@@ -3812,11 +3824,11 @@
        분리된 7개 자바스크립트 모듈 로드 (순서 유지 · 캐시 방지 버전 적용)
        ========================================================================= -->
   <script src="./js/core.js?v=20261221y"></script>
-  <script src="./js/dashboard.js?v=20261221r"></script>
-  <script src="./js/injections.js?v=20261221a"></script>
-  <script src="./js/stock.js?v=20261221ac"></script>
+  <script src="./js/dashboard.js?v=20261221s"></script>
+  <script src="./js/injections.js?v=20261221b"></script>
+  <script src="./js/stock.js?v=20261221ad"></script>
   <script src="./js/simulator.js?v=20261221a"></script>
-  <script src="./js/body.js?v=20261221t"></script>
+  <script src="./js/body.js?v=20261221u"></script>
   <script src="./js/meals.js?v=20261221c"></script>
   <script src="./js/workouts.js?v=20261221d"></script>
   <script src="./js/demo.js?v=20261221j"></script>

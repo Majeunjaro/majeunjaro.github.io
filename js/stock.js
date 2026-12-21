@@ -568,6 +568,9 @@ function quickAddPenStock(qty) {
   showToast(purRec
     ? `${dose}mg ${typeLabel} +${qty}개 입고 & 구매가(${Number(purRec.krwTotal).toLocaleString()}원) 기록 완료!`
     : `${dose}mg ${typeLabel} +${qty}개 입고 완료! (현재 ${newCount}개 보유)`);
+  if (window.__mjFromQuickStart && typeof promptNextQuickStartStep === 'function') {
+    setTimeout(() => promptNextQuickStartStep('stock'), 250);
+  }
 }
 
 function undoStockHistory(id) {

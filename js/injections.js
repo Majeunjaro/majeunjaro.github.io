@@ -342,6 +342,9 @@ function bindInjectionForm() {
     saveAll();
     renderInjections();
     showToast(`${formatShortDate(date)} ${time} 마운자로 ${dose}mg 기록 완료!${stockMsg}`);
+    if (window.__mjFromQuickStart && typeof promptNextQuickStartStep === 'function') {
+      setTimeout(() => promptNextQuickStartStep('inj'), 250);
+    }
   });
 }
 

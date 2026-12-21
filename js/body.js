@@ -718,10 +718,11 @@ function renderBodyProfile(sortedBody) {
       btn.dataset.gender === state.profile.gender ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200'
     }`;
   });
+  const latest = sortedBody.length > 0 ? sortedBody[sortedBody.length - 1] : null;
   document.getElementById('profile-height-input').value = h != null ? h : '';
   document.getElementById('profile-goal-input').value = goal != null ? goal : '';
-
-  const latest = sortedBody.length > 0 ? sortedBody[sortedBody.length - 1] : null;
+  const curWEl = document.getElementById('profile-current-weight-input');
+  if (curWEl) curWEl.value = (latest && Number(latest.weight) > 0) ? latest.weight : '';
   const first = sortedBody.length > 0 ? sortedBody[0] : null;
   const stdW = calcStandardWeight(h, state.profile.gender);
   document.getElementById('profile-std-weight').textContent = stdW != null ? `${stdW}kg` : '키 입력 필요';
@@ -2100,4 +2101,36 @@ function renderApiWizardState() {
     const show = isPwa && ((os === 'android' && isAndroid) || (os === 'ios' && isIOS));
     el.classList.toggle('hidden', !show);
   });
+}
+
+
+function saveBodyProfileForm() {
+  const hVal = parseFloat(document.getElementById('profile-height-input')?.value);
+  const gVal = parseFloat(document.getElementById('profile-goal-input')?.value);
+  const wVal = parseFloat(document.getElementById('profile-current-weight-input')?.value);
+
+  state.profile = state.profile || {};
+  state.profile.height = (!isNaN(hVal) && hVal >= 100 && hVal <= 230) ? Number(hVal.toFixed(1)) : null;
+  state.goalWeight = (!isNaN(gVal) && gVal > 20 && gVal < 250) ? Number(gVal.toFixed(1)) : null;
+
+  if (!isNaN(wVal) && wVal > 20 && wVal < 250) {
+    const roundedW = Number(wVal.toFixed(1));
+    const today = (typeof getTodayStr === 'function') ? getTodayStr() : new Date().toISOString().slice(0, 10);
+    if (!Array.isArray(state.bodyLogs)) state.bodyLogs = [];
+    const existing = state.bodyLogs.find(b => b.date === today);
+    if (existing) {
+      existing.weight = roundedW;
+    } else {
+      state.bodyLogs.push({ id: `body-${Date.now()}`, date: today, weight: roundedW });
+    }
+  }
+
+  saveAll();
+  renderBody();
+  if (typeof renderDashboard === 'function') renderDashboard();
+  if (typeof showToast === 'function') showToast('내 신체 정보를 저장했어요!');
+
+  if (window.__mjFromQuickStart && typeof promptNextQuickStartStep === 'function') {
+    setTimeout(() => promptNextQuickStartStep('profile'), 200);
+  }
 }

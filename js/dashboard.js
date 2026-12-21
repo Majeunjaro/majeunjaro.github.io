@@ -398,11 +398,11 @@ function promptNextQuickStartStep(justFinishedKey) {
     { key: 'api', done: st.apiKeyDone, title: '무료 AI API 키 등록', go: () => openAuthModalWithApiKey() }
   ];
   const next = order.find(it => !it.done && it.key !== justFinishedKey);
-  if (!next) return;
+  if (!next) { window.__mjFromQuickStart = false; return; }
   openConfirm(
     '다음 단계로 바로 이동할까요? 🚀',
     `방금 단계를 완료했어요!\n홈으로 돌아가지 않고 바로 [${next.title}] 단계로 넘어갈까요?`,
-    next.go
+    () => { window.__mjFromQuickStart = true; next.go(); }
   );
 }
 
@@ -440,7 +440,7 @@ function renderQuickStartChecklist() {
       title: '내 신체 정보 등록',
       desc: profileDone ? '성별 · 키 · 체중 입력 완료!' : '성별 · 키 · 현재/목표 체중을 입력하면 BMI와 감량률을 계산해 드려요.',
       cta: '입력하러 가기 →',
-      action: "openBodyWithProfile()"
+      action: "window.__mjFromQuickStart=true; openBodyWithProfile()"
     },
     {
       done: injDone,
@@ -448,7 +448,7 @@ function renderQuickStartChecklist() {
       title: '첫 투약 기록 등록',
       desc: injDone ? `${state.injections.length}건 기록 완료!` : '첫 주사일과 용량을 등록하면 오늘의 체내 농도가 바로 계산됩니다.',
       cta: '투약 기록하기 →',
-      action: "switchTab('injections')"
+      action: "window.__mjFromQuickStart=true; switchTab('injections')"
     },
     {
       done: stockDone,
@@ -456,7 +456,7 @@ function renderQuickStartChecklist() {
       title: '보유 재고 · 퀵펜 등록',
       desc: stockDone ? '보유 재고 등록 완료!' : '프리필드 펜 또는 퀵펜 재고를 넣으면 소진 예정일을 알려드려요.',
       cta: '재고 등록하기 →',
-      action: "openStockWithAdd()"
+      action: "window.__mjFromQuickStart=true; openStockWithAdd()"
     },
     {
       done: apiKeyDone,
@@ -464,7 +464,7 @@ function renderQuickStartChecklist() {
       title: '무료 AI API 키 등록',
       desc: apiKeyDone ? 'AI 기능 8가지 연결 완료!' : '카드 불필요 · 무료 키 1번 등록으로 인바디·식단·로드맵 AI가 열려요.',
       cta: '1:1 따라하며 등록 →',
-      action: "openAuthModalWithApiKey()"
+      action: "window.__mjFromQuickStart=true; openAuthModalWithApiKey()"
     }
   ];
 
