@@ -352,7 +352,7 @@ const CORE_GUIDE_COLLAPSE_KEY = 'mj_core_guide_collapsed_v1';
 
 function applyCoreGuideState() {
   let collapsed = false;
-  try { collapsed = localStorage.getItem(CORE_GUIDE_COLLAPSE_KEY) === '1'; } catch (_) {}
+  try { const _saved = localStorage.getItem(CORE_GUIDE_COLLAPSE_KEY); collapsed = _saved === null ? true : _saved === '1'; } catch (_) { collapsed = true; }
   const card = document.getElementById('core-guide-card');
   const openBtn = document.getElementById('core-guide-open-btn');
   if (card) card.classList.toggle('hidden', collapsed);
@@ -1764,24 +1764,40 @@ function applyDashLayout() {
   const container = document.getElementById('tab-dashboard');
   if (!container) return;
   const layout = loadDashLayout();
-  // Anchor: insert ordered blocks right after the first child containing openDashLayoutModal
-  let anchor = null;
-  for (const child of container.children) {
-    if (child.querySelector?.('button[onclick*="openDashLayoutModal"]')) { anchor = child; break; }
-  }
-  const parent = container;
-  // Move blocks in exact configured order using a DocumentFragment to avoid ref shifting bugs
-  const frag = document.createDocumentFragment();
+  const moreBody = document.getElementById('toss-home-more-body');
+  const articlesBody = document.getElementById('dash-info-articles-body');
+  const articleIds = new Set(['compare', 'pk_faq', 'column']);
+  const moreIds = new Set(['meds', 'meals', 'next_dose', 'calendar']);
+  const moreFrag = document.createDocumentFragment();
+  const articlesFrag = document.createDocumentFragment();
+
   layout.forEach(item => {
     const el = container.querySelector(`[data-dash-block="${item.id}"]`);
     if (!el) return;
+    if (item.id === 'hero') {
+      // Toss Home Hero is fixed at the top; keep legacy hero hidden
+      el.classList.add('hidden');
+      return;
+    }
     el.classList.toggle('hidden', !item.visible);
-    frag.appendChild(el);
+    if (moreBody && moreIds.has(item.id)) {
+      moreFrag.appendChild(el);
+    } else if (articlesBody && articleIds.has(item.id)) {
+      articlesFrag.appendChild(el);
+    }
   });
-  if (anchor) {
-    anchor.after(frag);
-  } else {
-    parent.appendChild(frag);
+
+  if (moreBody && moreFrag.childNodes.length) {
+    // Keep the fold-toggle bar for articles at the very bottom of moreBody
+    const articlesToggle = moreBody.querySelector('button[onclick*="dash-info-articles-body"]')?.closest('div');
+    if (articlesToggle && articlesToggle.parentElement === moreBody) {
+      moreBody.insertBefore(moreFrag, articlesToggle);
+    } else {
+      moreBody.prepend(moreFrag);
+    }
+  }
+  if (articlesBody && articlesFrag.childNodes.length) {
+    articlesBody.appendChild(articlesFrag);
   }
   if (typeof renderUnifiedCalendars === 'function') renderUnifiedCalendars();
 }

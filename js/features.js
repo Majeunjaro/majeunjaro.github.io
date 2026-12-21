@@ -412,8 +412,19 @@ function renderCostTracker(skipInputRebuild = false) {
   setTxt('cost-kpi-monthly-sub', `${regDose}mg · ${regInt}일 주기 환산`);
   setTxt('cost-kpi-perkg', costPerKg > 0 ? formatKrw(costPerKg) : '-');
   setTxt('cost-kpi-perkg-sub', lossKg > 0.1 ? `누적 -${lossKg.toFixed(1)}kg 기준` : '체중 감량 기록 2건+ 필요');
-  setTxt('cost-kpi-stock', stockValue > 0 ? formatKrw(stockValue) : '-');
-  setTxt('cost-kpi-stock-sub', stockPens > 0 ? `보유 프리필드 ${stockPens}펜 기준` : '등록된 재고 없음');
+  // 펜 1개당 가격 (원화) — 현재 용량 최근 구매 단가 또는 기본 단가
+  let latestPerPen = 0;
+  let latestPerPenSub = `${regDose}mg 기본 단가 기준`;
+  const matchingPurchase = purchases.find(p => String(p.dose) === String(regDose) && Number(p.qty) > 0 && Number(p.krwTotal) > 0)
+    || purchases.find(p => Number(p.qty) > 0 && Number(p.krwTotal) > 0);
+  if (matchingPurchase) {
+    latestPerPen = Math.round(Number(matchingPurchase.krwTotal) / Number(matchingPurchase.qty));
+    latestPerPenSub = `${matchingPurchase.dose}mg · 최근 구매 기준`;
+  } else {
+    latestPerPen = Math.round(Number(getLatestUnitPriceForDose(cfg, regDose) || curPenPrice || 0));
+  }
+  setTxt('cost-kpi-perpen', latestPerPen > 0 ? formatKrw(latestPerPen) : '-');
+  setTxt('cost-kpi-perpen-sub', latestPerPen > 0 ? latestPerPenSub : '단가 또는 구매 기록 필요');
 
   // Render purchase history list
   const listEl = document.getElementById('cost-purchase-list');
