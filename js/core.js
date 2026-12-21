@@ -1185,6 +1185,7 @@ function switchTab(tabId) {
 
   document.querySelectorAll('.tab-panel').forEach(el => el.classList.add('hidden'));
   document.getElementById(`tab-${tabId}`)?.classList.remove('hidden');
+  if (typeof applyDashToolbarDock === 'function') applyDashToolbarDock();
   if (typeof window.refreshAllExtensionFeatures === 'function' && (tabId === 'cost' || tabId === 'body' || tabId === 'simulator')) { try { window.refreshAllExtensionFeatures(); } catch (_) {} }
 
   // 상단/하단 3개 통합 네비게이션 활성화
@@ -1435,3 +1436,49 @@ function switchUnifiedCardModalTab(mode) {
     }
   }
 }
+
+
+// 홈 툴바 상단 헤더(마즌자로 옆) 도킹 토글 (홈 탭에서만 표시)
+const DASH_TOOLBAR_DOCK_KEY = 'mj_toolbar_docked_v1';
+function isDashToolbarDocked() {
+  try { return localStorage.getItem(DASH_TOOLBAR_DOCK_KEY) === '1'; } catch { return false; }
+}
+function applyDashToolbarDock() {
+  const toolbar = document.getElementById('dash-top-toolbar');
+  const homeSlot = document.getElementById('dash-toolbar-home-slot');
+  const headerDock = document.getElementById('header-toolbar-dock');
+  const dockBtn = document.getElementById('dash-toolbar-dock-btn');
+  const dockIcon = document.getElementById('dash-toolbar-dock-icon');
+  if (!toolbar || !homeSlot || !headerDock) return;
+
+  const docked = isDashToolbarDocked();
+  const isHome = (state.activeTab || 'dashboard') === 'dashboard';
+
+  if (docked) {
+    if (toolbar.parentElement !== headerDock) headerDock.appendChild(toolbar);
+    toolbar.className = 'flex flex-nowrap items-center justify-start gap-1 overflow-x-auto';
+    headerDock.classList.toggle('hidden', !isHome);
+    headerDock.classList.toggle('flex', isHome);
+    homeSlot.classList.add('hidden');
+    if (dockIcon) dockIcon.textContent = '▼';
+    if (dockBtn) dockBtn.title = '툴바를 아래로 내리기';
+  } else {
+    if (toolbar.parentElement !== homeSlot) homeSlot.appendChild(toolbar);
+    toolbar.className = 'flex flex-nowrap items-center justify-end gap-1 sm:gap-1.5 -mb-1 overflow-x-auto';
+    headerDock.classList.add('hidden');
+    headerDock.classList.remove('flex');
+    homeSlot.classList.remove('hidden');
+    if (dockIcon) dockIcon.textContent = '▲';
+    if (dockBtn) dockBtn.title = '툴바를 상단 마즌자로 옆으로 올리기';
+  }
+}
+function toggleDashToolbarDock() {
+  const next = !isDashToolbarDocked();
+  try { localStorage.setItem(DASH_TOOLBAR_DOCK_KEY, next ? '1' : '0'); } catch (_) {}
+  applyDashToolbarDock();
+  if (typeof showToast === 'function') {
+    showToast(next ? '툴바를 상단 마즌자로 옆으로 올렸어요 (홈에서만 표시).' : '툴바를 아래로 내렸어요.');
+  }
+}
+
+window.addEventListener('DOMContentLoaded', () => { if (typeof applyDashToolbarDock === 'function') applyDashToolbarDock(); });
