@@ -1000,3 +1000,119 @@ function applySelectedFoodToForm() {
   if (sInput) sInput.value = '';
   showToast('식단 입력 칸에 영양성분을 채웠습니다!');
 }
+
+
+// ===== 여러 음식 검색 후 목록에 담기 (영수증형) → 한 번에 식단 추가 =====
+let foodBasketItems = [];
+
+function addSelectedFoodToBasket() {
+  const scaled = getScaledFoodNutrition();
+  if (!scaled) return;
+  foodBasketItems.push({
+    name: scaled.name,
+    kcal: Math.max(0, Math.round(Number(scaled.kcal) || 0)),
+    protein: Math.round((Number(scaled.protein) || 0) * 10) / 10,
+    carbs: Math.round((Number(scaled.carbs) || 0) * 10) / 10,
+    fat: Math.round((Number(scaled.fat) || 0) * 10) / 10
+  });
+  closeFoodSelectedBox();
+  const sInput = document.getElementById('food-search-input');
+  if (sInput) { sInput.value = ''; sInput.focus(); }
+  renderFoodBasket();
+  showToast(`'${scaled.name}' 담았어요! (${foodBasketItems.length}개)`);
+}
+
+function removeFoodBasketItem(idx) {
+  foodBasketItems.splice(idx, 1);
+  renderFoodBasket();
+}
+
+function clearFoodBasket() {
+  foodBasketItems = [];
+  renderFoodBasket();
+}
+
+function renderFoodBasket() {
+  const box = document.getElementById('food-basket-box');
+  const titleEl = document.getElementById('food-basket-title');
+  const listEl = document.getElementById('food-basket-list');
+  const totalEl = document.getElementById('food-basket-total');
+  if (!box || !listEl || !totalEl) return;
+
+  if (foodBasketItems.length === 0) {
+    box.classList.add('hidden');
+    return;
+  }
+  box.classList.remove('hidden');
+  if (titleEl) titleEl.textContent = `담은 메뉴 (${foodBasketItems.length}개)`;
+
+  listEl.innerHTML = foodBasketItems.map((it, i) => `
+    <div class="py-2 flex items-center justify-between gap-2">
+      <span class="min-w-0 truncate text-[12px] font-semibold text-slate-700">${escapeFoodHtml(it.name)}</span>
+      <span class="flex items-center gap-2 shrink-0 tabular-nums">
+        <span class="text-[11px] font-bold text-slate-900">${it.kcal}kcal <span class="font-semibold text-slate-500">· 탄${Math.round(it.carbs)} 단${Math.round(it.protein)} 지${Math.round(it.fat)}</span></span>
+        <button type="button" onclick="removeFoodBasketItem(${i})" aria-label="항목 삭제" class="w-5 h-5 rounded-md bg-slate-100 hover:bg-rose-100 text-slate-500 hover:text-rose-600 text-[10px] font-bold flex items-center justify-center">✕</button>
+      </span>
+    </div>
+  `).join('');
+
+  const sumKcal = foodBasketItems.reduce((s, x) => s + x.kcal, 0);
+  const sumC = Math.round(foodBasketItems.reduce((s, x) => s + x.carbs, 0));
+  const sumP = Math.round(foodBasketItems.reduce((s, x) => s + x.protein, 0));
+  const sumF = Math.round(foodBasketItems.reduce((s, x) => s + x.fat, 0));
+  totalEl.innerHTML = `
+    <span>합계 (${foodBasketItems.length}개)</span>
+    <span class="text-indigo-700">${sumKcal}kcal · 탄${sumC} 단${sumP} 지${sumF}</span>
+  `;
+}
+
+function commitFoodBasketToMeals() {
+  if (foodBasketItems.length === 0) return;
+  window.CloudSync?.trackEvent?.('meal_add');
+  const dateInputVal = document.getElementById('meal-entry-date')?.value;
+  const d = dateInputVal || state.inspectDate || getTodayStr();
+  if (dateInputVal && state.inspectDate !== dateInputVal) state.inspectDate = dateInputVal;
+  const type = document.getElementById('meal-type-select')?.value || 'lunch';
+  const syncProtein = Boolean(document.getElementById('meal-sync-protein-chk')?.checked);
+
+  if (!state.mealLogs || typeof state.mealLogs !== 'object') state.mealLogs = {};
+  if (!Array.isArray(state.mealLogs[d])) state.mealLogs[d] = [];
+
+  let totalKcal = 0;
+  let totalProtein = 0;
+  const now = Date.now();
+  foodBasketItems.forEach((it, idx) => {
+    const calories = Math.max(0, Math.round(Number(it.kcal) || 0));
+    const protein = Math.max(0, Math.round(Number(it.protein) || 0));
+    const carbs = Math.max(0, Math.round(Number(it.carbs) || 0));
+    const fat = Math.max(0, Math.round(Number(it.fat) || 0));
+    totalKcal += calories;
+    totalProtein += protein;
+    state.mealLogs[d].push({
+      id: `meal_${now}_${idx}_${Math.random().toString(36).slice(2, 5)}`,
+      type,
+      name: it.name,
+      calories,
+      protein,
+      carbs,
+      fat,
+      aiOpinion: '',
+      createdAt: now + idx
+    });
+  });
+
+  if (syncProtein && totalProtein > 0) {
+    const h = getHabitForDate(d);
+    state.dailyHabits[d] = { ...h, protein: Math.max(0, Math.min(400, h.protein + totalProtein)) };
+  }
+
+  const count = foodBasketItems.length;
+  foodBasketItems = [];
+  saveAll();
+  renderFoodBasket();
+  if (typeof renderDailyHabitWidget === 'function') renderDailyHabitWidget();
+  renderMealsSection();
+  showToast(syncProtein && totalProtein > 0
+    ? `🍽️ 메뉴 ${count}개 (${totalKcal}kcal) 한 번에 추가 완료! 단백질 +${totalProtein}g 반영`
+    : `🍽️ 메뉴 ${count}개 (${totalKcal}kcal) 한 번에 추가되었습니다.`);
+}
