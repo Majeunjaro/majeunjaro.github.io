@@ -161,8 +161,14 @@ async function trackPageVisit() {
       const srcKey = detectTrafficSource();
       updatePayload[srcKey] = increment(1);
 
-      const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') || window.innerWidth < 768;
+      const ua = navigator.userAgent || '';
+      const isIPadOS = navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1;
+      const isIOS = /iPhone|iPad|iPod/i.test(ua) || isIPadOS;
+      const isAndroid = /Android/i.test(ua);
+      const isMobile = isIOS || isAndroid || /Mobile/i.test(ua) || window.innerWidth < 768;
       updatePayload[isMobile ? 'dev_mobile' : 'dev_pc'] = increment(1);
+      if (isIOS) updatePayload.dev_ios = increment(1);
+      else if (isAndroid) updatePayload.dev_android = increment(1);
 
       const isPwa = window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true;
       if (isPwa) updatePayload.dev_pwa = increment(1);

@@ -341,6 +341,7 @@
       <div data-admin-tab="stats" class="flex flex-wrap items-center justify-between gap-3">
         <div class="inline-flex bg-slate-900 border border-slate-800 p-1 rounded-xl text-xs font-bold">
           <button type="button" data-range="7" onclick="setGlobalRange(7)" class="global-range-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-white">7일</button>
+          <button type="button" data-range="14" onclick="setGlobalRange(14)" class="global-range-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-white">14일</button>
           <button type="button" data-range="30" onclick="setGlobalRange(30)" class="global-range-btn px-3 py-1.5 rounded-lg bg-indigo-600 text-white">30일</button>
           <button type="button" data-range="90" onclick="setGlobalRange(90)" class="global-range-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-white">90일</button>
           <button type="button" data-range="all" onclick="setGlobalRange('all')" class="global-range-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-white">전체</button>
@@ -351,7 +352,7 @@
       </div>
 
       <!-- 1. 핵심 KPI 6종 -->
-      <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+      <section id="sec-kpi" data-admin-tab="stats" data-admin-label="핵심 KPI 6종" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         <div class="rounded-2xl bg-indigo-950/60 border border-indigo-500/40 p-4">
           <div class="text-[11px] font-bold text-indigo-300">오늘 UV</div>
           <div id="kpi-today-uv" class="text-2xl sm:text-3xl font-black text-white mt-1">-</div>
@@ -486,7 +487,7 @@
       </section>
 
       <!-- 3. 시간대별 & 요일별 분포 -->
-      <section class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      <section id="sec-time" data-admin-tab="stats" data-admin-label="시간대 · 요일별 방문 분포" class="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <div class="lg:col-span-2 rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-3">
           <div>
             <h2 class="text-base font-extrabold text-white">🕒 시간대별 방문 분포 (00시 ~ 23시)</h2>
@@ -511,8 +512,18 @@
       <section id="sec-traffic" data-admin-tab="stats" data-admin-label="유입 경로 · 인기 페이지" class="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <div class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-5">
           <div>
-            <h2 class="text-base font-extrabold text-white">🌐 유입 경로 분석 (<span class="range-label">최근 30일</span> UV)</h2>
-            <p class="text-xs text-slate-400 mt-0.5">구글·네이버 검색, 카카오톡, 직접 접속 비율을 확인합니다.</p>
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <h2 class="text-base font-extrabold text-white">🌐 유입 경로 분석 (<span class="range-label">최근 30일</span> UV)</h2>
+                <p class="text-xs text-slate-400 mt-0.5">구글·네이버 검색, 카카오톡, 직접 접속 비율을 확인합니다.</p>
+              </div>
+              <div class="flex items-center gap-1 rounded-xl bg-slate-950 border border-slate-800 p-1 text-[11px] font-bold shrink-0">
+                <button type="button" data-range="7" onclick="setGlobalRange(7)" class="global-range-btn px-2.5 py-1 rounded-lg text-slate-400 hover:text-white">7일</button>
+                <button type="button" data-range="14" onclick="setGlobalRange(14)" class="global-range-btn px-2.5 py-1 rounded-lg text-slate-400 hover:text-white">14일</button>
+                <button type="button" data-range="30" onclick="setGlobalRange(30)" class="global-range-btn px-2.5 py-1 rounded-lg bg-indigo-600 text-white">30일</button>
+                <button type="button" data-range="all" onclick="setGlobalRange('all')" class="global-range-btn px-2.5 py-1 rounded-lg text-slate-400 hover:text-white">전체</button>
+              </div>
+            </div>
             <div id="sources-list" class="mt-3 space-y-2.5"></div>
           </div>
 
@@ -542,7 +553,7 @@
       </section>
 
       <!-- 5. 핵심 기능 이벤트 & 인기 테마 / 체험 프리셋 -->
-      <section class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <section id="sec-events" data-admin-tab="stats" data-admin-label="핵심 기능 · 테마 · 체험 프리셋" class="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <div class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-3">
           <div>
             <h2 class="text-base font-extrabold text-white">⚡ 핵심 기능 사용 횟수 (<span class="range-label">최근 30일</span>)</h2>
@@ -925,7 +936,7 @@
       });
       const label = globalRange === 'all' ? '전체 기간' : `최근 ${globalRange}일`;
       document.querySelectorAll('.range-label').forEach(el => { el.textContent = label; });
-      if (globalRange !== 'all' && [7, 30, 90].includes(globalRange)) {
+      if (globalRange !== 'all' && [7, 14, 30, 90].includes(globalRange)) {
         chartDays = globalRange;
         document.querySelectorAll('.chart-days-btn').forEach(btn => {
           const active = Number(btn.dataset.days) === chartDays;
@@ -1020,7 +1031,7 @@
 
       let periodUv = 0, periodPv = 0;
       let srcCounts = { google: 0, naver: 0, kakao: 0, direct: 0, other: 0 };
-      let devCounts = { mobile: 0, pc: 0, pwa: 0 };
+      let devCounts = { mobile: 0, pc: 0, pwa: 0, ios: 0, android: 0 };
       let pageCounts = {};
       let tabCounts = { dashboard: 0, injections: 0, stock: 0, simulator: 0, body: 0, meals: 0 };
       let eventCounts = {};
@@ -1041,6 +1052,8 @@
         devCounts.mobile += Number(rec.dev_mobile || 0);
         devCounts.pc += Number(rec.dev_pc || 0);
         devCounts.pwa += Number(rec.dev_pwa || 0);
+        devCounts.ios += Number(rec.dev_ios || 0);
+        devCounts.android += Number(rec.dev_android || 0);
 
         Object.keys(rec).forEach(k => {
           const v = Number(rec[k] || 0);
@@ -1204,8 +1217,13 @@
         ? sortedUtm.map(([k, v]) => `<div class="flex justify-between py-1 px-2.5 rounded-lg bg-slate-950 border border-slate-800"><span class="font-mono text-indigo-300">${escapeHtml(k)}</span><span class="font-bold text-slate-200">${v.toLocaleString()}회</span></div>`).join('')
         : `<div class="text-[11px] text-slate-500">아직 수집된 UTM 유입이 없습니다. 링크 뒤에 <code>?utm_source=cafe</code>처럼 붙여 공유하면 여기서 집계됩니다.</div>`;
 
-      // 6) Devices
+      // 6) Devices & OS (iOS / Android)
       const totalDev = Math.max(1, devCounts.mobile + devCounts.pc);
+      const totalOs = devCounts.ios + devCounts.android;
+      const osBase = Math.max(1, totalOs);
+      const osNote = totalOs === 0
+        ? `<div class="col-span-3 text-[10px] text-slate-400 text-left pt-1">iOS·Android 구분은 업데이트 이후 방문자부터 새로 집계됩니다.</div>`
+        : '';
       document.getElementById('devices-grid').innerHTML = `
         <div class="rounded-xl bg-slate-950 border border-slate-800 p-3">
           <div class="text-[11px] text-slate-400 font-bold">📱 모바일</div>
@@ -1217,11 +1235,22 @@
           <div class="text-lg font-black text-white mt-0.5">${Math.round((devCounts.pc / totalDev) * 100)}%</div>
           <div class="text-[10px] text-slate-500">${devCounts.pc.toLocaleString()}명</div>
         </div>
-        <div class="rounded-xl bg-indigo-500/15 border border-indigo-500/30 p-3">
-          <div class="text-[11px] text-indigo-300 font-bold">📲 홈화면 앱(PWA)</div>
-          <div class="text-lg font-black text-indigo-300 mt-0.5">${Math.round((devCounts.pwa / totalDev) * 100)}%</div>
-          <div class="text-[10px] text-indigo-200/70">${devCounts.pwa.toLocaleString()}명</div>
-        </div>`;
+        <div class="rounded-xl bg-slate-950 border border-slate-800 p-3">
+          <div class="text-[11px] text-slate-400 font-bold">📲 홈화면 앱(PWA)</div>
+          <div class="text-lg font-black text-white mt-0.5">${Math.round((devCounts.pwa / totalDev) * 100)}%</div>
+          <div class="text-[10px] text-slate-500">${devCounts.pwa.toLocaleString()}명</div>
+        </div>
+        <div class="rounded-xl bg-slate-950 border border-slate-800 p-3">
+          <div class="text-[11px] text-slate-400 font-bold">🍎 iOS (아이폰·iPad)</div>
+          <div class="text-lg font-black text-white mt-0.5">${totalOs > 0 ? Math.round((devCounts.ios / osBase) * 100) + '%' : '-'}</div>
+          <div class="text-[10px] text-slate-500">${devCounts.ios.toLocaleString()}명</div>
+        </div>
+        <div class="rounded-xl bg-slate-950 border border-slate-800 p-3 col-span-2">
+          <div class="text-[11px] text-slate-400 font-bold">🤖 Android (안드로이드)</div>
+          <div class="text-lg font-black text-white mt-0.5">${totalOs > 0 ? Math.round((devCounts.android / osBase) * 100) + '%' : '-'}</div>
+          <div class="text-[10px] text-slate-500">${devCounts.android.toLocaleString()}명</div>
+        </div>
+        ${osNote}`;
 
       // 7) All pages (no slice(0, 7)!)
       const pageLabels = {
@@ -1810,8 +1839,11 @@
       inbox: '✉️ 문의 · 설정'
     };
     const DEFAULT_SEC_CONFIG = [
+      { id: 'sec-kpi', tab: 'stats', label: '핵심 KPI 6종' },
       { id: 'sec-trend', tab: 'stats', label: '일별 UV/PV 추이' },
+      { id: 'sec-time', tab: 'stats', label: '시간대 · 요일별 방문 분포' },
       { id: 'sec-traffic', tab: 'stats', label: '유입 경로 · 인기 페이지' },
+      { id: 'sec-events', tab: 'stats', label: '핵심 기능 · 테마 · 체험 프리셋' },
       { id: 'sec-sync', tab: 'sync', label: '최근 동기화 · AI 사용량' },
       { id: 'sec-ai-quota', tab: 'sync', label: '무료 AI 일일 횟수 설정' },
       { id: 'sec-notice', tab: 'content', label: '상단 공지 배너' },

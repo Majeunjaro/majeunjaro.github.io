@@ -331,50 +331,74 @@ async function callGeminiAPI(payload) {
     };
   }
 
-  // 사용자가 선택한 무료 모델을 1순위로 두고 나머지 2종을 자동 폴백
+  // 사용자가 선택한 무료 모델을 1순위로 두고 나머지 2종을 자동 폴백 (503 대기·재시도 없이 즉시 전환 + 14초 타임아웃)
   const models = [selectedModel, ...FREE_GEMINI_MODELS.filter(m => m !== selectedModel)];
+  const shortModelLabel = (m) => String(m || '').replace(/^gemini-/, '').replace(/-flash-lite$/, '-lite').replace(/-flash$/, '');
+  const notifyAiStatus = (msg) => {
+    try {
+      if (typeof window.__mjAiStatusCallback === 'function') window.__mjAiStatusCallback(msg);
+      if (typeof showToast === 'function') showToast(msg);
+    } catch (_) {}
+  };
 
   let lastErr = null;
-  for (const modelName of models) {
-    for (let attempt = 0; attempt < 2; attempt++) {
-      try {
-        const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent`,
-          {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'x-goog-api-key': apiKey
-            },
-            body: JSON.stringify(payload)
-          }
-        );
-
-        if (res.status === 503 && attempt === 0) {
-          await new Promise(r => setTimeout(r, 800));
-          continue;
+  let lastFailReason = '';
+  for (let i = 0; i < models.length; i++) {
+    const modelName = models[i];
+    const nextModel = models[i + 1] || '';
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    const timeoutId = controller ? setTimeout(() => controller.abort(), 14000) : null;
+    if (i > 0) {
+      notifyAiStatus(`${shortModelLabel(models[i - 1])} ${lastFailReason || '지연'} → ${shortModelLabel(modelName)} 모델로 전환 중...`);
+    }
+    try {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey
+          },
+          body: JSON.stringify(payload),
+          ...(controller ? { signal: controller.signal } : {})
         }
-        if (!res.ok) {
-          const errBody = await res.json().catch(() => ({}));
-          const detail = errBody?.error?.message || `HTTP ${res.status}`;
-          const err = new Error(detail);
-          err.status = res.status;
-          throw err;
-        }
+      );
 
-        const result = await res.json();
-        const text = result?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-        if (!text) throw new Error('빈 응답');
-
-        try { window.CloudSync?.trackEvent?.('own_key_ai'); window.CloudSync?.recordUserAiUsage?.(); } catch (_) {}
-        return { text, modelName };
-      } catch (err) {
-        lastErr = err;
-        if (err.status === 401 || err.status === 403 || err.status === 429) {
-          throw err;
-        }
-        break;
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}));
+        const detail = errBody?.error?.message || `HTTP ${res.status}`;
+        const err = new Error(detail);
+        err.status = res.status;
+        throw err;
       }
+
+      const result = await res.json();
+      const text = result?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      if (!text) throw new Error('빈 응답');
+
+      try { window.CloudSync?.trackEvent?.('own_key_ai'); window.CloudSync?.recordUserAiUsage?.(); } catch (_) {}
+      const displayModel = i > 0 ? `${modelName} · ${shortModelLabel(selectedModel)} 지연으로 전환` : modelName;
+      if (i > 0) {
+        notifyAiStatus(`${shortModelLabel(selectedModel)} 혼잡으로 ${shortModelLabel(modelName)} 모델로 응답했어요.`);
+      }
+      return { text, modelName: displayModel, actualModel: modelName, fallbackFrom: i > 0 ? selectedModel : null };
+    } catch (err) {
+      lastErr = err;
+      if (err?.name === 'AbortError') {
+        lastFailReason = '시간초과';
+        lastErr = new Error(`${shortModelLabel(modelName)} 응답 시간 초과 (14초)`);
+      } else if (err?.status === 503) {
+        lastFailReason = '혼잡(503)';
+      } else {
+        lastFailReason = err?.status ? `오류(${err.status})` : '오류';
+      }
+      if (err.status === 401 || err.status === 403 || err.status === 429) {
+        throw err;
+      }
+      if (!nextModel) break;
+    } finally {
+      if (timeoutId) clearTimeout(timeoutId);
     }
   }
   throw lastErr || new Error('사용 가능한 AI 모델을 찾지 못했습니다.');
