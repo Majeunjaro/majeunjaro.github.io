@@ -1,0 +1,33 @@
+{
+  "name": "마즌자로 · 마운자로 체내 농도 & 체성분 트래커",
+  "short_name": "마즌자로",
+  "description": "마운자로(터제파타이드) 반감기 5일 기반 체내 농도 계산기, 투약 주기 시뮬레이터, 보유 펜 재고·퀵펜 클릭 계산 및 체성분 변화 트래커",
+  "id": "https://majeunjaro.github.io/",
+  "start_url": "https://majeunjaro.github.io/",
+  "scope": "https://majeunjaro.github.io/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f8fafc",
+  "theme_color": "#16a34a",
+  "lang": "ko",
+  "icons": [
+    {
+      "src": "https://majeunjaro.github.io/icons/icon-green-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "https://majeunjaro.github.io/icons/icon-green-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "https://majeunjaro.github.io/icons/icon-green-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

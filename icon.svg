@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <rect x="0" y="0" width="512" height="512" rx="116" fill="#111827"/>
+  <rect x="0" y="0" width="512" height="512" rx="116" fill="#8b7ec8"/>
   <!-- Stylized rounded injection pen (rotated 34 deg) -->
   <g transform="translate(256,256) rotate(34)">
     <!-- Cap / plunger top -->
@@ -13,7 +13,7 @@
   </g>
   <!-- Knockout gap behind pharmacokinetic wave -->
   <path d="M84 282 C136 282 146 196 196 196 C246 196 266 318 316 318 C366 318 378 232 428 232"
-        fill="none" stroke="#111827" stroke-width="54" stroke-linecap="round" stroke-linejoin="round"/>
+        fill="none" stroke="#8b7ec8" stroke-width="54" stroke-linecap="round" stroke-linejoin="round"/>
   <!-- Smooth white pharmacokinetic wave curve -->
   <path d="M84 282 C136 282 146 196 196 196 C246 196 266 318 316 318 C366 318 378 232 428 232"
         fill="none" stroke="#FFFFFF" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>

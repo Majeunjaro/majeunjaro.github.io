@@ -570,6 +570,7 @@ function applyTheme(redrawCharts = false) {
   const colorKey = THEME_PRESETS[state.theme?.color] ? state.theme.color : 'lavender';
   const preset = THEME_PRESETS[colorKey];
   if (typeof syncHeaderLogoColor === 'function') syncHeaderLogoColor(preset, colorKey);
+  if (typeof syncPwaThemeAssets === 'function') syncPwaThemeAssets(colorKey, preset);
   const root = document.documentElement;
   const isDarkHeroSolid = ['red', 'blue', 'green'].includes(colorKey);
   root.style.setProperty('--accent-hero-chip-bg', isDarkHeroSolid ? 'rgba(255, 255, 255, 0.16)' : 'rgba(255, 255, 255, 0.72)');
@@ -801,27 +802,90 @@ function openInExternalBrowser(targetUrl) {
   } catch (_) {}
 })();
 
+function syncPwaThemeAssets(colorKey, preset) {
+  const key = THEME_PRESETS[colorKey] ? colorKey : 'lavender';
+  const p = preset || THEME_PRESETS[key];
+  const hex = p?.swatch || '#8b7ec8';
+  if (!window.__mjInitialManifestTheme) window.__mjInitialManifestTheme = key;
+
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme) metaTheme.setAttribute('content', hex);
+
+  const fav = document.getElementById('app-favicon-link');
+  if (fav) {
+    const encoded = encodeURIComponent(hex);
+    fav.setAttribute('href', `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='${encoded}'/%3E%3Cg transform='rotate(225 32 32)' fill='none' stroke='%23ffffff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='25' y='16' width='14' height='26' rx='3' fill='%23ffffff' fill-opacity='0.2'/%3E%3Cline x1='32' y1='8' x2='32' y2='16'/%3E%3Cline x1='26' y1='8' x2='38' y2='8'/%3E%3Cline x1='22' y1='42' x2='42' y2='42'/%3E%3Cline x1='32' y1='42' x2='32' y2='55'/%3E%3Cline x1='28' y1='24' x2='33' y2='24'/%3E%3Cline x1='28' y1='30' x2='35' y2='30'/%3E%3Cline x1='28' y1='36' x2='33' y2='36'/%3E%3C/g%3E%3C/svg%3E`);
+  }
+
+  const appleIcon = document.getElementById('apple-touch-icon-link');
+  if (appleIcon) appleIcon.setAttribute('href', `./icons/icon-${key}-192.png`);
+
+  const manifestLink = document.getElementById('pwa-manifest-link');
+  if (manifestLink) manifestLink.setAttribute('href', `./manifests/manifest-${key}.json`);
+}
+
+function selectPwaInstallTheme(colorKey) {
+  if (!THEME_PRESETS[colorKey]) return;
+  setThemeColor(colorKey);
+  openPwaInstallModal();
+}
+
+function reloadForPwaThemeInstall() {
+  try { sessionStorage.setItem('mj_reopen_pwa_modal', '1'); } catch (_) {}
+  window.location.reload();
+}
+
 function openPwaInstallModal() {
   const bodyEl = document.getElementById('pwa-install-modal-body'), nativeBtn = document.getElementById('pwa-modal-native-btn');
   if (!bodyEl) return;
-  if (nativeBtn) nativeBtn.classList.toggle('hidden', !deferredPwaPrompt || isKakaoInApp());
+  const currentKey = THEME_PRESETS[state.theme?.color] ? state.theme.color : 'lavender';
+  const currentPreset = THEME_PRESETS[currentKey];
+  const needsAndroidReload = !isStandaloneMode() && !isIosDevice() && window.__mjInitialManifestTheme && window.__mjInitialManifestTheme !== currentKey;
+  if (nativeBtn) nativeBtn.classList.toggle('hidden', !deferredPwaPrompt || isKakaoInApp() || isStandaloneMode() || needsAndroidReload);
+
+  const swatchButtons = Object.entries(THEME_PRESETS).map(([k, v]) => {
+    const active = k === currentKey;
+    return `<button type="button" onclick="selectPwaInstallTheme('${k}')" title="${v.label}" aria-label="${v.label}" class="w-7 h-7 rounded-full transition-transform ${active ? 'ring-2 ring-offset-2 ring-slate-900 scale-110' : 'opacity-85 hover:opacity-100 hover:scale-105'}" style="background:${v.swatch}"></button>`;
+  }).join('');
+
+  const iconPickerHtml = isStandaloneMode() ? '' : `
+    <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 space-y-3">
+      <div class="flex items-center gap-3">
+        <img src="./icons/icon-${currentKey}-192.png" alt="마즌자로 앱 아이콘 미리보기" class="w-14 h-14 rounded-2xl shadow-sm shrink-0" />
+        <div class="min-w-0">
+          <div class="text-xs font-extrabold text-slate-900">설치할 앱 아이콘 색: ${currentPreset.label}</div>
+          <p class="text-[11px] text-slate-500 mt-0.5 leading-snug">현재 테마 색이 기본 선택되어 있어요. 다른 색을 원하면 아래에서 골라주세요.</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 pt-0.5">${swatchButtons}</div>
+      ${needsAndroidReload ? `<div class="rounded-xl bg-amber-50 border border-amber-200 p-2.5 flex items-center justify-between gap-2"><span class="text-[11px] text-amber-900 font-semibold leading-tight">바뀐 아이콘 색으로 설치하려면<br/>1회 새로고침이 필요해요.</span><button type="button" onclick="reloadForPwaThemeInstall()" class="px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-[11px] font-bold shrink-0">새로고침</button></div>` : ''}
+    </div>`;
+
   const kakaoBox = isKakaoInApp() ? `
     <div class="rounded-xl bg-amber-50 border border-amber-300 p-3.5 space-y-2 text-amber-950">
       <div class="font-extrabold text-xs">💬 카카오톡 브라우저로 열려 있어요</div>
       <p class="text-[11px] leading-relaxed text-amber-900">카카오톡 안에서는 구글 로그인과 홈 화면 앱 설치가 제한됩니다. 아래 버튼으로 Safari·Chrome에서 먼저 연 뒤 설치해 주세요.</p>
       <button type="button" onclick="openInExternalBrowser()" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold shadow-xs transition-colors">🚀 외부 브라우저(Safari·Chrome)로 열기</button>
     </div>` : '';
+
   if (isStandaloneMode()) {
     bodyEl.innerHTML = `<div class="rounded-xl bg-emerald-50 border border-emerald-200 p-3.5 text-emerald-900"><div class="font-extrabold mb-1">✅ 이미 웹앱으로 실행 중입니다</div><p class="text-[11px] leading-relaxed">홈 화면에 추가된 앱 모드로 편리하게 이용하고 계십니다.</p></div>`;
   } else if (isIosDevice()) {
-    bodyEl.innerHTML = `${kakaoBox}<div class="rounded-xl bg-indigo-50/80 border border-indigo-200 p-3.5"><div class="font-extrabold text-indigo-900">🍎 아이폰 · 아이패드 (Safari) 홈 화면 추가</div></div><ol class="space-y-2 text-xs"><li class="rounded-xl bg-slate-50 border p-3"><strong>1단계.</strong> 하단 <strong>공유 버튼(□↑)</strong> 누르기</li><li class="rounded-xl bg-slate-50 border p-3"><strong>2단계.</strong> <strong>[홈 화면에 추가]</strong> 선택</li><li class="rounded-xl bg-slate-50 border p-3"><strong>3단계.</strong> 오른쪽 위 <strong>[추가]</strong> 누르기</li></ol>`;
+    bodyEl.innerHTML = `${kakaoBox}${iconPickerHtml}<div class="rounded-xl bg-indigo-50/80 border border-indigo-200 p-3.5"><div class="font-extrabold text-indigo-900">🍎 아이폰 · 아이패드 (Safari) 홈 화면 추가</div></div><ol class="space-y-2 text-xs"><li class="rounded-xl bg-slate-50 border p-3"><strong>1단계.</strong> 하단 <strong>공유 버튼(□↑)</strong> 누르기</li><li class="rounded-xl bg-slate-50 border p-3"><strong>2단계.</strong> <strong>[홈 화면에 추가]</strong> 선택</li><li class="rounded-xl bg-slate-50 border p-3"><strong>3단계.</strong> 오른쪽 위 <strong>[추가]</strong> 누르기</li></ol>`;
   } else {
-    bodyEl.innerHTML = `${kakaoBox}<div class="rounded-xl bg-indigo-50/80 border border-indigo-200 p-3.5"><div class="font-extrabold text-indigo-900">📱 안드로이드 · PC 설치 방법</div></div><div class="space-y-2"><div class="rounded-xl bg-slate-50 border p-3"><div class="font-extrabold mb-1">• 안드로이드 (크롬·삼성인터넷)</div><p class="text-[11px] text-slate-600">우측 상단 <strong>메뉴(⋮ 또는 ≡) → [앱 설치]</strong> 또는 <strong>[홈 화면에 추가]</strong> 선택</p></div><div class="rounded-xl bg-slate-50 border p-3"><div class="font-extrabold mb-1">• PC (Chrome·Edge)</div><p class="text-[11px] text-slate-600">주소창 오른쪽 끝 <strong>설치 아이콘(🖥️↓)</strong> 클릭</p></div></div>`;
+    bodyEl.innerHTML = `${kakaoBox}${iconPickerHtml}<div class="rounded-xl bg-indigo-50/80 border border-indigo-200 p-3.5"><div class="font-extrabold text-indigo-900">📱 안드로이드 · PC 설치 방법</div></div><div class="space-y-2"><div class="rounded-xl bg-slate-50 border p-3"><div class="font-extrabold mb-1">• 안드로이드 (크롬·삼성인터넷)</div><p class="text-[11px] text-slate-600">우측 상단 <strong>메뉴(⋮ 또는 ≡) → [앱 설치]</strong> 또는 <strong>[홈 화면에 추가]</strong> 선택</p></div><div class="rounded-xl bg-slate-50 border p-3"><div class="font-extrabold mb-1">• PC (Chrome·Edge)</div><p class="text-[11px] text-slate-600">주소창 오른쪽 끝 <strong>설치 아이콘(🖥️↓)</strong> 클릭</p></div></div>`;
   }
   document.getElementById('pwa-install-modal').classList.remove('hidden');
 }
 function closePwaInstallModal() { const m = document.getElementById('pwa-install-modal'); if (m) m.classList.add('hidden'); }
-async function handlePwaInstallClick() { if (deferredPwaPrompt) { await triggerNativePwaInstall(); return; } openPwaInstallModal(); }
+async function handlePwaInstallClick() { openPwaInstallModal(); }
+
+try {
+  if (sessionStorage.getItem('mj_reopen_pwa_modal') === '1') {
+    sessionStorage.removeItem('mj_reopen_pwa_modal');
+    window.addEventListener('DOMContentLoaded', () => setTimeout(() => { if (!isStandaloneMode()) openPwaInstallModal(); }, 450));
+  }
+} catch (_) {}
 
 // =========================================================================
 // 약동학(PK) · 공통 습관 목표 · 캘린더(.ics)
