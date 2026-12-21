@@ -814,7 +814,11 @@ function renderFoodSearchResults(items) {
       </div>
       <span class="text-xs font-black text-indigo-700 tabular-nums shrink-0">${Math.round(item.kcal)} kcal</span>
     </button>
-  `).join('');
+  `).join('') + `
+    <div class="px-3 py-2 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-2 text-[11px] text-slate-500">
+      <span>원하는 브랜드·옵션이 없나요?</span>
+      <button type="button" onclick="searchFoodNutrition(true)" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold shrink-0">✨ AI로 자세히 찾기</button>
+    </div>`;
 }
 
 async function searchFoodNutrition(forceAi = false) {
@@ -890,29 +894,56 @@ async function searchFoodNutrition(forceAi = false) {
 
   try {
     const prompt = [
-      `음식 "${q}"의 일반적인 1인분(또는 1개/1잔) 평균 영양성분을 한국 기준 참고값으로 알려주세요.`,
-      '반드시 아래 JSON 객체 형식만 반환하고 다른 설명이나 마크다운을 붙이지 마세요.',
-      '{"name":"음식명","grams":200,"kcal":350,"protein":20,"carbs":35,"fat":12}'
+      `사용자 입력: "${q}"`,
+      '한국 기준 영양성분을 계산해 주세요. 브랜드명, 사이즈(S/M/L/톨/그란데 등), 옵션(제로/저지방/소스빼고 등), 수량, 그램(g)이 적혀 있으면 반드시 그대로 반영하세요.',
+      '음식이 여러 개(쉼표·공백·"랑"·"하고" 등으로 나열)면 각각 별도 항목으로 나누고, 1개면 1개짜리 배열로 반환하세요.',
+      '반드시 아래 JSON 객체 형식만 반환하고 다른 설명이나 마크다운은 붙이지 마세요.',
+      '{"items":[{"name":"브랜드/옵션 포함 정확한 메뉴명","grams":190,"kcal":350,"protein":20,"carbs":35,"fat":12}]}'
     ].join('\n');
     const { text } = await callGeminiAPI({
       contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: { temperature: 0.2, maxOutputTokens: 256 }
+      generationConfig: { temperature: 0.15, maxOutputTokens: 512 }
     });
     const parsed = parseJsonFromGeminiText(text);
-    const item = {
-      name: String(parsed?.name || q).trim(),
-      grams: Math.max(1, Math.round(Number(parsed?.grams) || 100)),
-      kcal: Math.max(0, Math.round(Number(parsed?.kcal) || 0)),
-      protein: Math.max(0, Number((Number(parsed?.protein) || 0).toFixed(1))),
-      carbs: Math.max(0, Number((Number(parsed?.carbs) || 0).toFixed(1))),
-      fat: Math.max(0, Number((Number(parsed?.fat) || 0).toFixed(1))),
-      keywords: q,
-      source: 'ai'
-    };
-    saveFoodAiCacheItem(item);
+    const rawList = Array.isArray(parsed?.items)
+      ? parsed.items
+      : (Array.isArray(parsed) ? parsed : (parsed && typeof parsed === 'object' ? [parsed] : []));
+    const cleanItems = rawList
+      .map(p => ({
+        name: String(p?.name || q).trim(),
+        grams: Math.max(1, Math.round(Number(p?.grams) || 100)),
+        kcal: Math.max(0, Math.round(Number(p?.kcal) || 0)),
+        protein: Math.max(0, Number((Number(p?.protein) || 0).toFixed(1))),
+        carbs: Math.max(0, Number((Number(p?.carbs) || 0).toFixed(1))),
+        fat: Math.max(0, Number((Number(p?.fat) || 0).toFixed(1))),
+        keywords: q,
+        source: 'ai'
+      }))
+      .filter(it => it.name);
+
+    if (cleanItems.length === 0) throw new Error('분석 결과가 비어 있어요.');
     if (statusEl) { statusEl.classList.add('hidden'); statusEl.innerHTML = ''; }
-    selectFoodSearchItem(item);
-    showToast(`'${item.name}' 영양성분을 찾아왔어요! (참고용 평균치)`);
+
+    if (cleanItems.length >= 2 && typeof foodBasketItems !== 'undefined') {
+      cleanItems.forEach(it => {
+        saveFoodAiCacheItem(it);
+        foodBasketItems.push({
+          name: `${it.name} (${it.grams}g)`,
+          kcal: it.kcal,
+          protein: it.protein,
+          carbs: it.carbs,
+          fat: it.fat
+        });
+      });
+      if (input) input.value = '';
+      renderFoodBasket();
+      showToast(`✨ AI가 ${cleanItems.length}개 메뉴를 분리해 담은 목록에 넣었어요!`);
+    } else {
+      const item = cleanItems[0];
+      saveFoodAiCacheItem(item);
+      selectFoodSearchItem(item);
+      showToast(`'${item.name}' 영양성분을 찾아왔어요! (참고용 평균치)`);
+    }
   } catch (err) {
     if (statusEl) {
       statusEl.className = 'rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-[11px] text-rose-700 font-bold';
