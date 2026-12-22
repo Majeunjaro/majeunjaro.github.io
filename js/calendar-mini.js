@@ -166,7 +166,7 @@ function buildUnifiedCalendarHtml() {
         ? (() => {
             const wKcal = Math.round(sum.workKcal || 0);
             const wLabel = wKcal > 0 ? `-${wKcal}<span class="hidden sm:inline">kcal</span>` : `${sum.workMin}분`;
-            return `<div class="text-center text-[8.5px] sm:text-xs lg:text-[13px] leading-tight font-bold px-0.5 sm:px-2 py-[1px] sm:py-1 rounded bg-emerald-100 text-emerald-800 tracking-tighter tabular-nums whitespace-nowrap">${wLabel}</div>`;
+            return `<div class="text-center text-[8.5px] sm:text-xs lg:text-[13px] leading-tight font-bold px-0.5 sm:px-2 py-[1px] sm:py-1 rounded mj-cal-work-pill bg-emerald-100 text-emerald-800 tracking-tighter tabular-nums whitespace-nowrap">${wLabel}</div>`;
           })()
         : emptySlot,
     ];

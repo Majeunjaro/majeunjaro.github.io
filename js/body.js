@@ -1599,16 +1599,72 @@ function computeNiceBounds(vals, extras = [], unit = 'kg') {
 }
 
 function buildBodyChartConfig(sliced, isFs, disableAnim = false) {
-  const labels = sliced.map(d => d.label), datasets = [], ptR = sliced.length <= 45 ? (isFs ? 4.5 : 3.2) : 0;
-  const scales = { x: { ticks: { font: { size: 10 }, maxTicksLimit: isFs ? 18 : 10 }, grid: { display: false } } };
+  const labels = sliced.map(d => d.label), datasets = [];
+  const ptBaseR = sliced.length <= 45 ? (isFs ? 4.4 : 3.2) : (sliced.length <= 90 ? 2.2 : 0);
   const focus = state.bodyFocus;
 
   const isDark = document.documentElement.classList.contains('dark');
   const accentHex = typeof getThemeAccentHex === 'function' ? getThemeAccentHex() : '#7f72c7';
-  const mainInk = isDark ? '#f1f5f9' : '#0f172a';
-  const gridCol = isDark ? 'rgba(148,163,184,0.12)' : 'rgba(15,23,42,0.06)';
+  const trendColor = isDark ? '#f1f5f9' : '#1e293b';
+  const concLineColor = isDark ? 'rgba(148,163,184,0.6)' : 'rgba(100,116,139,0.46)';
+  const gridCol = isDark ? 'rgba(148,163,184,0.08)' : 'rgba(15,23,42,0.045)';
   const tickCol = isDark ? '#94a3b8' : '#64748b';
-  scales.x = { ticks: { font: { size: 10 }, color: tickCol, maxTicksLimit: 10 }, grid: { display: false } };
+  const ptBgHollow = isDark ? '#0f172a' : '#ffffff';
+
+  const hexToRgba = (hex, a) => {
+    const h = String(hex || '#7f72c7').replace('#', '');
+    const full = h.length === 3 ? h.split('').map(c => c + c).join('') : h;
+    const n = parseInt(full, 16);
+    if (Number.isNaN(n)) return `rgba(127,114,199,${a})`;
+    return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+  };
+  const makeAreaGrad = (hex, topAlpha) => (ctx) => {
+    const chart = ctx.chart;
+    const { ctx: c, chartArea } = chart;
+    if (!chartArea) return hexToRgba(hex, topAlpha * 0.5);
+    const g = c.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+    g.addColorStop(0, hexToRgba(hex, topAlpha));
+    g.addColorStop(1, hexToRgba(hex, 0));
+    return g;
+  };
+  const makeConcGrad = (ctx) => {
+    const chart = ctx.chart;
+    const { ctx: c, chartArea } = chart;
+    const base = isDark ? '148,163,184' : '100,116,139';
+    if (!chartArea) return `rgba(${base},0.05)`;
+    const g = c.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+    g.addColorStop(0, `rgba(${base},${isDark ? 0.14 : 0.08})`);
+    g.addColorStop(1, `rgba(${base},0)`);
+    return g;
+  };
+  const lastValidIdx = (arr) => {
+    for (let i = arr.length - 1; i >= 0; i--) {
+      if (arr[i] != null && !Number.isNaN(arr[i])) return i;
+    }
+    return -1;
+  };
+  const makeHollowLine = (label, data, yAxisID, color, fillGrad = true, order = 2) => {
+    const lastIdx = lastValidIdx(data);
+    return {
+      label,
+      data,
+      yAxisID,
+      borderColor: color,
+      backgroundColor: fillGrad ? makeAreaGrad(color, isDark ? 0.22 : 0.16) : 'transparent',
+      fill: fillGrad ? 'origin' : false,
+      borderWidth: 2.2,
+      spanGaps: true,
+      tension: 0.36,
+      pointRadius: (ctx) => (ctx.raw == null ? 0 : (ctx.dataIndex === lastIdx ? (isFs ? 5.8 : 4.8) : ptBaseR)),
+      pointHoverRadius: isFs ? 6.5 : 5.5,
+      pointBorderWidth: (ctx) => (ctx.dataIndex === lastIdx ? 2 : 1.8),
+      pointBorderColor: color,
+      pointBackgroundColor: (ctx) => (ctx.dataIndex === lastIdx ? color : ptBgHollow),
+      order
+    };
+  };
+
+  const scales = { x: { border: { display: false }, ticks: { font: { size: 10 }, color: tickCol, maxTicksLimit: isFs ? 16 : 8 }, grid: { display: false } } };
 
   if (focus === 'weight') {
     const vals = sliced.map(d => d.weight);
@@ -1616,38 +1672,60 @@ function buildBodyChartConfig(sliced, isFs, disableAnim = false) {
     const minW = validW.length ? Math.min(...validW) : null;
     const includeGoalInScale = state.showGoalLine && state.goalWeight != null && minW != null && Math.abs(minW - state.goalWeight) <= 5.0;
     const b = computeNiceBounds(vals, includeGoalInScale ? [state.goalWeight] : [], 'kg');
-    scales.yMain = { position: 'left', min: b.min, max: b.max, grid: { color: gridCol }, ticks: { font: { size: 10, weight: '600' }, color: mainInk, callback: v => `${Number(v).toFixed(1)}kg` } };
-    datasets.push({ label: '체중 (kg)', data: vals, yAxisID: 'yMain', borderColor: mainInk, backgroundColor: mainInk, borderWidth: 2.6, spanGaps: true, tension: 0.25, pointRadius: ptR, pointHoverRadius: 5.5 });
-    if (state.showTrendLine && state.bodyGroup === 'day' && vals.length >= 4) datasets.push({ label: '7일 추세선', data: calcMovingAvg(vals, 7), yAxisID: 'yMain', borderColor: accentHex, borderWidth: 2.2, borderDash: [5, 4], pointRadius: 0 });
-    if (includeGoalInScale) datasets.push({ label: `목표 (${state.goalWeight}kg)`, data: labels.map(() => state.goalWeight), yAxisID: 'yMain', borderColor: `${accentHex}bb`, borderWidth: 1.8, borderDash: [6, 4], pointRadius: 0 });
+    scales.yMain = { position: 'left', min: b.min, max: b.max, border: { display: false }, grid: { color: gridCol }, ticks: { font: { size: 10, weight: '600' }, color: tickCol, maxTicksLimit: 6, callback: v => `${Number(v).toFixed(1)}kg` } };
+    datasets.push(makeHollowLine('체중 (kg)', vals, 'yMain', accentHex, true, 2));
+    if (state.showTrendLine && state.bodyGroup === 'day' && vals.length >= 4) {
+      datasets.push({ label: '7일 추세선', data: calcMovingAvg(vals, 7), yAxisID: 'yMain', borderColor: trendColor, backgroundColor: 'transparent', borderWidth: 2.4, spanGaps: true, tension: 0.45, pointRadius: 0, pointHoverRadius: 4, order: 1 });
+    }
+    if (includeGoalInScale) {
+      datasets.push({ label: `목표 (${state.goalWeight}kg)`, data: labels.map(() => state.goalWeight), yAxisID: 'yMain', borderColor: hexToRgba(accentHex, 0.55), borderWidth: 1.5, borderDash: [6, 4], pointRadius: 0, order: 3 });
+    }
   } else if (focus === 'bodyFat') {
     const vals = sliced.map(d => d.bodyFat), b = computeNiceBounds(vals, [], 'kg');
-    scales.yMain = { position: 'left', min: b.min, max: b.max, grid: { color: gridCol }, ticks: { font: { size: 10, weight: '600' }, color: accentHex, callback: v => `${Number(v).toFixed(1)}kg` } };
-    datasets.push({ label: '체지방량 (kg)', data: vals, yAxisID: 'yMain', borderColor: accentHex, backgroundColor: `${accentHex}22`, fill: true, borderWidth: 2.5, spanGaps: true, tension: 0.28, pointRadius: ptR, pointHoverRadius: 5 });
+    scales.yMain = { position: 'left', min: b.min, max: b.max, border: { display: false }, grid: { color: gridCol }, ticks: { font: { size: 10, weight: '600' }, color: tickCol, maxTicksLimit: 6, callback: v => `${Number(v).toFixed(1)}kg` } };
+    datasets.push(makeHollowLine('체지방량 (kg)', vals, 'yMain', accentHex, true, 2));
   } else if (focus === 'muscle') {
     const vals = sliced.map(d => d.muscle), b = computeNiceBounds(vals, [], 'kg');
-    scales.yMain = { position: 'left', min: b.min, max: b.max, grid: { color: gridCol }, ticks: { font: { size: 10, weight: '600' }, color: accentHex, callback: v => `${Number(v).toFixed(1)}kg` } };
-    datasets.push({ label: '골격근량 (kg)', data: vals, yAxisID: 'yMain', borderColor: accentHex, backgroundColor: `${accentHex}22`, fill: true, borderWidth: 2.5, spanGaps: true, tension: 0.28, pointRadius: ptR, pointHoverRadius: 5 });
+    scales.yMain = { position: 'left', min: b.min, max: b.max, border: { display: false }, grid: { color: gridCol }, ticks: { font: { size: 10, weight: '600' }, color: tickCol, maxTicksLimit: 6, callback: v => `${Number(v).toFixed(1)}kg` } };
+    datasets.push(makeHollowLine('골격근량 (kg)', vals, 'yMain', accentHex, true, 2));
   } else if (focus === 'bmr') {
     const vals = sliced.map(d => d.bmr), b = computeNiceBounds(vals, [], 'kcal');
-    scales.yMain = { position: 'left', min: b.min, max: b.max, grid: { color: gridCol }, ticks: { font: { size: 10, weight: '600' }, color: accentHex } };
-    datasets.push({ label: '기초대사량 (kcal)', data: vals, yAxisID: 'yMain', borderColor: accentHex, backgroundColor: `${accentHex}22`, fill: true, borderWidth: 2.5, spanGaps: true, tension: 0.28, pointRadius: ptR, pointHoverRadius: 5 });
+    scales.yMain = { position: 'left', min: b.min, max: b.max, border: { display: false }, grid: { color: gridCol }, ticks: { font: { size: 10, weight: '600' }, color: tickCol, maxTicksLimit: 6 } };
+    datasets.push(makeHollowLine('기초대사량 (kcal)', vals, 'yMain', accentHex, true, 2));
   } else {
     const wV = sliced.map(d => d.weight), fV = sliced.map(d => d.bodyFat), bW = computeNiceBounds(wV, [], 'kg'), bF = computeNiceBounds(fV, [], 'kg');
-    scales.yMain = { position: 'left', min: bW.min, max: bW.max, grid: { color: gridCol }, ticks: { font: { size: 10, weight: '600' }, color: mainInk, callback: v => `${Number(v).toFixed(1)}kg` } };
-    scales.yRight = { position: 'right', min: bF.min, max: bF.max, grid: { drawOnChartArea: false }, ticks: { font: { size: 10, weight: '600' }, color: accentHex, callback: v => `${Number(v).toFixed(1)}kg` } };
-    datasets.push({ label: '체중 (kg)', data: wV, yAxisID: 'yMain', borderColor: mainInk, borderWidth: 2.6, spanGaps: true, tension: 0.25, pointRadius: ptR, pointHoverRadius: 5 });
-    datasets.push({ label: '체지방량 (kg)', data: fV, yAxisID: 'yRight', borderColor: accentHex, borderWidth: 2.3, spanGaps: true, tension: 0.25, pointRadius: ptR, pointHoverRadius: 5 });
+    scales.yMain = { position: 'left', min: bW.min, max: bW.max, border: { display: false }, grid: { color: gridCol }, ticks: { font: { size: 10, weight: '600' }, color: tickCol, maxTicksLimit: 6, callback: v => `${Number(v).toFixed(1)}kg` } };
+    scales.yRight = { position: 'right', min: bF.min, max: bF.max, border: { display: false }, grid: { drawOnChartArea: false }, ticks: { font: { size: 10, weight: '600' }, color: accentHex, maxTicksLimit: 6, callback: v => `${Number(v).toFixed(1)}kg` } };
+    datasets.push(makeHollowLine('체중 (kg)', wV, 'yMain', trendColor, false, 1));
+    datasets.push(makeHollowLine('체지방량 (kg)', fV, 'yRight', accentHex, true, 2));
   }
 
   if (state.showConcOverlay && focus !== 'dual') {
     const cV = sliced.map(d => d.conc);
     if (cV.some(v => v != null && v > 0)) {
-      scales.yConc = { position: 'right', beginAtZero: true, grid: { drawOnChartArea: false }, ticks: { font: { size: 10 }, color: `${accentHex}cc`, callback: v => `${v}mg` } };
-      datasets.push({ label: '체내 농도 (mg)', data: cV, yAxisID: 'yConc', borderColor: `${accentHex}cc`, backgroundColor: `${accentHex}18`, fill: true, borderWidth: 1.6, pointRadius: 0 });
+      scales.yConc = { position: 'right', beginAtZero: true, border: { display: false }, grid: { drawOnChartArea: false }, ticks: { font: { size: 10 }, color: concLineColor, maxTicksLimit: 6, callback: v => `${v}mg` } };
+      datasets.push({ label: '체내 농도 (mg)', data: cV, yAxisID: 'yConc', borderColor: concLineColor, backgroundColor: makeConcGrad, fill: 'origin', borderWidth: 1.5, tension: 0.35, pointRadius: 0, order: 4 });
     }
   }
-  return { type: 'line', data: { labels, datasets }, options: { animation: disableAnim ? false : undefined, responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, scales, plugins: { legend: { labels: { boxWidth: 10, usePointStyle: true, pointStyle: 'circle', font: { size: 11 }, color: tickCol } } } } };
+  return {
+    type: 'line',
+    data: { labels, datasets },
+    options: {
+      animation: disableAnim ? false : undefined,
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      scales,
+      plugins: {
+        legend: { labels: { boxWidth: 8, usePointStyle: true, pointStyle: 'circle', font: { size: 11 }, color: tickCol, padding: 12 } },
+        tooltip: {
+          backgroundColor: isDark ? 'rgba(15,23,42,0.95)' : 'rgba(15,23,42,0.88)',
+          padding: 10,
+          cornerRadius: 10
+        }
+      }
+    }
+  };
 }
 
 function renderBody(disableAnim = false) {

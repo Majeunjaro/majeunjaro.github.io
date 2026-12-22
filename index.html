@@ -605,7 +605,7 @@
       background: var(--mj-surface-sub) !important;
     }
     /* Soften bright green/amber/violet/sky buttons in main to calm Toss feel */
-    main .bg-emerald-100, main .bg-emerald-50 {
+    main .bg-emerald-100:not(.mj-cal-work-pill), main .bg-emerald-50:not(.mj-cal-work-pill) {
       background-color: var(--mj-surface-sub) !important;
       color: var(--mj-ink-sub) !important;
     }
@@ -976,8 +976,9 @@
             <p class="text-[11px] text-slate-500 mt-0.5">왼쪽: 체중(kg) · 오른쪽: 농도(mg) · 마우스 올리면 식욕·부작용 표시</p>
           </div>
           <div class="inline-flex bg-slate-200/70 p-0.5 rounded-lg gap-0.5">
-            <button type="button" data-tl-range="21" onclick="setTimelineRange('21')" class="timeline-range-btn px-2.5 py-1 rounded-md text-[11px] font-bold bg-white text-slate-900 shadow-xs">3주</button>
-            <button type="button" data-tl-range="30" onclick="setTimelineRange('30')" class="timeline-range-btn px-2.5 py-1 rounded-md text-[11px] font-bold text-slate-500 hover:text-slate-800">30일</button>
+            <button type="button" data-tl-range="since_inj" onclick="setTimelineRange('since_inj')" class="timeline-range-btn px-2.5 py-1 rounded-md text-[11px] font-bold bg-white text-slate-900 shadow-xs">투약 후</button>
+            <button type="button" data-tl-range="30" onclick="setTimelineRange('30')" class="timeline-range-btn px-2.5 py-1 rounded-md text-[11px] font-bold text-slate-500 hover:text-slate-800">1개월</button>
+            <button type="button" data-tl-range="90" onclick="setTimelineRange('90')" class="timeline-range-btn px-2.5 py-1 rounded-md text-[11px] font-bold text-slate-500 hover:text-slate-800">3개월</button>
             <button type="button" data-tl-range="all" onclick="setTimelineRange('all')" class="timeline-range-btn px-2.5 py-1 rounded-md text-[11px] font-bold text-slate-500 hover:text-slate-800">전체</button>
           </div>
         </div>
@@ -4095,11 +4096,11 @@
        분리된 7개 자바스크립트 모듈 로드 (순서 유지 · 캐시 방지 버전 적용)
        ========================================================================= -->
   <script src="./js/core.js?v=20261222b"></script>
-  <script src="./js/dashboard.js?v=20261222c"></script>
+  <script src="./js/dashboard.js?v=20261222d"></script>
   <script src="./js/injections.js?v=20261222b"></script>
   <script src="./js/stock.js?v=20261222b"></script>
   <script src="./js/simulator.js?v=20261221a"></script>
-  <script src="./js/body.js?v=20261222n"></script>
+  <script src="./js/body.js?v=20261222o"></script>
   <script src="./js/meals.js?v=20261222r"></script>
   <script src="./js/workouts.js?v=20261222m"></script>
   <script src="./js/demo.js?v=20261222b"></script>
@@ -4152,7 +4153,7 @@
     </form>
   </div>
 
-  <script src="./js/calendar-mini.js?v=20261221e"></script>
+  <script src="./js/calendar-mini.js?v=20261222a"></script>
   <script src="./js/ai-chat.js?v=20261222b"></script>
   <script src="./js/features.js?v=20261221k"></script>
   <!-- 대시보드 홈 구성(순서 변경 · 표시/숨김) 모달 -->

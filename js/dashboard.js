@@ -668,22 +668,59 @@ function renderDashboard() {
     if (charts.timeline) charts.timeline.destroy();
     if (hasData) {
       const isDark = document.documentElement.classList.contains('dark');
-      const gridColor = isDark ? 'rgba(148,163,184,0.12)' : 'rgba(15,23,42,0.06)';
+      const gridColor = isDark ? 'rgba(148,163,184,0.08)' : 'rgba(15,23,42,0.045)';
       const tickSubColor = isDark ? '#94a3b8' : '#64748b';
-      const weightLineColor = isDark ? '#f1f5f9' : '#0f172a';
+      const trendColor = isDark ? '#f1f5f9' : '#1e293b';
+      const concLineColor = isDark ? 'rgba(148,163,184,0.62)' : 'rgba(100,116,139,0.48)';
+      const concDashColor = isDark ? 'rgba(148,163,184,0.45)' : 'rgba(100,116,139,0.36)';
       const accentHex = getThemeAccentHex();
-      const rangeMode = state.timelineRange || '21';
+      const hexToRgba = (hex, a) => {
+        const h = String(hex || '#7f72c7').replace('#', '');
+        const full = h.length === 3 ? h.split('').map(c => c + c).join('') : h;
+        const n = parseInt(full, 16);
+        if (Number.isNaN(n)) return `rgba(127,114,199,${a})`;
+        return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+      };
+      const makeAreaGrad = (hex, topAlpha) => (ctx) => {
+        const chart = ctx.chart;
+        const { ctx: c, chartArea } = chart;
+        if (!chartArea) return hexToRgba(hex, topAlpha * 0.5);
+        const g = c.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+        g.addColorStop(0, hexToRgba(hex, topAlpha));
+        g.addColorStop(1, hexToRgba(hex, 0));
+        return g;
+      };
+      const makeConcGrad = (ctx) => {
+        const chart = ctx.chart;
+        const { ctx: c, chartArea } = chart;
+        const base = isDark ? '148,163,184' : '100,116,139';
+        if (!chartArea) return `rgba(${base},0.05)`;
+        const g = c.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+        g.addColorStop(0, `rgba(${base},${isDark ? 0.14 : 0.09})`);
+        g.addColorStop(1, `rgba(${base},0)`);
+        return g;
+      };
+
+      const rawRange = state.timelineRange;
+      const rangeMode = ['since_inj', '30', '90', 'all'].includes(rawRange) ? rawRange : 'since_inj';
       document.querySelectorAll('.timeline-range-btn').forEach(btn => {
         const active = btn.dataset.tlRange === rangeMode;
         btn.className = `timeline-range-btn px-2.5 py-1 rounded-md text-[11px] font-bold transition-all ${
           active ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-800'
         }`;
       });
-      let pastDays = 21;
-      if (rangeMode === '30') pastDays = 30;
-      else if (rangeMode === 'all') {
+      let pastDays = 30;
+      if (rangeMode === 'since_inj') {
+        if (sortedInj.length > 0) {
+          pastDays = Math.max(7, Math.min(365, Math.round(diffDays(today, sortedInj[0].date)) + 3));
+        } else {
+          pastDays = 30;
+        }
+      } else if (rangeMode === '90') {
+        pastDays = 90;
+      } else if (rangeMode === 'all') {
         const allDates = [...sortedInj.map(x => x.date), ...sortedBody.map(x => x.date)].sort();
-        if (allDates.length > 0) pastDays = Math.max(21, Math.min(180, Math.round(diffDays(today, allDates[0]))));
+        if (allDates.length > 0) pastDays = Math.max(30, Math.min(365, Math.round(diffDays(today, allDates[0]))));
       }
       const futureDays = 14;
       const bodyMap = new Map(sortedBody.map(b => [b.date, b]));
@@ -697,25 +734,70 @@ function renderDashboard() {
         const b = bodyMap.get(d);
         weightArr.push(b ? b.weight : null);
       }
-      const datasets = [
-        { label: '실제 체내 농도 (mg)', data: actualArr, yAxisID: 'yConc', borderColor: accentHex, backgroundColor: `${accentHex}22`, fill: true, borderWidth: 2.2, tension: 0.3, pointRadius: 0, pointHoverRadius: 4 },
-        { label: '예정 예상 농도 (mg)', data: projArr, yAxisID: 'yConc', borderColor: `${accentHex}99`, borderWidth: 2, borderDash: [5, 4], tension: 0.3, pointRadius: 0, pointHoverRadius: 4 }
-      ];
       const hasWeight = weightArr.some(v => v != null);
+      const validWeightIndices = weightArr.map((v, i) => (v != null ? i : -1)).filter(i => i >= 0);
+      const lastWeightIdx = validWeightIndices.length ? validWeightIndices[validWeightIndices.length - 1] : -1;
+      const ptBaseR = validWeightIndices.length <= 45 ? 3.2 : (validWeightIndices.length <= 90 ? 2.2 : 0);
+      const ptBgHollow = isDark ? '#0f172a' : '#ffffff';
+
+      const datasets = [];
       const scales = {
-        x: { ticks: { font: { size: 10 }, color: tickSubColor, maxTicksLimit: 10 }, grid: { display: false } }
+        x: { border: { display: false }, ticks: { font: { size: 10 }, color: tickSubColor, maxTicksLimit: 8 }, grid: { display: false } }
       };
       if (hasWeight) {
         const validW = weightArr.filter(v => v != null);
         const includeGoal = state.goalWeight != null && validW.length > 0 && Math.abs(Math.min(...validW) - state.goalWeight) <= 5.0;
         const wb = typeof computeNiceBounds === 'function' ? computeNiceBounds(weightArr, includeGoal ? [state.goalWeight] : [], 'kg') : { min: undefined, max: undefined };
-        scales.yWeight = { position: 'left', min: wb.min, max: wb.max, grid: { color: gridColor }, ticks: { font: { size: 10, weight: '600' }, color: weightLineColor, callback: v => `${Number(v).toFixed(1)}kg` } };
-        datasets.push({ label: '체중 (kg)', data: weightArr, yAxisID: 'yWeight', borderColor: weightLineColor, backgroundColor: weightLineColor, borderWidth: 2.6, spanGaps: true, tension: 0.25, pointRadius: 3.5, pointHoverRadius: 5.5 });
+        scales.yWeight = { position: 'left', min: wb.min, max: wb.max, border: { display: false }, grid: { color: gridColor }, ticks: { font: { size: 10, weight: '600' }, color: tickSubColor, maxTicksLimit: 6, callback: v => `${Number(v).toFixed(1)}kg` } };
+        datasets.push({
+          label: '체중 (kg)',
+          data: weightArr,
+          yAxisID: 'yWeight',
+          borderColor: accentHex,
+          backgroundColor: makeAreaGrad(accentHex, isDark ? 0.22 : 0.16),
+          fill: 'origin',
+          borderWidth: 2.2,
+          spanGaps: true,
+          tension: 0.36,
+          pointRadius: (ctx) => (ctx.raw == null ? 0 : (ctx.dataIndex === lastWeightIdx ? 4.8 : ptBaseR)),
+          pointHoverRadius: 5.5,
+          pointBorderWidth: (ctx) => (ctx.dataIndex === lastWeightIdx ? 2 : 1.8),
+          pointBorderColor: accentHex,
+          pointBackgroundColor: (ctx) => (ctx.dataIndex === lastWeightIdx ? accentHex : ptBgHollow),
+          order: 2
+        });
+        if (validWeightIndices.length >= 4 && typeof calcMovingAvg === 'function') {
+          const denseTrend = weightArr.map((_, i) => {
+            if (i > lastWeightIdx) return null;
+            const win = [];
+            for (let j = Math.max(0, i - 6); j <= i; j++) {
+              if (weightArr[j] != null) win.push(weightArr[j]);
+            }
+            return win.length ? Number((win.reduce((a, b) => a + b, 0) / win.length).toFixed(2)) : null;
+          });
+          datasets.push({
+            label: '7일 추세선',
+            data: denseTrend,
+            yAxisID: 'yWeight',
+            borderColor: trendColor,
+            backgroundColor: 'transparent',
+            borderWidth: 2.4,
+            spanGaps: true,
+            tension: 0.45,
+            pointRadius: 0,
+            pointHoverRadius: 4,
+            order: 1
+          });
+        }
         if (includeGoal) {
-          datasets.push({ label: `목표 (${state.goalWeight}kg)`, data: labels.map(() => state.goalWeight), yAxisID: 'yWeight', borderColor: `${accentHex}bb`, borderWidth: 1.6, borderDash: [6, 4], pointRadius: 0 });
+          datasets.push({ label: `목표 (${state.goalWeight}kg)`, data: labels.map(() => state.goalWeight), yAxisID: 'yWeight', borderColor: hexToRgba(accentHex, 0.55), borderWidth: 1.4, borderDash: [6, 4], pointRadius: 0, order: 3 });
         }
       }
-      scales.yConc = { position: 'right', beginAtZero: true, grid: { drawOnChartArea: !hasWeight, color: gridColor }, ticks: { font: { size: 10, weight: '600' }, color: accentHex, callback: v => `${v}mg` } };
+      datasets.push(
+        { label: '실제 체내 농도 (mg)', data: actualArr, yAxisID: 'yConc', borderColor: concLineColor, backgroundColor: makeConcGrad, fill: 'origin', borderWidth: 1.5, tension: 0.35, pointRadius: 0, pointHoverRadius: 4, order: 4 },
+        { label: '예정 예상 농도 (mg)', data: projArr, yAxisID: 'yConc', borderColor: concDashColor, borderWidth: 1.4, borderDash: [4, 4], tension: 0.35, pointRadius: 0, pointHoverRadius: 4, order: 4 }
+      );
+      scales.yConc = { position: 'right', beginAtZero: true, border: { display: false }, grid: { drawOnChartArea: !hasWeight, color: gridColor }, ticks: { font: { size: 10 }, color: concLineColor, maxTicksLimit: 6, callback: v => `${v}mg` } };
       charts.timeline = new Chart(document.getElementById('timeline-chart'), {
         type: 'line',
         data: { labels, datasets },
@@ -725,8 +807,11 @@ function renderDashboard() {
           interaction: { mode: 'index', intersect: false },
           scales,
           plugins: {
-            legend: { labels: { boxWidth: 10, usePointStyle: true, pointStyle: 'circle', font: { size: 11 }, color: tickSubColor } },
+            legend: { labels: { boxWidth: 8, usePointStyle: true, pointStyle: 'circle', font: { size: 11 }, color: tickSubColor, padding: 12 } },
             tooltip: {
+              backgroundColor: isDark ? 'rgba(15,23,42,0.95)' : 'rgba(15,23,42,0.88)',
+              padding: 10,
+              cornerRadius: 10,
               callbacks: {
                 afterBody: (items) => {
                   const idx = items?.[0]?.dataIndex;
