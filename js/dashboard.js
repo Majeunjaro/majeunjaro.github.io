@@ -2389,7 +2389,7 @@ function renderTossHomeSummary() {
   }
 
   statusEl.innerHTML = rows.map(r => `
-    <button type="button" onclick="${r.go}" class="w-full flex items-center justify-between py-2.5 text-left border-b border-[var(--mj-line)] last:border-b-0 hover:opacity-80 transition-opacity">
+    <button type="button" onclick="${r.go}" class="w-full flex items-center justify-between py-2 text-left border-b border-[var(--mj-line)] last:border-b-0 hover:opacity-80 transition-opacity">
       <span class="text-[14px] font-semibold text-[var(--mj-ink-sub)] shrink-0">${r.label}</span>
       <span class="text-right min-w-0">
         <span class="block ${r.big ? 'text-[19px] sm:text-[20px]' : 'text-[15px] sm:text-[16px] whitespace-nowrap'} font-extrabold leading-tight text-[var(--mj-ink)] tabular-nums">${r.val}</span>
