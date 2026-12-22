@@ -1205,6 +1205,8 @@ function switchTab(tabId) {
   // 그룹별 세그먼트 서브탭 바 표시 및 활성화
   const medsSub = document.getElementById('subnav-meds');
   if (medsSub) medsSub.classList.toggle('hidden', group !== 'meds');
+  const regTop = document.getElementById('regimen-top-card');
+  if (regTop) regTop.classList.toggle('hidden', group !== 'meds');
 
   document.querySelectorAll('.subtab-btn').forEach(btn => {
     const active = btn.dataset.tab === tabId;

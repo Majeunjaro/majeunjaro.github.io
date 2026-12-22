@@ -968,11 +968,20 @@ function switchHealthGuideTab(tab) {
   }
 }
 
-function openHealthGuideModal(tab) {
+function showHealthGuideStep(step) {
+  const s1 = document.getElementById('hc-guide-android-step1');
+  const s2 = document.getElementById('hc-guide-android-step2');
+  const goStep2 = Number(step) === 2;
+  if (s1) s1.classList.toggle('hidden', goStep2);
+  if (s2) s2.classList.toggle('hidden', !goStep2);
+}
+
+function openHealthGuideModal(tab, step = 1) {
   applyHealthPlatformUI();
   const platform = detectHealthSyncPlatform();
   const target = (tab === 'ios' || tab === 'android') ? tab : (platform === 'ios' ? 'ios' : 'android');
   switchHealthGuideTab(target);
+  if (target === 'android') showHealthGuideStep(step);
   const modal = document.getElementById('hc-guide-modal');
   if (modal) modal.classList.remove('hidden');
 }
@@ -1308,6 +1317,31 @@ function applyHealthConnectPayload(data) {
 }
 
 async function pullHealthConnectData(silent = false) {
+  if (!silent) {
+    const savedCode = localStorage.getItem(HC_CODE_CACHE_KEY) || '';
+    const lastPull = localStorage.getItem(HC_LAST_PULL_KEY) || '';
+    const setupPanel = document.getElementById('hc-setup-panel');
+    const toggleBtn = document.getElementById('hc-setup-toggle-btn');
+
+    // 처음 연동하는 경우: 설정 패널 펼치고 가이드 모달(1단계) 먼저 표시
+    if (!savedCode || !lastPull) {
+      if (setupPanel && setupPanel.classList.contains('hidden')) {
+        setupPanel.classList.remove('hidden');
+        hcSetupForceOpen = true;
+        if (toggleBtn) toggleBtn.textContent = '설정 ▴';
+      }
+      openHealthGuideModal(undefined, 1);
+      return;
+    }
+    // 설정 패널이 접혀 있을 때 누르면 먼저 펼치기만 수행
+    if (setupPanel && setupPanel.classList.contains('hidden')) {
+      setupPanel.classList.remove('hidden');
+      hcSetupForceOpen = true;
+      if (toggleBtn) toggleBtn.textContent = '설정 ▴';
+      showToast('연동 설정을 펼쳤습니다. 다시 누르면 가져옵니다.');
+      return;
+    }
+  }
   const auth = await getHealthSyncAuthHeader();
   if (!auth) {
     if (!silent) showToast('먼저 구글 또는 카카오 로그인을 해주세요.', 'error');
