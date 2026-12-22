@@ -718,11 +718,21 @@ function renderWorkoutsSection() {
   const searchEl = document.getElementById('workout-db-search');
   onWorkoutSearchInput(searchEl?.value || '');
 
-  // History list (recent 14 days)
+  // History list (default 14 days, expandable)
   const listEl = document.getElementById('workout-history-list');
   if (listEl) {
     const map = getWorkoutLogsMap();
-    const dates = Object.keys(map).filter(d => Array.isArray(map[d]) && map[d].length > 0).sort((a, b) => b.localeCompare(a)).slice(0, 14);
+    const allDates = Object.keys(map).filter(d => Array.isArray(map[d]) && map[d].length > 0).sort((a, b) => b.localeCompare(a));
+    const visibleLimit = Math.max(14, Number(window.visibleWorkoutDays) || 14);
+    const dates = allDates.slice(0, visibleLimit);
+    const moreBtn = document.getElementById('workout-history-more-btn');
+    const colBtn = document.getElementById('workout-history-collapse-btn');
+    const remainingDays = Math.max(0, allDates.length - visibleLimit);
+    if (moreBtn) {
+      moreBtn.classList.toggle('hidden', remainingDays === 0);
+      if (remainingDays > 0) moreBtn.textContent = `이전 기록 더 보기 (${remainingDays}일 남음)`;
+    }
+    if (colBtn) colBtn.classList.toggle('hidden', visibleLimit <= 14 || allDates.length <= 14);
     if (dates.length === 0) {
       listEl.innerHTML = '<div class="text-center py-6 text-xs text-slate-500">아직 등록된 운동 기록이 없습니다. 위에서 캡처를 올리거나 종목을 골라 첫 운동을 추가해 보세요!</div>';
       return;
@@ -872,6 +882,135 @@ function renderDashboardWorkoutCard() {
 }
 
 
+window.visibleWorkoutDays = 14;
+function showMoreWorkouts() {
+  window.visibleWorkoutDays = (Number(window.visibleWorkoutDays) || 14) + 14;
+  renderWorkoutsSection();
+}
+function collapseWorkouts() {
+  window.visibleWorkoutDays = 14;
+  renderWorkoutsSection();
+}
+
+function detectHealthSyncPlatform() {
+  const ua = String(navigator.userAgent || '');
+  const isIos = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1);
+  if (isIos) return 'ios';
+  if (/Android/i.test(ua)) return 'android';
+  return 'desktop';
+}
+
+function applyHealthPlatformUI() {
+  const platform = detectHealthSyncPlatform();
+  const titleEl = document.getElementById('hc-card-title');
+  const descEl = document.getElementById('hc-setup-desc');
+  const apkLink = document.getElementById('hc-apk-link');
+  const mTitle = document.getElementById('hc-modal-title');
+  const mApk = document.getElementById('hc-modal-apk-link');
+
+  if (platform === 'ios') {
+    if (titleEl) titleEl.textContent = '🍎 Apple 건강 (단축어)';
+    if (descEl) descEl.textContent = 'iPhone 기본 단축어 앱으로 걸음·체중·인바디(BMR/체지방)를 전송합니다.';
+    if (apkLink) apkLink.classList.add('hidden');
+    if (mTitle) mTitle.textContent = '🍎 Apple 건강 (단축어 · 베타)';
+    if (mApk) mApk.classList.add('hidden');
+  } else if (platform === 'android') {
+    if (titleEl) titleEl.textContent = '⌚ 삼성 헬스 · 헬스 커넥트';
+    if (descEl) descEl.textContent = 'Android 브릿지 앱에 연동 코드를 1회 입력하면 운동·걸음·체중·인바디를 가져옵니다.';
+    if (apkLink) apkLink.classList.remove('hidden');
+    if (mTitle) mTitle.textContent = '⌚ 삼성 헬스 · 헬스 커넥트';
+    if (mApk) mApk.classList.remove('hidden');
+  } else {
+    if (titleEl) titleEl.textContent = '⌚ 건강 데이터 연동 (Android · iPhone)';
+    if (descEl) descEl.textContent = 'Android 브릿지 앱 또는 iPhone 단축어로 걸음·체중·운동·인바디를 동기화합니다.';
+    if (apkLink) apkLink.classList.remove('hidden');
+    if (mTitle) mTitle.textContent = '⌚ 건강 데이터 연동 (Android · iPhone)';
+    if (mApk) mApk.classList.remove('hidden');
+  }
+
+  const tabsWrap = document.getElementById('hc-guide-tabs');
+  const tabAnd = document.getElementById('hc-guide-tab-android');
+  const tabIos = document.getElementById('hc-guide-tab-ios');
+  if (tabsWrap && tabAnd && tabIos) {
+    if (platform === 'ios') {
+      tabAnd.classList.add('hidden');
+      tabIos.classList.remove('hidden');
+      tabsWrap.classList.remove('grid-cols-2');
+      tabsWrap.classList.add('grid-cols-1');
+    } else if (platform === 'android') {
+      tabAnd.classList.remove('hidden');
+      tabIos.classList.add('hidden');
+      tabsWrap.classList.remove('grid-cols-2');
+      tabsWrap.classList.add('grid-cols-1');
+    } else {
+      tabAnd.classList.remove('hidden');
+      tabIos.classList.remove('hidden');
+      tabsWrap.classList.remove('grid-cols-1');
+      tabsWrap.classList.add('grid-cols-2');
+    }
+  }
+}
+
+function switchHealthGuideTab(tab) {
+  const isIos = tab === 'ios';
+  const pAnd = document.getElementById('hc-guide-panel-android');
+  const pIos = document.getElementById('hc-guide-panel-ios');
+  const tAnd = document.getElementById('hc-guide-tab-android');
+  const tIos = document.getElementById('hc-guide-tab-ios');
+  if (pAnd) pAnd.classList.toggle('hidden', isIos);
+  if (pIos) pIos.classList.toggle('hidden', !isIos);
+  if (tAnd) {
+    tAnd.className = `py-2 rounded-lg text-xs font-extrabold transition-colors ${!isIos ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`;
+  }
+  if (tIos) {
+    tIos.className = `py-2 rounded-lg text-xs font-extrabold transition-colors ${isIos ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`;
+  }
+}
+
+function openHealthGuideModal(tab) {
+  applyHealthPlatformUI();
+  const platform = detectHealthSyncPlatform();
+  const target = (tab === 'ios' || tab === 'android') ? tab : (platform === 'ios' ? 'ios' : 'android');
+  switchHealthGuideTab(target);
+  const modal = document.getElementById('hc-guide-modal');
+  if (modal) modal.classList.remove('hidden');
+}
+
+function closeHealthGuideModal() {
+  const modal = document.getElementById('hc-guide-modal');
+  if (modal) modal.classList.add('hidden');
+}
+
+async function copyHealthSyncUrl() {
+  const url = `${getHealthSyncBaseUrl()}/health-sync`;
+  try {
+    await navigator.clipboard.writeText(url);
+    showToast('서버 URL 복사 완료!');
+  } catch (_) {
+    showToast(`URL: ${url}`);
+  }
+}
+
+async function copyHealthIosJsonSample() {
+  const code = localStorage.getItem(HC_CODE_CACHE_KEY) || 'MJ-XXXXXX';
+  const sample = JSON.stringify({
+    syncToken: code,
+    device: 'ios_shortcuts',
+    todaySteps: 0,
+    latestWeightKg: 0,
+    latestWeightDate: getTodayStr(),
+    latestBodyFatPct: null,
+    latestBmrKcal: null,
+    workouts: []
+  }, null, 2);
+  try {
+    await navigator.clipboard.writeText(sample);
+    showToast('iPhone 단축어 JSON 예시 복사 완료!');
+  } catch (_) {
+    showToast('복사에 실패했습니다. 수동으로 입력해 주세요.', 'error');
+  }
+}
+
 // ===== 갤럭시 워치 · 삼성 헬스 (Health Connect) 클라우드 브릿지 연동 =====
 const HC_CODE_CACHE_KEY = 'mj_hc_sync_code_v1';
 const HC_LAST_PULL_KEY = 'mj_hc_last_pull_v1';
@@ -899,6 +1038,7 @@ function toggleHealthConnectSetup() {
 }
 
 function updateHealthConnectCardUI(code, statusText) {
+  applyHealthPlatformUI();
   const badge = document.getElementById('hc-sync-code-badge');
   const copyBtn = document.getElementById('hc-copy-btn');
   const linkedBadge = document.getElementById('hc-linked-badge');
