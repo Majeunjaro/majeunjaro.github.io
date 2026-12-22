@@ -350,18 +350,21 @@ function renderDashboardKwikpenCard() {
 // =========================================================================
 const CORE_GUIDE_COLLAPSE_KEY = 'mj_core_guide_collapsed_v1';
 
-function applyCoreGuideState() {
+function applyCoreGuideState(animate = false) {
   let collapsed = false;
   try { const _saved = localStorage.getItem(CORE_GUIDE_COLLAPSE_KEY); collapsed = _saved === null ? false : _saved === '1'; } catch (_) { collapsed = true; }
   const card = document.getElementById('core-guide-card');
   const openBtn = document.getElementById('core-guide-open-btn');
-  if (card) card.classList.toggle('hidden', collapsed);
+  if (card) {
+    if (animate && typeof animateMjFold === 'function') animateMjFold(card, !collapsed);
+    else card.classList.toggle('hidden', collapsed);
+  }
   if (openBtn) openBtn.classList.toggle('hidden', !collapsed);
 }
 
 function toggleCoreGuideBar(collapse) {
   try { localStorage.setItem(CORE_GUIDE_COLLAPSE_KEY, collapse ? '1' : '0'); } catch (_) {}
-  applyCoreGuideState();
+  applyCoreGuideState(true);
 }
 
 function getQuickStartStatus() {

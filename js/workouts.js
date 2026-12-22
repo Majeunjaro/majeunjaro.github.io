@@ -1057,20 +1057,22 @@ function toggleAuthModalHealthBox() {
   const body = document.getElementById('hc-modal-body');
   const btn = document.getElementById('hc-modal-toggle-btn');
   if (!body) return;
-  const isHidden = body.classList.contains('hidden');
-  body.classList.toggle('hidden', !isHidden);
-  hcModalForceOpen = isHidden;
-  if (btn) btn.textContent = isHidden ? '접기 ▴' : '관리 ▾';
+  const open = body.classList.contains('hidden');
+  if (typeof animateMjFold === 'function') animateMjFold(body, open);
+  else body.classList.toggle('hidden', !open);
+  hcModalForceOpen = open;
+  if (btn) btn.textContent = open ? '접기 ▴' : '관리 ▾';
 }
 
 function toggleHealthConnectSetup() {
   const panel = document.getElementById('hc-setup-panel');
   const btn = document.getElementById('hc-setup-toggle-btn');
   if (!panel) return;
-  const isHidden = panel.classList.contains('hidden');
-  panel.classList.toggle('hidden', !isHidden);
-  hcSetupForceOpen = isHidden;
-  if (btn) btn.textContent = isHidden ? '설정 ▴' : '설정 ▾';
+  const open = panel.classList.contains('hidden');
+  if (typeof animateMjFold === 'function') animateMjFold(panel, open);
+  else panel.classList.toggle('hidden', !open);
+  hcSetupForceOpen = open;
+  if (btn) btn.textContent = open ? '설정 ▴' : '설정 ▾';
 }
 
 function updateHealthConnectCardUI(code, statusText) {

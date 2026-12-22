@@ -1392,11 +1392,75 @@ function saveQuickProfileFromModal() {
 // =========================================================================
 // 공용 접기/펼치기 & 빠른 시작 가이드 자동 펼침 헬퍼
 // =========================================================================
+const _mjFoldTimers = new WeakMap();
+
+function animateMjFold(el, open, openMs = 280, closeMs = 220) {
+  if (!el) return;
+  const prevTimer = _mjFoldTimers.get(el);
+  if (prevTimer) { clearTimeout(prevTimer); _mjFoldTimers.delete(el); }
+
+  const reduceMotion = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const clearInline = () => {
+    el.style.height = '';
+    el.style.overflow = '';
+    el.style.opacity = '';
+    el.style.transform = '';
+    el.style.transition = '';
+  };
+
+  if (reduceMotion) {
+    clearInline();
+    el.classList.toggle('hidden', !open);
+    return;
+  }
+
+  if (open) {
+    if (!el.classList.contains('hidden') && !el.style.height) return;
+    el.classList.remove('hidden');
+    el.style.transition = 'none';
+    el.style.overflow = 'hidden';
+    el.style.height = 'auto';
+    const targetH = el.scrollHeight;
+    el.style.height = '0px';
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(-6px)';
+    void el.offsetHeight;
+    el.style.transition = `height ${openMs}ms cubic-bezier(0.22, 1, 0.36, 1), opacity ${Math.round(openMs * 0.85)}ms ease, transform ${openMs}ms cubic-bezier(0.22, 1, 0.36, 1)`;
+    el.style.height = `${targetH}px`;
+    el.style.opacity = '1';
+    el.style.transform = 'translateY(0)';
+    const t = setTimeout(() => {
+      clearInline();
+      _mjFoldTimers.delete(el);
+    }, openMs + 30);
+    _mjFoldTimers.set(el, t);
+  } else {
+    if (el.classList.contains('hidden')) return;
+    const startH = el.getBoundingClientRect().height || el.scrollHeight;
+    el.style.transition = 'none';
+    el.style.overflow = 'hidden';
+    el.style.height = `${startH}px`;
+    el.style.opacity = '1';
+    el.style.transform = 'translateY(0)';
+    void el.offsetHeight;
+    el.style.transition = `height ${closeMs}ms cubic-bezier(0.4, 0, 0.2, 1), opacity ${Math.round(closeMs * 0.8)}ms ease, transform ${closeMs}ms cubic-bezier(0.4, 0, 0.2, 1)`;
+    el.style.height = '0px';
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(-4px)';
+    const t = setTimeout(() => {
+      el.classList.add('hidden');
+      clearInline();
+      _mjFoldTimers.delete(el);
+    }, closeMs + 25);
+    _mjFoldTimers.set(el, t);
+  }
+}
+
 function toggleUiFold(panelId, labelId, openTxt = '접기 ▴', closeTxt = '펼치기 ▾', forceOpen) {
   const panel = document.getElementById(panelId);
   if (!panel) return;
   const open = typeof forceOpen === 'boolean' ? forceOpen : panel.classList.contains('hidden');
-  panel.classList.toggle('hidden', !open);
+  animateMjFold(panel, open);
   if (labelId) {
     const lbl = document.getElementById(labelId);
     if (lbl) lbl.textContent = open ? openTxt : closeTxt;
