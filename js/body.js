@@ -1474,6 +1474,16 @@ function setBodyRange(r) {
   state.bodyRange = r;
   state.zoomLevel = 1;
   state.zoomPan = 1;
+  // 기간 변경 시 보기 단위를 자동으로 깔끔하게 맞춤 (사용자는 일별/주/월 버튼으로 언제든 직접 변경 가능)
+  if (r === '30') state.bodyGroup = 'day';
+  else if (r === '90' || r === '180') state.bodyGroup = 'week';
+  else if (r === 'all') state.bodyGroup = 'month';
+  else if (r === 'since_inj') {
+    const sInj = typeof getSortedInjections === 'function' ? getSortedInjections() : [];
+    const today = typeof getTodayStr === 'function' ? getTodayStr() : new Date().toISOString().slice(0, 10);
+    const span = sInj.length > 0 ? Math.round(diffDays(today, sInj[0].date)) : 30;
+    state.bodyGroup = span > 180 ? 'month' : (span > 45 ? 'week' : 'day');
+  }
   if (r === 'custom') {
     const today = typeof getTodayStr === 'function' ? getTodayStr() : new Date().toISOString().slice(0, 10);
     if (!bodyChartCustomEnd) bodyChartCustomEnd = today;
@@ -1600,9 +1610,11 @@ function computeNiceBounds(vals, extras = [], unit = 'kg') {
 
 function buildBodyChartConfig(sliced, isFs, disableAnim = false) {
   const labels = sliced.map(d => d.label), datasets = [];
-  const ptBaseR = sliced.length <= 45 ? (isFs ? 4.4 : 3.2) : (sliced.length <= 90 ? 2.2 : 0);
+  const isMobLocal = !isFs && typeof window !== 'undefined' && window.innerWidth < 640;
+  const ptBaseR = isMobLocal ? 0 : (sliced.length <= 45 ? (isFs ? 4.4 : 3.2) : (sliced.length <= 90 ? 2.2 : 0));
   const focus = state.bodyFocus;
 
+  const isMobile = !isFs && typeof window !== 'undefined' && window.innerWidth < 640;
   const isDark = document.documentElement.classList.contains('dark');
   const accentHex = typeof getThemeAccentHex === 'function' ? getThemeAccentHex() : '#7f72c7';
   const trendColor = isDark ? '#f1f5f9' : '#1e293b';
@@ -1664,7 +1676,7 @@ function buildBodyChartConfig(sliced, isFs, disableAnim = false) {
     };
   };
 
-  const scales = { x: { border: { display: false }, ticks: { font: { size: 10 }, color: tickCol, maxTicksLimit: isFs ? 16 : 8 }, grid: { display: false } } };
+  const scales = { x: { border: { display: false }, ticks: { font: { size: 10 }, color: tickCol, maxRotation: 0, autoSkip: true, maxTicksLimit: isFs ? 16 : (isMobile ? 5 : 8) }, grid: { display: false } } };
 
   if (focus === 'weight') {
     const vals = sliced.map(d => d.weight);
@@ -1703,7 +1715,7 @@ function buildBodyChartConfig(sliced, isFs, disableAnim = false) {
   if (state.showConcOverlay && focus !== 'dual') {
     const cV = sliced.map(d => d.conc);
     if (cV.some(v => v != null && v > 0)) {
-      scales.yConc = { position: 'right', beginAtZero: true, border: { display: false }, grid: { drawOnChartArea: false }, ticks: { font: { size: 10 }, color: concLineColor, maxTicksLimit: 6, callback: v => `${v}mg` } };
+      scales.yConc = { position: 'right', display: !isMobile, beginAtZero: true, border: { display: false }, grid: { drawOnChartArea: false }, ticks: { font: { size: 10 }, color: concLineColor, maxTicksLimit: 6, callback: v => `${v}mg` } };
       datasets.push({ label: '체내 농도 (mg)', data: cV, yAxisID: 'yConc', borderColor: concLineColor, backgroundColor: makeConcGrad, fill: 'origin', borderWidth: 1.5, tension: 0.35, pointRadius: 0, order: 4 });
     }
   }
@@ -1717,7 +1729,7 @@ function buildBodyChartConfig(sliced, isFs, disableAnim = false) {
       interaction: { mode: 'index', intersect: false },
       scales,
       plugins: {
-        legend: { labels: { boxWidth: 8, usePointStyle: true, pointStyle: 'circle', font: { size: 11 }, color: tickCol, padding: 12 } },
+        legend: { labels: { boxWidth: 7, usePointStyle: true, pointStyle: 'circle', font: { size: isMobile ? 10 : 11 }, color: tickCol, padding: isMobile ? 8 : 12 } },
         tooltip: {
           backgroundColor: isDark ? 'rgba(15,23,42,0.95)' : 'rgba(15,23,42,0.88)',
           padding: 10,
@@ -1739,8 +1751,18 @@ function renderBody(disableAnim = false) {
   let filtered = analyzedBody;
   if (state.bodyRange === 'custom' && analyzedBody.length > 0) {
     filtered = analyzedBody.filter(b => (!bodyChartCustomStart || b.date >= bodyChartCustomStart) && (!bodyChartCustomEnd || b.date <= bodyChartCustomEnd));
+  } else if (state.bodyRange === 'since_inj' && analyzedBody.length > 0) {
+    if (sortedInj.length > 0) {
+      const startDate = addDays(sortedInj[0].date, -3);
+      filtered = analyzedBody.filter(b => b.date >= startDate);
+    } else {
+      filtered = analyzedBody.filter(b => b.date >= addDays(analyzedBody[analyzedBody.length - 1].date, -30));
+    }
   } else if (state.bodyRange !== 'all' && analyzedBody.length > 0) {
-    filtered = analyzedBody.filter(b => b.date >= addDays(analyzedBody[analyzedBody.length - 1].date, -Number(state.bodyRange)));
+    const days = Number(state.bodyRange);
+    if (Number.isFinite(days) && days > 0) {
+      filtered = analyzedBody.filter(b => b.date >= addDays(analyzedBody[analyzedBody.length - 1].date, -days));
+    }
   }
   const chartCustomWrap = document.getElementById('body-chart-custom-range-wrap');
   if (chartCustomWrap) chartCustomWrap.classList.toggle('hidden', state.bodyRange !== 'custom');

@@ -671,6 +671,7 @@ function renderDashboard() {
     if (charts.timeline) charts.timeline.destroy();
     if (hasData) {
       const isDark = document.documentElement.classList.contains('dark');
+      const isMobile = typeof window !== 'undefined' && window.innerWidth < 640;
       const gridColor = isDark ? 'rgba(148,163,184,0.08)' : 'rgba(15,23,42,0.045)';
       const tickSubColor = isDark ? '#94a3b8' : '#64748b';
       const trendColor = isDark ? '#f1f5f9' : '#1e293b';
@@ -714,46 +715,99 @@ function renderDashboard() {
       });
       let pastDays = 30;
       if (rangeMode === 'since_inj') {
-        if (sortedInj.length > 0) {
-          pastDays = Math.max(7, Math.min(365, Math.round(diffDays(today, sortedInj[0].date)) + 3));
-        } else {
-          pastDays = 30;
-        }
+        pastDays = sortedInj.length > 0
+          ? Math.max(7, Math.min(365, Math.round(diffDays(today, sortedInj[0].date)) + 3))
+          : 30;
       } else if (rangeMode === '90') {
         pastDays = 90;
       } else if (rangeMode === 'all') {
         const allDates = [...sortedInj.map(x => x.date), ...sortedBody.map(x => x.date)].sort();
         if (allDates.length > 0) pastDays = Math.max(30, Math.min(365, Math.round(diffDays(today, allDates[0]))));
       }
-      const futureDays = 14;
+
+      // 기간에 따른 자동 단위 묶기: 45일 이하 일별, 46~180일 주별 평균, 180일 초과 월별 평균
+      const bucketMode = pastDays > 180 ? 'month' : (pastDays > 45 ? 'week' : 'day');
       const bodyMap = new Map(sortedBody.map(b => [b.date, b]));
-      const dateKeys = [], labels = [], actualArr = [], projArr = [], weightArr = [];
-      for (let offset = -pastDays; offset <= futureDays; offset++) {
-        const d = addDays(today, offset);
-        dateKeys.push(d);
-        labels.push(offset === 0 ? `${formatShortDate(d)}(오늘)` : formatShortDate(d));
-        actualArr.push(offset <= 0 ? calcConcOnDate(sortedInj, d, true) : null);
-        projArr.push(offset >= 0 ? calcConcOnDate(projInj, d, true) : null);
-        const b = bodyMap.get(d);
-        weightArr.push(b ? b.weight : null);
+      const dateKeys = [], labels = [], actualArr = [], projArr = [], weightArr = [], bucketMeta = [];
+
+      if (bucketMode === 'day') {
+        const futureDays = 14;
+        for (let offset = -pastDays; offset <= futureDays; offset++) {
+          const d = addDays(today, offset);
+          dateKeys.push(d);
+          labels.push(offset === 0 ? (isMobile ? '오늘' : `${formatShortDate(d)}(오늘)`) : formatShortDate(d));
+          actualArr.push(offset <= 0 ? calcConcOnDate(sortedInj, d, true) : null);
+          projArr.push(offset >= 0 ? calcConcOnDate(projInj, d, true) : null);
+          const b = bodyMap.get(d);
+          weightArr.push(b ? b.weight : null);
+          bucketMeta.push(null);
+        }
+      } else {
+        const map = new Map();
+        const getKey = (d) => bucketMode === 'month'
+          ? d.slice(0, 7)
+          : (typeof getWeekStartKey === 'function' ? getWeekStartKey(d) : d.slice(0, 7));
+        const getLabel = (k) => bucketMode === 'month'
+          ? `${k.slice(2, 4)}.${k.slice(5, 7)}`
+          : formatShortDate(k);
+
+        for (let offset = -pastDays; offset <= 14; offset++) {
+          const d = addDays(today, offset);
+          const k = getKey(d);
+          if (!map.has(k)) map.set(k, { key: k, weights: [], actualC: [], projC: [], dates: [] });
+          const g = map.get(k);
+          g.dates.push(d);
+          if (offset <= 0) {
+            g.actualC.push(calcConcOnDate(sortedInj, d, true));
+            const b = bodyMap.get(d);
+            if (b && b.weight != null) g.weights.push(Number(b.weight));
+          } else {
+            g.projC.push(calcConcOnDate(projInj, d, true));
+          }
+        }
+        const sortedBuckets = Array.from(map.values()).sort((a, b) => a.key.localeCompare(b.key));
+        for (const g of sortedBuckets) {
+          dateKeys.push(g.dates[g.dates.length - 1]);
+          labels.push(getLabel(g.key));
+          const wAvg = g.weights.length ? Number((g.weights.reduce((s, v) => s + v, 0) / g.weights.length).toFixed(1)) : null;
+          weightArr.push(wAvg);
+          actualArr.push(g.actualC.length ? Number((g.actualC.reduce((s, v) => s + v, 0) / g.actualC.length).toFixed(2)) : null);
+          projArr.push(g.projC.length ? Number((g.projC.reduce((s, v) => s + v, 0) / g.projC.length).toFixed(2)) : null);
+          bucketMeta.push(g.weights.length >= 2 ? {
+            mode: bucketMode,
+            min: Math.min(...g.weights).toFixed(1),
+            max: Math.max(...g.weights).toFixed(1),
+            count: g.weights.length
+          } : null);
+        }
       }
+
       const hasWeight = weightArr.some(v => v != null);
       const validWeightIndices = weightArr.map((v, i) => (v != null ? i : -1)).filter(i => i >= 0);
       const lastWeightIdx = validWeightIndices.length ? validWeightIndices[validWeightIndices.length - 1] : -1;
-      const ptBaseR = validWeightIndices.length <= 45 ? 3.2 : (validWeightIndices.length <= 90 ? 2.2 : 0);
+      const ptBaseR = isMobile ? 0 : (validWeightIndices.length <= 45 ? 3.2 : (validWeightIndices.length <= 90 ? 2.2 : 0));
       const ptBgHollow = isDark ? '#0f172a' : '#ffffff';
 
       const datasets = [];
       const scales = {
-        x: { border: { display: false }, ticks: { font: { size: 10 }, color: tickSubColor, maxTicksLimit: 8 }, grid: { display: false } }
+        x: {
+          border: { display: false },
+          ticks: { font: { size: 10 }, color: tickSubColor, maxRotation: 0, autoSkip: true, maxTicksLimit: isMobile ? 5 : 8 },
+          grid: { display: false }
+        }
       };
       if (hasWeight) {
         const validW = weightArr.filter(v => v != null);
         const includeGoal = state.goalWeight != null && validW.length > 0 && Math.abs(Math.min(...validW) - state.goalWeight) <= 5.0;
         const wb = typeof computeNiceBounds === 'function' ? computeNiceBounds(weightArr, includeGoal ? [state.goalWeight] : [], 'kg') : { min: undefined, max: undefined };
-        scales.yWeight = { position: 'left', min: wb.min, max: wb.max, border: { display: false }, grid: { color: gridColor }, ticks: { font: { size: 10, weight: '600' }, color: tickSubColor, maxTicksLimit: 6, callback: v => `${Number(v).toFixed(1)}kg` } };
+        scales.yWeight = {
+          position: 'left', min: wb.min, max: wb.max,
+          border: { display: false },
+          grid: { color: gridColor },
+          ticks: { font: { size: 10, weight: '600' }, color: tickSubColor, maxTicksLimit: isMobile ? 5 : 6, callback: v => `${Number(v).toFixed(1)}${isMobile ? '' : 'kg'}` }
+        };
         datasets.push({
-          label: '체중 (kg)',
+          label: isMobile ? (bucketMode === 'day' ? '체중' : (bucketMode === 'week' ? '주평균' : '월평균')) : (bucketMode === 'day' ? '체중 (kg)' : (bucketMode === 'week' ? '주별 평균 체중 (kg)' : '월별 평균 체중 (kg)')),
           data: weightArr,
           yAxisID: 'yWeight',
           borderColor: accentHex,
@@ -769,7 +823,7 @@ function renderDashboard() {
           pointBackgroundColor: (ctx) => (ctx.dataIndex === lastWeightIdx ? accentHex : ptBgHollow),
           order: 2
         });
-        if (validWeightIndices.length >= 4 && typeof calcMovingAvg === 'function') {
+        if (bucketMode === 'day' && validWeightIndices.length >= 4 && typeof calcMovingAvg === 'function') {
           const denseTrend = weightArr.map((_, i) => {
             if (i > lastWeightIdx) return null;
             const win = [];
@@ -779,7 +833,7 @@ function renderDashboard() {
             return win.length ? Number((win.reduce((a, b) => a + b, 0) / win.length).toFixed(2)) : null;
           });
           datasets.push({
-            label: '7일 추세선',
+            label: isMobile ? '추세' : '7일 추세선',
             data: denseTrend,
             yAxisID: 'yWeight',
             borderColor: trendColor,
@@ -797,10 +851,17 @@ function renderDashboard() {
         }
       }
       datasets.push(
-        { label: '실제 체내 농도 (mg)', data: actualArr, yAxisID: 'yConc', borderColor: concLineColor, backgroundColor: makeConcGrad, fill: 'origin', borderWidth: 1.5, tension: 0.35, pointRadius: 0, pointHoverRadius: 4, order: 4 },
-        { label: '예정 예상 농도 (mg)', data: projArr, yAxisID: 'yConc', borderColor: concDashColor, borderWidth: 1.4, borderDash: [4, 4], tension: 0.35, pointRadius: 0, pointHoverRadius: 4, order: 4 }
+        { label: isMobile ? '농도' : '실제 체내 농도 (mg)', data: actualArr, yAxisID: 'yConc', borderColor: concLineColor, backgroundColor: makeConcGrad, fill: 'origin', borderWidth: 1.5, tension: 0.35, pointRadius: 0, pointHoverRadius: 4, order: 4 },
+        { label: isMobile ? '예상' : '예정 예상 농도 (mg)', data: projArr, yAxisID: 'yConc', borderColor: concDashColor, borderWidth: 1.4, borderDash: [4, 4], tension: 0.35, pointRadius: 0, pointHoverRadius: 4, order: 4 }
       );
-      scales.yConc = { position: 'right', beginAtZero: true, border: { display: false }, grid: { drawOnChartArea: !hasWeight, color: gridColor }, ticks: { font: { size: 10 }, color: concLineColor, maxTicksLimit: 6, callback: v => `${v}mg` } };
+      scales.yConc = {
+        position: 'right',
+        display: !isMobile,
+        beginAtZero: true,
+        border: { display: false },
+        grid: { drawOnChartArea: !hasWeight, color: gridColor },
+        ticks: { font: { size: 10 }, color: concLineColor, maxTicksLimit: 6, callback: v => `${v}mg` }
+      };
       charts.timeline = new Chart(document.getElementById('timeline-chart'), {
         type: 'line',
         data: { labels, datasets },
@@ -810,7 +871,7 @@ function renderDashboard() {
           interaction: { mode: 'index', intersect: false },
           scales,
           plugins: {
-            legend: { labels: { boxWidth: 8, usePointStyle: true, pointStyle: 'circle', font: { size: 11 }, color: tickSubColor, padding: 12 } },
+            legend: { labels: { boxWidth: 7, usePointStyle: true, pointStyle: 'circle', font: { size: isMobile ? 10 : 11 }, color: tickSubColor, padding: isMobile ? 8 : 12 } },
             tooltip: {
               backgroundColor: isDark ? 'rgba(15,23,42,0.95)' : 'rgba(15,23,42,0.88)',
               padding: 10,
@@ -819,14 +880,21 @@ function renderDashboard() {
                 afterBody: (items) => {
                   const idx = items?.[0]?.dataIndex;
                   if (idx == null) return [];
-                  const dKey = dateKeys[idx];
                   const notes = [];
-                  const appSc = state.appetiteLogs?.[dKey];
-                  if (appSc) notes.push(`식욕 억제: ${appSc}점`);
-                  const seArr = state.sideEffectLogs?.[dKey];
-                  if (Array.isArray(seArr) && seArr.length > 0 && typeof SIDE_EFFECT_OPTIONS !== 'undefined') {
-                    const names = seArr.map(id => SIDE_EFFECT_OPTIONS.find(x => x.id === id)?.label || id).join(', ');
-                    notes.push(`부작용: ${names}`);
+                  const meta = bucketMeta[idx];
+                  if (meta) {
+                    const unitLbl = meta.mode === 'week' ? '주' : '월';
+                    notes.push(`${unitLbl} 범위: 최저 ${meta.min}kg ~ 최고 ${meta.max}kg (${meta.count}회)`);
+                  }
+                  if (bucketMode === 'day') {
+                    const dKey = dateKeys[idx];
+                    const appSc = state.appetiteLogs?.[dKey];
+                    if (appSc) notes.push(`식욕 억제: ${appSc}점`);
+                    const seArr = state.sideEffectLogs?.[dKey];
+                    if (Array.isArray(seArr) && seArr.length > 0 && typeof SIDE_EFFECT_OPTIONS !== 'undefined') {
+                      const names = seArr.map(id => SIDE_EFFECT_OPTIONS.find(x => x.id === id)?.label || id).join(', ');
+                      notes.push(`부작용: ${names}`);
+                    }
                   }
                   return notes;
                 }

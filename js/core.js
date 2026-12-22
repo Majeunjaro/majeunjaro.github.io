@@ -335,7 +335,7 @@ const state = {
   ],
   simZoomLevel: 1,
   simZoomPan: 0,
-  bodyRange: 'all',
+  bodyRange: 'since_inj',
   bodyGroup: 'day',
   bodyAgg: 'avg',
   bodyFocus: 'weight',

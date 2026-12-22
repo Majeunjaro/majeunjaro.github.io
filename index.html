@@ -973,7 +973,7 @@
         <div class="mb-2.5 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-sm sm:text-base font-extrabold text-slate-900">체내 농도 & 체중 통합 추이</h2>
-            <p class="text-[11px] text-slate-500 mt-0.5">왼쪽: 체중(kg) · 오른쪽: 농도(mg) · 마우스 올리면 식욕·부작용 표시</p>
+            <p class="text-[11px] text-slate-500 mt-0.5">그래프를 누르면 상세 수치·식욕·부작용이 표시됩니다</p>
           </div>
           <div class="inline-flex bg-slate-200/70 p-0.5 rounded-lg gap-0.5">
             <button type="button" data-tl-range="since_inj" onclick="setTimelineRange('since_inj')" class="timeline-range-btn px-2.5 py-1 rounded-md text-[11px] font-bold bg-white text-slate-900 shadow-xs">투약 후</button>
@@ -2461,6 +2461,7 @@
           </div>
 
           <div class="inline-flex flex-wrap bg-slate-100 p-0.5 rounded-lg">
+            <button data-range="since_inj" onclick="setBodyRange('since_inj')" class="body-range-btn px-2.5 py-1 rounded-md text-[11px] font-bold">투약 후</button>
             <button data-range="30" onclick="setBodyRange('30')" class="body-range-btn px-2.5 py-1 rounded-md text-[11px] font-bold">1개월</button>
             <button data-range="90" onclick="setBodyRange('90')" class="body-range-btn px-2.5 py-1 rounded-md text-[11px] font-bold">3개월</button>
             <button data-range="180" onclick="setBodyRange('180')" class="body-range-btn px-2.5 py-1 rounded-md text-[11px] font-bold">6개월</button>
@@ -4102,12 +4103,12 @@
   <!-- =========================================================================
        분리된 7개 자바스크립트 모듈 로드 (순서 유지 · 캐시 방지 버전 적용)
        ========================================================================= -->
-  <script src="./js/core.js?v=20261222d"></script>
-  <script src="./js/dashboard.js?v=20261222e"></script>
+  <script src="./js/core.js?v=20261222e"></script>
+  <script src="./js/dashboard.js?v=20261222f"></script>
   <script src="./js/injections.js?v=20261222b"></script>
   <script src="./js/stock.js?v=20261222b"></script>
   <script src="./js/simulator.js?v=20261221a"></script>
-  <script src="./js/body.js?v=20261222o"></script>
+  <script src="./js/body.js?v=20261222p"></script>
   <script src="./js/meals.js?v=20261222r"></script>
   <script src="./js/workouts.js?v=20261222o"></script>
   <script src="./js/demo.js?v=20261222b"></script>
