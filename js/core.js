@@ -1274,6 +1274,27 @@ function initApp() {
         renderDailyHabitWidget();
       }
     }, 60000);
+    // PWA 홈 아이콘 롱프레스 바로가기 처리 (?shortcut=water250|inject|weight)
+    try {
+      const params = new URLSearchParams(location.search);
+      const sc = params.get('shortcut');
+      if (sc) {
+        setTimeout(() => {
+          if (sc === 'water250' && typeof adjustQuickWater === 'function') {
+            switchTab('dashboard');
+            adjustQuickWater(250);
+          } else if (sc === 'inject') {
+            switchTab('injections');
+          } else if (sc === 'weight') {
+            switchTab('body');
+            if (typeof switchBodySubtab === 'function') switchBodySubtab('records');
+          }
+        }, 250);
+        params.delete('shortcut');
+        const nextUrl = location.pathname + (params.toString() ? `?${params.toString()}` : '') + location.hash;
+        history.replaceState({}, '', nextUrl);
+      }
+    } catch (_) {}
   } catch (err) {
     console.error('initApp error:', err);
   }

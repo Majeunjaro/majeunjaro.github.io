@@ -2072,12 +2072,62 @@ if (document.readyState === 'loading') {
 }
 
 
+
+function getRecommendedWaterGoalMl() {
+  let w = NaN;
+  try {
+    const sorted = typeof getSortedBodyLogs === 'function' ? getSortedBodyLogs() : [];
+    if (sorted.length > 0) w = Number(sorted[sorted.length - 1].weight);
+  } catch (_) {}
+  if (!Number.isFinite(w) || w < 20) {
+    w = Number(state.profile?.currentWeight || state.profile?.startWeight || NaN);
+  }
+  if (!Number.isFinite(w) || w < 20 || w > 250) return 2000;
+  const raw = Math.round((w * 30) / 100) * 100;
+  return Math.max(1500, Math.min(3500, raw));
+}
+
+function renderQuickWaterBar() {
+  const fillEl = document.getElementById('toss-water-fill');
+  const txtEl = document.getElementById('toss-water-text');
+  const pctEl = document.getElementById('toss-water-pct');
+  if (!fillEl || !txtEl || !pctEl) return;
+  const today = typeof getTodayStr === 'function' ? getTodayStr() : new Date().toISOString().slice(0, 10);
+  const current = Math.max(0, Math.round(Number(state.dailyHabits?.[today]?.water) || 0));
+  const goal = getRecommendedWaterGoalMl();
+  const pct = Math.max(0, Math.min(100, Math.round((current / goal) * 100)));
+  const done = current >= goal;
+  fillEl.style.width = `${pct}%`;
+  fillEl.style.background = done
+    ? 'linear-gradient(90deg, rgba(16,185,129,0.24), rgba(52,211,153,0.16))'
+    : 'linear-gradient(90deg, rgba(56,189,248,0.22), rgba(14,165,233,0.16))';
+  txtEl.textContent = `${current.toLocaleString()} / ${goal.toLocaleString()}mL`;
+  txtEl.className = `text-[12px] font-extrabold tabular-nums whitespace-nowrap ${done ? 'text-emerald-700' : 'text-sky-700'}`;
+  pctEl.textContent = done ? '달성!' : `${pct}%`;
+  pctEl.className = `text-[10px] font-bold whitespace-nowrap ${done ? 'text-emerald-600' : 'text-slate-500'}`;
+}
+
+function adjustQuickWater(deltaMl) {
+  const today = typeof getTodayStr === 'function' ? getTodayStr() : new Date().toISOString().slice(0, 10);
+  if (!state.dailyHabits || typeof state.dailyHabits !== 'object') state.dailyHabits = {};
+  if (!state.dailyHabits[today] || typeof state.dailyHabits[today] !== 'object') state.dailyHabits[today] = {};
+  const prev = Math.max(0, Math.round(Number(state.dailyHabits[today].water) || 0));
+  const next = Math.max(0, prev + Math.round(Number(deltaMl) || 0));
+  state.dailyHabits[today].water = next;
+  saveAll();
+  renderQuickWaterBar();
+  if (typeof renderBody === 'function') renderBody();
+  if (deltaMl > 0) showToast(`물 +${deltaMl}mL 기록 (오늘 ${next.toLocaleString()}mL)`);
+  else if (prev !== next) showToast(`물 ${deltaMl}mL 되돌림 (오늘 ${next.toLocaleString()}mL)`);
+}
+
 function renderTossHomeSummary() {
   const kickerEl = document.getElementById('toss-hero-kicker');
   const titleEl = document.getElementById('toss-hero-title');
   const subEl = document.getElementById('toss-hero-sub');
   const statusEl = document.getElementById('toss-home-status-rows');
   if (!kickerEl || !titleEl || !subEl || !statusEl) return;
+  renderQuickWaterBar();
 
   const sortedInj = typeof getSortedInjections === 'function' ? getSortedInjections() : [];
   const nextSched = (sortedInj.length > 0 && typeof getNextInjectionSchedule === 'function')

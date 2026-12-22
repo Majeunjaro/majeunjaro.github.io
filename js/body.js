@@ -467,6 +467,7 @@ function setBodyAiRange(days) {
       active ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-800'
     }`;
   });
+  if (typeof renderBody === 'function') renderBody();
 }
 
 function applyBodyAiCustomRange() {
@@ -479,6 +480,7 @@ function applyBodyAiCustomRange() {
     if (sEl) sEl.value = bodyAiCustomStart;
     if (eEl) eEl.value = bodyAiCustomEnd;
   }
+  if (typeof renderBody === 'function') renderBody();
 }
 
 function applyBodyChartCustomRange() {
@@ -1011,6 +1013,24 @@ function renderBodyProfile(sortedBody) {
   }
 }
 
+function filterBodyLogsByReportRange(list) {
+  if (!Array.isArray(list) || list.length === 0) return [];
+  const rangeSel = document.getElementById('body-ai-range-select')?.value || bodyAiRangeDays || '14';
+  if (rangeSel === 'all') return list;
+  const latestDate = list[list.length - 1].date;
+  if (rangeSel === 'custom') {
+    const f = list.filter(b => (!bodyAiCustomStart || b.date >= bodyAiCustomStart) && (!bodyAiCustomEnd || b.date <= bodyAiCustomEnd));
+    return f.length >= 2 ? f : list.slice(-2);
+  }
+  const n = Number(rangeSel);
+  if (Number.isFinite(n) && n > 0) {
+    const cutoff = addDays(latestDate, -(n - 1));
+    const f = list.filter(b => b.date >= cutoff);
+    return f.length >= 2 ? f : list.slice(-2);
+  }
+  return list;
+}
+
 function renderBodySummaryReport(sortedBody, analyzedBody) {
   const card = document.getElementById('body-report-card');
   const grid = document.getElementById('body-report-grid');
@@ -1019,18 +1039,28 @@ function renderBodySummaryReport(sortedBody, analyzedBody) {
     return;
   }
   card.classList.remove('hidden');
-  const first = sortedBody[0], latest = sortedBody[sortedBody.length - 1];
+  const scopedBody = filterBodyLogsByReportRange(sortedBody);
+  const scopedAnalyzed = filterBodyLogsByReportRange(analyzedBody);
+  const rangeSel = document.getElementById('body-ai-range-select')?.value || bodyAiRangeDays || '14';
+  const subEl = document.getElementById('body-report-sub');
+  const periodLabel = rangeSel === 'all' ? '전체 기간' : rangeSel === 'custom' ? '선택 기간' : `최근 ${rangeSel}일`;
+  const first = scopedBody[0], latest = scopedBody[scopedBody.length - 1];
+  if (subEl) subEl.textContent = `${periodLabel} (${first.date} ~ ${latest.date}) 기준 변화와 근육 보존 흐름을 요약합니다.`;
+
   const wD = Number((latest.weight - first.weight).toFixed(1));
-  const vF = analyzedBody.filter(b => b.effBodyFat != null);
+  const vF = scopedAnalyzed.filter(b => b.effBodyFat != null);
   const fD = vF.length >= 2 ? Number((vF[vF.length - 1].effBodyFat - vF[0].effBodyFat).toFixed(1)) : null;
-  const vM = analyzedBody.filter(b => b.effMuscle != null);
+  const vM = scopedAnalyzed.filter(b => b.effMuscle != null);
   const mD = vM.length >= 2 ? Number((vM[vM.length - 1].effMuscle - vM[0].effMuscle).toFixed(1)) : null;
+  const daySpan = Math.max(1, Math.round(diffDays(latest.date, first.date)) + (rangeSel === 'all' ? 0 : 1));
+  const spanLabel = rangeSel === 'all' ? '누적 경과일' : '기간 경과일';
+  const wLabel = rangeSel === 'all' ? '누적 체중 변화' : `${periodLabel} 체중 변화`;
 
   grid.innerHTML = `
-    <div class="rounded-xl bg-slate-50 border p-3"><span class="text-[10px] font-bold text-slate-500 block">누적 체중 변화</span><span class="text-base font-extrabold ${wD <= 0 ? 'text-emerald-600' : 'text-rose-600'}">${wD > 0 ? '+' : ''}${wD} kg</span></div>
+    <div class="rounded-xl bg-slate-50 border p-3"><span class="text-[10px] font-bold text-slate-500 block">${wLabel}</span><span class="text-base font-extrabold ${wD <= 0 ? 'text-emerald-600' : 'text-rose-600'}">${wD > 0 ? '+' : ''}${wD} kg</span></div>
     <div class="rounded-xl bg-rose-50/60 border p-3"><span class="text-[10px] font-bold text-slate-500 block">순수 체지방 변화</span><span class="text-base font-extrabold text-rose-600">${fD != null ? `${fD > 0 ? '+' : ''}${fD} kg` : '-'}</span></div>
     <div class="rounded-xl bg-emerald-50/60 border p-3"><span class="text-[10px] font-bold text-slate-500 block">골격근량 변화</span><span class="text-base font-extrabold text-emerald-700">${mD != null ? `${mD > 0 ? '+' : ''}${mD} kg` : '-'}</span></div>
-    <div class="rounded-xl bg-indigo-50/70 border p-3"><span class="text-[10px] font-bold text-slate-500 block">누적 경과일</span><span class="text-base font-extrabold text-indigo-700">${Math.max(1, Math.round(diffDays(latest.date, first.date)))}일차</span></div>`;
+    <div class="rounded-xl bg-indigo-50/70 border p-3"><span class="text-[10px] font-bold text-slate-500 block">${spanLabel}</span><span class="text-base font-extrabold text-indigo-700">${daySpan}${rangeSel === 'all' ? '일차' : '일'}</span></div>`;
 
   renderBodyAiOpinionBox();
 }

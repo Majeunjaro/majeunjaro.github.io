@@ -29,5 +29,46 @@
       "type": "image/png",
       "purpose": "maskable"
     }
+  ],
+  "shortcuts": [
+    {
+      "name": "물 +250mL 기록",
+      "short_name": "물 +250",
+      "description": "오늘 수분 섭취량에 250mL를 바로 추가합니다",
+      "url": "https://majeunjaro.github.io/?shortcut=water250",
+      "icons": [
+        {
+          "src": "https://majeunjaro.github.io/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "투약 기록하기",
+      "short_name": "투약 기록",
+      "description": "투약 기록 탭으로 바로 이동합니다",
+      "url": "https://majeunjaro.github.io/?shortcut=inject",
+      "icons": [
+        {
+          "src": "https://majeunjaro.github.io/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "체중 기록하기",
+      "short_name": "체중 기록",
+      "description": "체중·체성분 기록 화면으로 바로 이동합니다",
+      "url": "https://majeunjaro.github.io/?shortcut=weight",
+      "icons": [
+        {
+          "src": "https://majeunjaro.github.io/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
   ]
 }

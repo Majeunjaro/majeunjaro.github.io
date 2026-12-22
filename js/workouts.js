@@ -1333,14 +1333,7 @@ async function pullHealthConnectData(silent = false) {
       openHealthGuideModal(undefined, 1);
       return;
     }
-    // 설정 패널이 접혀 있을 때 누르면 먼저 펼치기만 수행
-    if (setupPanel && setupPanel.classList.contains('hidden')) {
-      setupPanel.classList.remove('hidden');
-      hcSetupForceOpen = true;
-      if (toggleBtn) toggleBtn.textContent = '설정 ▴';
-      showToast('연동 설정을 펼쳤습니다. 다시 누르면 가져옵니다.');
-      return;
-    }
+    // 이미 연동된 경우: 접힌 상태를 유지하고 곧바로 동기화 실행
   }
   const auth = await getHealthSyncAuthHeader();
   if (!auth) {
