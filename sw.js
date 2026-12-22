@@ -2,7 +2,7 @@
 // 모바일(크롬·삼성인터넷) 앱 실행 시 멈춤 현상을 방지하기 위해
 // 구버전 캐시를 모두 정리하고 네트워크 요청을 안전하게 통과시킵니다.
 
-const CACHE_NAME = 'majeunjaro-pwa-v3';
+const CACHE_NAME = 'majeunjaro-pwa-v4';
 
 // 1. 설치 즉시 활성화
 self.addEventListener('install', () => {

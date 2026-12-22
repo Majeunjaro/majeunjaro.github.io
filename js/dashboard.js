@@ -2098,6 +2098,8 @@ function renderQuickWaterBar() {
   const pct = Math.max(0, Math.min(100, Math.round((current / goal) * 100)));
   const done = current >= goal;
   fillEl.style.width = `${pct}%`;
+  fillEl.setAttribute('data-empty', pct <= 0 ? '1' : '0');
+  fillEl.setAttribute('data-done', done ? '1' : '0');
   fillEl.style.background = done
     ? 'linear-gradient(90deg, rgba(16,185,129,0.24), rgba(52,211,153,0.16))'
     : 'linear-gradient(90deg, rgba(56,189,248,0.22), rgba(14,165,233,0.16))';
