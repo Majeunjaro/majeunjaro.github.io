@@ -886,26 +886,68 @@ function getHealthSyncBaseUrl() {
     : 'https://majeunjaro-ai-proxy.myongkkoyariong.workers.dev';
 }
 
+let hcSetupForceOpen = false;
+
+function toggleHealthConnectSetup() {
+  const panel = document.getElementById('hc-setup-panel');
+  const btn = document.getElementById('hc-setup-toggle-btn');
+  if (!panel) return;
+  const isHidden = panel.classList.contains('hidden');
+  panel.classList.toggle('hidden', !isHidden);
+  hcSetupForceOpen = isHidden;
+  if (btn) btn.textContent = isHidden ? '설정 ▴' : '설정 ▾';
+}
+
 function updateHealthConnectCardUI(code, statusText) {
   const badge = document.getElementById('hc-sync-code-badge');
   const copyBtn = document.getElementById('hc-copy-btn');
+  const linkedBadge = document.getElementById('hc-linked-badge');
+  const setupPanel = document.getElementById('hc-setup-panel');
+  const toggleBtn = document.getElementById('hc-setup-toggle-btn');
   const statusEl = document.getElementById('hc-sync-status');
+
+  // Auth modal mirrored elements
+  const mBadge = document.getElementById('hc-modal-linked-badge');
+  const mCode = document.getElementById('hc-modal-code-badge');
+  const mCopy = document.getElementById('hc-modal-copy-btn');
+  const mStatus = document.getElementById('hc-modal-status');
+
   const savedCode = code !== undefined ? code : (localStorage.getItem(HC_CODE_CACHE_KEY) || '');
+  const last = localStorage.getItem(HC_LAST_PULL_KEY) || '';
+  const isLinked = Boolean(savedCode && last);
+
   if (badge) {
-    if (savedCode) {
-      badge.textContent = savedCode;
-      badge.classList.remove('hidden');
-      if (copyBtn) copyBtn.classList.remove('hidden');
-    } else {
-      badge.classList.add('hidden');
-      if (copyBtn) copyBtn.classList.add('hidden');
-    }
+    badge.textContent = savedCode;
+    badge.classList.toggle('hidden', !savedCode);
   }
-  if (statusEl && statusText !== undefined) {
-    statusEl.textContent = statusText;
-  } else if (statusEl && !statusEl.textContent) {
-    const last = localStorage.getItem(HC_LAST_PULL_KEY);
-    statusEl.textContent = last ? `마지막 동기화: ${last}` : '구글·카카오 로그인 후 코드를 발급해 브릿지 앱에 입력하세요.';
+  if (copyBtn) copyBtn.classList.toggle('hidden', !savedCode);
+  if (linkedBadge) linkedBadge.classList.toggle('hidden', !isLinked);
+
+  if (setupPanel && !hcSetupForceOpen) {
+    setupPanel.classList.toggle('hidden', isLinked);
+    if (toggleBtn) toggleBtn.textContent = isLinked ? '설정 ▾' : '닫기 ▴';
+  }
+
+  const resolvedStatus = statusText !== undefined
+    ? statusText
+    : (last ? `최근 ${last}` : '미연동');
+  if (statusEl) statusEl.textContent = resolvedStatus;
+
+  if (mBadge) {
+    mBadge.textContent = isLinked ? '연동됨' : (savedCode ? '코드 발급됨' : '미연동');
+    mBadge.className = isLinked
+      ? 'px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-extrabold'
+      : 'px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold';
+  }
+  if (mCode) {
+    mCode.textContent = savedCode;
+    mCode.classList.toggle('hidden', !savedCode);
+  }
+  if (mCopy) mCopy.classList.toggle('hidden', !savedCode);
+  if (mStatus) {
+    mStatus.textContent = statusText !== undefined
+      ? statusText
+      : (last ? `최근 동기화: ${last}` : '안드로이드 브릿지 앱과 1회 연동하면 운동·걸음·체중·인바디(제공 시)를 가져옵니다.');
   }
 }
 
@@ -1033,26 +1075,45 @@ function applyHealthConnectPayload(data) {
     }
   }
 
-  // 3) 최근 체중 동기화 (인바디 상세 기록이 있는 날짜는 덮어쓰지 않음)
+  // 3) 최근 체중 + 인바디 3종(기기 제공 시) 동기화 (상세 인바디 기록이 있는 날짜는 덮어쓰지 않음)
   const rawW = data?.latestWeightKg;
   const weightVal = rawW !== null && rawW !== undefined && rawW !== '' ? Number(rawW) : NaN;
+  const rawBfPct = data?.latestBodyFatPct;
+  const bfPctVal = rawBfPct !== null && rawBfPct !== undefined && rawBfPct !== '' ? Number(rawBfPct) : NaN;
+  const rawBmr = data?.latestBmrKcal;
+  const bmrVal = rawBmr !== null && rawBmr !== undefined && rawBmr !== '' ? Number(rawBmr) : NaN;
+
   if (Number.isFinite(weightVal) && weightVal >= 20 && weightVal <= 300) {
     const roundedW = Number(weightVal.toFixed(1));
     const wDate = /^\d{4}-\d{2}-\d{2}$/.test(String(data?.latestWeightDate || '')) ? data.latestWeightDate : today;
+    const fatKg = (Number.isFinite(bfPctVal) && bfPctVal > 0 && bfPctVal < 80)
+      ? Number((roundedW * (bfPctVal / 100)).toFixed(1)) : undefined;
+    const bmrInt = (Number.isFinite(bmrVal) && bmrVal >= 600 && bmrVal <= 4500)
+      ? Math.round(bmrVal) : undefined;
+
     if (!Array.isArray(state.bodyLogs)) state.bodyLogs = [];
     const existingBody = state.bodyLogs.find(b => b && b.date === wDate);
     if (!existingBody) {
-      state.bodyLogs.push({
+      const entry = {
         id: 'body-hc-' + wDate,
         date: wDate,
         weight: roundedW,
         source: 'health_connect',
         memo: '삼성 헬스(헬스 커넥트) 연동'
-      });
-      weightMsg = `체중 ${roundedW}kg 추가`;
-    } else if (!existingBody.muscle && !existingBody.fat && Math.abs(Number(existingBody.weight) - roundedW) >= 0.05) {
-      existingBody.weight = roundedW;
-      weightMsg = `체중 ${roundedW}kg 갱신`;
+      };
+      if (fatKg !== undefined) entry.bodyFat = fatKg;
+      if (bmrInt !== undefined) entry.bmr = bmrInt;
+      state.bodyLogs.push(entry);
+      weightMsg = `체중 ${roundedW}kg${fatKg !== undefined ? ` · 지방 ${fatKg}kg` : ''}${bmrInt !== undefined ? ` · BMR ${bmrInt}` : ''} 추가`;
+    } else if (!existingBody.muscle && !existingBody.fat && !existingBody.bodyFat) {
+      let changed = false;
+      if (Math.abs(Number(existingBody.weight) - roundedW) >= 0.05) { existingBody.weight = roundedW; changed = true; }
+      if (fatKg !== undefined && !existingBody.bodyFat) { existingBody.bodyFat = fatKg; changed = true; }
+      if (bmrInt !== undefined && !existingBody.bmr) { existingBody.bmr = bmrInt; changed = true; }
+      if (changed) {
+        existingBody.source = existingBody.source || 'health_connect';
+        weightMsg = `체중 ${roundedW}kg 갱신`;
+      }
     }
   }
 

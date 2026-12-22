@@ -2724,20 +2724,29 @@
       <!-- 운동 탭 -->
       <div id="meals-subtab-workouts" class="hidden space-y-5">
         <!-- 갤럭시 워치 · 삼성 헬스 (Health Connect) 자동 연동 카드 -->
-        <div id="health-connect-sync-card" class="bg-white rounded-2xl border border-emerald-200/80 p-4 shadow-sm flex flex-col gap-3">
-          <div class="flex flex-wrap items-start justify-between gap-2">
-            <div>
-              <h3 class="text-sm font-extrabold text-slate-900">⌚ 갤럭시 워치 · 삼성 헬스 연동 <span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[10px] font-bold">Android</span></h3>
-              <p class="text-[11px] text-slate-500 mt-0.5">브릿지 앱에 연동 코드를 1회 입력하면 운동·걸음 수·체중을 중복 없이 가져옵니다.</p>
+        <div id="health-connect-sync-card" class="bg-white rounded-2xl border border-emerald-200/80 px-4 py-3 shadow-sm space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0 flex-wrap">
+              <span class="text-xs sm:text-sm font-extrabold text-slate-900">⌚ 삼성 헬스 · 갤럭시 워치</span>
+              <span id="hc-linked-badge" class="hidden px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-extrabold">연동됨</span>
+              <span id="hc-sync-status" class="text-[11px] text-slate-500 font-medium"></span>
             </div>
-            <span id="hc-sync-code-badge" class="hidden px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-mono font-extrabold tracking-wider"></span>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button id="hc-pull-btn" type="button" onclick="pullHealthConnectData()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-extrabold transition-colors whitespace-nowrap">🔄 가져오기</button>
+              <button id="hc-setup-toggle-btn" type="button" onclick="toggleHealthConnectSetup()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition-colors whitespace-nowrap">설정 ▾</button>
+            </div>
           </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <button id="hc-pair-btn" type="button" onclick="issueHealthSyncCode()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition-colors">🔑 연동 코드 발급/보기</button>
-            <button id="hc-copy-btn" type="button" onclick="copyHealthSyncCode()" class="hidden px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors">📋 복사</button>
-            <button id="hc-pull-btn" type="button" onclick="pullHealthConnectData()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-extrabold transition-colors">🔄 운동·체중 가져오기</button>
+          <div id="hc-setup-panel" class="pt-2.5 border-t border-slate-100 flex flex-col gap-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <p class="text-[11px] text-slate-500">브릿지 앱에 연동 코드를 1회 입력하면 운동·걸음 수·체중·인바디(제공 시)를 가져옵니다.</p>
+              <span id="hc-sync-code-badge" class="hidden px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-mono font-extrabold tracking-wider"></span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="hc-pair-btn" type="button" onclick="issueHealthSyncCode()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition-colors">🔑 연동 코드 발급/보기</button>
+              <button id="hc-copy-btn" type="button" onclick="copyHealthSyncCode()" class="hidden px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors">📋 복사</button>
+              <a href="https://github.com/Majeunjaro/majeunjaro-health-bridge/releases/latest" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-700 text-xs font-bold transition-colors">⬇ 브릿지 앱(Android)</a>
+            </div>
           </div>
-          <div id="hc-sync-status" class="text-[11px] text-slate-500 font-medium"></div>
         </div>
         <div class="flex items-center justify-end">
           <button type="button" onclick="toggleUiFold('workout-input-fold-body', 'workout-input-toggle-label', '입력 폼 접기 ▴', '＋ 운동 기록 추가 (캡처 AI · 직접 등록) ▾')" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-xs transition-colors">
@@ -3265,6 +3274,22 @@
           </div>
           <p class="text-[10px] text-slate-400">구글·카카오 로그인만 해도 하루 무료 횟수가 제공되며, 개인 키를 저장하면 횟수 제한 없이 이용할 수 있어요.</p>
         </div>
+      </div>
+      <div id="auth-modal-hc-box" class="rounded-xl border border-emerald-200/80 bg-emerald-50/40 p-3 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5">
+            <span class="text-xs font-extrabold text-slate-900">⌚ 삼성 헬스 · 헬스 커넥트</span>
+            <span id="hc-modal-linked-badge" class="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold">미연동</span>
+          </div>
+          <span id="hc-modal-code-badge" class="hidden px-2 py-0.5 rounded bg-slate-900 text-white text-[10px] font-mono font-bold"></span>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" onclick="issueHealthSyncCode()" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-[11px] font-bold">🔑 코드 발급/보기</button>
+          <button id="hc-modal-copy-btn" type="button" onclick="copyHealthSyncCode()" class="hidden px-2.5 py-1 rounded-lg bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-[11px] font-bold">📋 복사</button>
+          <button type="button" onclick="pullHealthConnectData()" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold">🔄 가져오기</button>
+          <a href="https://github.com/Majeunjaro/majeunjaro-health-bridge/releases/latest" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-700 text-[11px] font-bold">⬇ 앱 받기</a>
+        </div>
+        <div id="hc-modal-status" class="text-[10px] text-slate-500">안드로이드 브릿지 앱과 1회 연동하면 운동·걸음·체중·인바디(제공 시)를 가져옵니다.</div>
       </div>
       <p class="text-[10px] text-slate-400 leading-relaxed">* 다른 기기(PC·스마트폰)에서도 같은 Google 계정으로 로그인하면 투약 기록·재고·프로필·체성분 수치가 자동 동기화됩니다.</p>
     </div>
@@ -3877,7 +3902,7 @@
   <script src="./js/simulator.js?v=20261221a"></script>
   <script src="./js/body.js?v=20261222k"></script>
   <script src="./js/meals.js?v=20261222r"></script>
-  <script src="./js/workouts.js?v=20261222f"></script>
+  <script src="./js/workouts.js?v=20261222g"></script>
   <script src="./js/demo.js?v=20261222b"></script>
   <script type="module" src="./js/cloud.js?v=20261222j"></script>
   <script>
