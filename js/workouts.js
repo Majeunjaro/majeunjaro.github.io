@@ -1075,46 +1075,85 @@ function applyHealthConnectPayload(data) {
     }
   }
 
-  // 3) 최근 체중 + 인바디 3종(기기 제공 시) 동기화 (상세 인바디 기록이 있는 날짜는 덮어쓰지 않음)
-  const rawW = data?.latestWeightKg;
-  const weightVal = rawW !== null && rawW !== undefined && rawW !== '' ? Number(rawW) : NaN;
-  const rawBfPct = data?.latestBodyFatPct;
-  const bfPctVal = rawBfPct !== null && rawBfPct !== undefined && rawBfPct !== '' ? Number(rawBfPct) : NaN;
-  const rawBmr = data?.latestBmrKcal;
-  const bmrVal = rawBmr !== null && rawBmr !== undefined && rawBmr !== '' ? Number(rawBmr) : NaN;
+  // 3) 체중 기록(전체 기간 weightHistory + 단일 latestWeightKg 호환) 동기화
+  //    상세 인바디 수치가 있는 날짜는 절대 덮어쓰지 않고 hcSynced 배지 플래그만 표시
+  const weightEntries = [];
+  if (Array.isArray(data?.weightHistory) && data.weightHistory.length > 0) {
+    data.weightHistory.forEach(item => {
+      if (!item || typeof item !== 'object') return;
+      weightEntries.push(item);
+    });
+  } else {
+    weightEntries.push({
+      date: data?.latestWeightDate,
+      weightKg: data?.latestWeightKg,
+      bodyFatPct: data?.latestBodyFatPct,
+      bmrKcal: data?.latestBmrKcal
+    });
+  }
 
-  if (Number.isFinite(weightVal) && weightVal >= 20 && weightVal <= 300) {
+  let weightAdded = 0;
+  let weightUpdated = 0;
+  let weightBadged = 0;
+  if (!Array.isArray(state.bodyLogs)) state.bodyLogs = [];
+  const bodyByDate = new Map();
+  state.bodyLogs.forEach(b => { if (b && b.date) bodyByDate.set(b.date, b); });
+
+  weightEntries.forEach(item => {
+    const rawW = item?.weightKg;
+    const weightVal = rawW !== null && rawW !== undefined && rawW !== '' ? Number(rawW) : NaN;
+    if (!Number.isFinite(weightVal) || weightVal < 20 || weightVal > 300) return;
     const roundedW = Number(weightVal.toFixed(1));
-    const wDate = /^\d{4}-\d{2}-\d{2}$/.test(String(data?.latestWeightDate || '')) ? data.latestWeightDate : today;
+    const wDate = /^\d{4}-\d{2}-\d{2}$/.test(String(item?.date || '')) ? item.date : today;
+
+    const rawBfPct = item?.bodyFatPct;
+    const bfPctVal = rawBfPct !== null && rawBfPct !== undefined && rawBfPct !== '' ? Number(rawBfPct) : NaN;
     const fatKg = (Number.isFinite(bfPctVal) && bfPctVal > 0 && bfPctVal < 80)
       ? Number((roundedW * (bfPctVal / 100)).toFixed(1)) : undefined;
+
+    const rawBmr = item?.bmrKcal;
+    const bmrVal = rawBmr !== null && rawBmr !== undefined && rawBmr !== '' ? Number(rawBmr) : NaN;
     const bmrInt = (Number.isFinite(bmrVal) && bmrVal >= 600 && bmrVal <= 4500)
       ? Math.round(bmrVal) : undefined;
 
-    if (!Array.isArray(state.bodyLogs)) state.bodyLogs = [];
-    const existingBody = state.bodyLogs.find(b => b && b.date === wDate);
+    const existingBody = bodyByDate.get(wDate);
     if (!existingBody) {
       const entry = {
         id: 'body-hc-' + wDate,
         date: wDate,
         weight: roundedW,
         source: 'health_connect',
+        hcSynced: true,
         memo: '삼성 헬스(헬스 커넥트) 연동'
       };
       if (fatKg !== undefined) entry.bodyFat = fatKg;
       if (bmrInt !== undefined) entry.bmr = bmrInt;
       state.bodyLogs.push(entry);
-      weightMsg = `체중 ${roundedW}kg${fatKg !== undefined ? ` · 지방 ${fatKg}kg` : ''}${bmrInt !== undefined ? ` · BMR ${bmrInt}` : ''} 추가`;
+      bodyByDate.set(wDate, entry);
+      weightAdded++;
     } else if (!existingBody.muscle && !existingBody.fat && !existingBody.bodyFat) {
       let changed = false;
       if (Math.abs(Number(existingBody.weight) - roundedW) >= 0.05) { existingBody.weight = roundedW; changed = true; }
       if (fatKg !== undefined && !existingBody.bodyFat) { existingBody.bodyFat = fatKg; changed = true; }
       if (bmrInt !== undefined && !existingBody.bmr) { existingBody.bmr = bmrInt; changed = true; }
+      if (!existingBody.hcSynced) { existingBody.hcSynced = true; changed = true; }
       if (changed) {
         existingBody.source = existingBody.source || 'health_connect';
-        weightMsg = `체중 ${roundedW}kg 갱신`;
+        weightUpdated++;
       }
+    } else if (!existingBody.hcSynced) {
+      // 상세 인바디 기록 보호: 수치는 건드리지 않고 연동 확인 배지만 표시
+      existingBody.hcSynced = true;
+      weightBadged++;
     }
+  });
+
+  if (weightAdded > 0 || weightUpdated > 0 || weightBadged > 0) {
+    const wParts = [];
+    if (weightAdded > 0) wParts.push(`체중 ${weightAdded}일 추가`);
+    if (weightUpdated > 0) wParts.push(`체중 ${weightUpdated}일 갱신`);
+    if (weightBadged > 0) wParts.push(`연동 배지 ${weightBadged}건 표시`);
+    weightMsg = wParts.join(' · ');
   }
 
   if (addedWorkouts > 0 || updatedSteps || weightMsg) {
