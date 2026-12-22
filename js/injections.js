@@ -338,6 +338,7 @@ function bindInjectionForm() {
     }
 
     state.injections.push({ id: `inj-${Date.now()}`, date, time, dose, site, memo, ...extraFields });
+    window.CloudSync?.trackEvent?.('injection_add');
     document.getElementById('inj-memo').value = '';
     saveAll();
     renderInjections();

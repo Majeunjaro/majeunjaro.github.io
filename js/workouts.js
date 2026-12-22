@@ -485,6 +485,7 @@ function saveWorkoutEntry() {
     id: 'w_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
     date, name, type, minutes, calories, steps, distanceKm, memo
   });
+  window.CloudSync?.trackEvent?.('workout_add');
   saveAll();
 
   if (nameEl) nameEl.value = '';

@@ -1325,6 +1325,9 @@
         { key: 'workout_ai', label: '🏋️ 운동 캡처 AI', color: 'text-orange-300' },
         { key: 'roadmap_ai', label: '🧭 프리필드 AI 로드맵', color: 'text-violet-300' },
         { key: 'kp_roadmap_ai', label: '🖊️ 퀵펜 AI 로드맵', color: 'text-fuchsia-300' },
+        { key: 'injection_add', label: '💉 투약 기록 추가', color: 'text-emerald-300' },
+        { key: 'body_add', label: '⚖️ 체중·체성분 기록', color: 'text-indigo-300' },
+        { key: 'workout_add', label: '🏃 운동 기록 추가', color: 'text-amber-300' },
         { key: 'meal_add', label: '🍽️ 식단 기록 추가', color: 'text-sky-300' },
         { key: 'report_card_save', label: '🪪 인증카드 저장', color: 'text-teal-300' },
         { key: 'report_card_share', label: '📤 인증카드 공유', color: 'text-cyan-300' },
@@ -1377,7 +1380,7 @@
 
     window.exportAnalyticsCsv = function () {
       const docs = getFilteredDocs(globalRange).slice().sort((a, b) => String(a.date || a.id).localeCompare(String(b.date || b.id)));
-      const header = ['date', 'uv', 'pv', 'newUv', 'retUv', 'src_direct', 'src_google', 'src_naver', 'src_kakao', 'src_other', 'dev_mobile', 'dev_pc', 'dev_pwa', 'tab_dashboard', 'tab_injections', 'tab_stock', 'tab_simulator', 'tab_body', 'tab_meals', 'evt_demo_enter', 'evt_free_ai_proxy', 'evt_own_key_ai', 'evt_body_ai', 'evt_inbody_photo_ai', 'evt_meal_ai', 'evt_meal_daily_ai', 'evt_meal_search_ai', 'evt_workout_ai', 'evt_workout_search_ai', 'evt_roadmap_ai', 'evt_kp_roadmap_ai', 'evt_sim_ai', 'evt_chat_ai', 'evt_meal_add', 'evt_report_card_save', 'evt_report_card_share', 'evt_share_click'];
+      const header = ['date', 'uv', 'pv', 'newUv', 'retUv', 'src_direct', 'src_google', 'src_naver', 'src_kakao', 'src_other', 'dev_mobile', 'dev_pc', 'dev_pwa', 'tab_dashboard', 'tab_injections', 'tab_stock', 'tab_simulator', 'tab_body', 'tab_meals', 'evt_demo_enter', 'evt_free_ai_proxy', 'evt_own_key_ai', 'evt_body_ai', 'evt_inbody_photo_ai', 'evt_meal_ai', 'evt_meal_daily_ai', 'evt_meal_search_ai', 'evt_workout_ai', 'evt_workout_search_ai', 'evt_roadmap_ai', 'evt_kp_roadmap_ai', 'evt_sim_ai', 'evt_chat_ai', 'evt_injection_add', 'evt_body_add', 'evt_workout_add', 'evt_meal_add', 'evt_report_card_save', 'evt_report_card_share', 'evt_share_click'];
       const rows = [header, ...docs.map(d => header.map(k => k === 'date' ? (d.date || d.id) : Number(d[k] || 0)))];
       downloadCsv(`majeunjaro_analytics_${globalRange}_${getDateStrOffset(0)}.csv`, rows);
       showToast('통계 CSV를 다운로드했습니다.');

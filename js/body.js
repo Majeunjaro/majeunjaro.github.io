@@ -2159,6 +2159,7 @@ function bindBodyForm() {
     };
     state.bodyLogs = state.bodyLogs.filter(b => b.date !== date);
     state.bodyLogs.push(entry);
+    window.CloudSync?.trackEvent?.('body_add');
     if (!window.__mjFromQuickStart && typeof openQuickConditionModal === 'function') {
       setTimeout(() => openQuickConditionModal('체중 기록'), 300);
     }
@@ -2378,6 +2379,7 @@ function saveBodyProfileForm() {
       existing.weight = roundedW;
     } else {
       state.bodyLogs.push({ id: `body-${Date.now()}`, date: today, weight: roundedW });
+      window.CloudSync?.trackEvent?.('body_add');
     }
   }
 
