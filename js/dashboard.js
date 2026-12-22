@@ -2109,6 +2109,21 @@ function renderQuickWaterBar() {
   pctEl.className = `text-[10px] font-bold whitespace-nowrap ${done ? 'text-emerald-600' : 'text-slate-500'}`;
 }
 
+let _mjWaterWaveTimer = null;
+
+function triggerQuickWaterWave() {
+  const fillEl = document.getElementById('toss-water-fill');
+  if (!fillEl) return;
+  fillEl.classList.remove('is-waving');
+  void fillEl.offsetWidth;
+  fillEl.classList.add('is-waving');
+  if (_mjWaterWaveTimer) clearTimeout(_mjWaterWaveTimer);
+  _mjWaterWaveTimer = setTimeout(() => {
+    fillEl.classList.remove('is-waving');
+    _mjWaterWaveTimer = null;
+  }, 1250);
+}
+
 function adjustQuickWater(deltaMl) {
   const today = typeof getTodayStr === 'function' ? getTodayStr() : new Date().toISOString().slice(0, 10);
   if (!state.dailyHabits || typeof state.dailyHabits !== 'object') state.dailyHabits = {};
@@ -2118,6 +2133,7 @@ function adjustQuickWater(deltaMl) {
   state.dailyHabits[today].water = next;
   saveAll();
   renderQuickWaterBar();
+  if (prev !== next) triggerQuickWaterWave();
   if (typeof renderBody === 'function') renderBody();
   if (deltaMl > 0) showToast(`물 +${deltaMl}mL 기록 (오늘 ${next.toLocaleString()}mL)`);
   else if (prev !== next) showToast(`물 ${deltaMl}mL 되돌림 (오늘 ${next.toLocaleString()}mL)`);

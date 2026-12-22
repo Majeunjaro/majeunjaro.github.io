@@ -15,7 +15,7 @@
   <meta name="apple-mobile-web-app-title" content="마즌자로" />
   <link id="app-favicon-link" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%234f46e5'/%3E%3Cstop offset='100%25' stop-color='%237c3aed'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cg transform='rotate(225 32 32)' fill='none' stroke='%23ffffff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='25' y='16' width='14' height='26' rx='3' fill='%23ffffff' fill-opacity='0.2'/%3E%3Cline x1='32' y1='8' x2='32' y2='16'/%3E%3Cline x1='26' y1='8' x2='38' y2='8'/%3E%3Cline x1='22' y1='42' x2='42' y2='42'/%3E%3Cline x1='32' y1='42' x2='32' y2='55'/%3E%3Cline x1='28' y1='24' x2='33' y2='24'/%3E%3Cline x1='28' y1='30' x2='35' y2='30'/%3E%3Cline x1='28' y1='36' x2='33' y2='36'/%3E%3C/g%3E%3C/svg%3E" />
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="./icon-192.png" />
-  <link id="pwa-manifest-link" rel="manifest" href="./manifest.json?v=20261222" />
+  <link id="pwa-manifest-link" rel="manifest" href="./manifest.json" />
   <title>마즌자로 · 마운자로 체내 농도 & 체성분 트래커</title>
   <meta name="description" content="마운자로(터제파타이드) 반감기 5일 기반 체내 농도 계산기, 투약 주기 시뮬레이터, 보유 펜 재고·퀵펜 클릭 계산, 마운자로 vs 위고비 비교, 체중·체성분 변화 그래프를 무료로 기록하고 관리하세요." />
   <meta name="keywords" content="마운자로, 터제파타이드, 마운자로 반감기, 체내 농도 계산기, 마운자로 5일 주기, 마운자로 퀵펜 클릭, 마운자로 위고비 비교, 체성분 트래커, 마즌자로" />
@@ -326,7 +326,7 @@
       #header-toolbar-dock .tb-label { display: none; }
     #header-toolbar-dock #dash-top-toolbar button { padding-left: 0.45rem; padding-right: 0.45rem; }
   
-    /* 물(수분) 슬림 게이지 바: 천천히 차오름 + 오른쪽 끝 은은한 물결 */
+    /* 물(수분) 슬림 게이지 바: 차오르는 동안만 물결 표시 후 자연스럽게 사라짐 */
     #toss-water-fill {
       transition: width 1.1s cubic-bezier(0.22, 1, 0.36, 1), background 0.6s ease;
     }
@@ -339,13 +339,14 @@
       height: 200%;
       background-repeat: repeat-y;
       background-size: 20px 44px;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='44' viewBox='0 0 20 44'%3E%3Cpath d='M0 0 H10 Q20 11 10 22 T10 44 H0 Z' fill='rgba(14,165,233,0.18)'/%3E%3C/svg%3E");
-      animation: mjWaterWave 3.2s linear infinite;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='44' viewBox='0 0 20 44'%3E%3Cpath d='M0 0 H10 Q20 11 10 22 T10 44 H0 Z' fill='rgba(14,165,233,0.22)'/%3E%3C/svg%3E");
+      opacity: 0;
+      transition: opacity 0.35s ease;
       pointer-events: none;
     }
-    #toss-water-fill[data-empty="1"]::after,
-    #toss-water-fill[data-done="1"]::after {
-      opacity: 0;
+    #toss-water-fill.is-waving:not([data-empty="1"]):not([data-done="1"])::after {
+      opacity: 1;
+      animation: mjWaterWave 1.2s ease-out 1;
     }
     @keyframes mjWaterWave {
       from { transform: translateY(0); }
@@ -4094,7 +4095,7 @@
        분리된 7개 자바스크립트 모듈 로드 (순서 유지 · 캐시 방지 버전 적용)
        ========================================================================= -->
   <script src="./js/core.js?v=20261222b"></script>
-  <script src="./js/dashboard.js?v=20261222b"></script>
+  <script src="./js/dashboard.js?v=20261222c"></script>
   <script src="./js/injections.js?v=20261222b"></script>
   <script src="./js/stock.js?v=20261222b"></script>
   <script src="./js/simulator.js?v=20261221a"></script>
