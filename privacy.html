@@ -172,9 +172,9 @@
     <section class="card-box bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-3">
       <h2 class="text-lg font-extrabold text-slate-900">1. 수집하는 정보 및 저장 방식</h2>
       <div class="space-y-2.5 text-sm text-slate-700 leading-relaxed">
-        <p><strong>1) 비로그인 이용 시 (로컬 저장 우선):</strong> 회원가입이나 로그인 없이 서비스를 이용할 경우, 이용자가 입력하는 모든 투약 기록, 보유 펜 재고, 퀵펜 설정, 체중·체성분 수치, 사진, 루틴 기록은 외부 서버로 전송되지 않고 <strong>이용자 기기의 브라우저 저장소(localStorage)에만 저장</strong>됩니다.</p>
-        <p><strong>2) Google 로그인(클라우드 동기화) 선택 시:</strong> PC와 스마트폰 간 데이터 동기화를 위해 이용자가 직접 Google 로그인을 선택한 경우, Google 인증을 통해 제공되는 <strong>계정 고유 식별자(UID), 이메일 주소, 표시 이름</strong>과 이용자가 직접 입력한 트래킹 데이터(투약 이력, 재고, 프로필, 체성분 수치, 식욕 점수, 루틴 기록)가 개인 전용 클라우드(Google Firebase Firestore)에 분리 저장됩니다. 체성분 첨부 사진은 용량 및 보안상 로컬 기기에만 보관됩니다.</p>
-        <p><strong>3) AI 정밀 인식용 API 키:</strong> 이용자가 체성분 사진 인식 및 AI 의견 분석을 위해 직접 입력한 Gemini API 키는 이용자 브라우저(localStorage)에만 저장되며, 서비스 운영자 서버로 수집·전송되지 않습니다.</p>
+        <p><strong>1) 비로그인 이용 시 (로컬 저장 우선 + 최소 익명 통계):</strong> 회원가입이나 로그인 없이 서비스를 이용할 경우, 이용자가 입력하는 투약·체성분·식단·운동·재고·사진·루틴 등의 상세 기록은 <strong>이용자 기기의 브라우저 저장소(localStorage)에만 저장</strong>됩니다. 다만 실제 기록 1건 이상 작성, 개인 API 키 등록 또는 AI 호출 시 서비스 이용 현황 집계를 위해 브라우저에 생성된 임의 익명 식별자(<code>anon_...</code>), 항목별 기록 건수(투약·체중·식단·운동·사진), 개인 API 키 등록 여부, AI 호출 횟수만 Firebase Firestore에 최소 통계로 기록됩니다.</p>
+        <p><strong>2) 로그인(Google·카카오 클라우드 동기화) 선택 시:</strong> PC와 스마트폰 간 데이터 동기화를 위해 이용자가 로그인을 선택한 경우, 인증을 통해 제공되는 <strong>계정 고유 식별자(UID), 이메일 주소, 표시 이름(또는 닉네임)</strong>과 이용자가 직접 입력한 트래킹 데이터(투약 이력, 재고, 프로필, 체성분 수치, 식단·운동 기록, 수분·식욕·루틴 기록), 그리고 서비스 운영 통계용 마스킹 이름·동기화 횟수·AI 사용 통계가 Google Firebase Firestore에 저장됩니다. 체성분 첨부 사진은 용량 및 보안상 로컬 기기에만 보관됩니다.</p>
+        <p><strong>3) AI 분석 기능 및 API 키:</strong> 이용자가 직접 입력한 Gemini API 키는 이용자 브라우저(localStorage)에만 저장되며 운영자 서버에 보관되지 않습니다. 개인 키를 등록하지 않은 로그인 이용자가 일일 무료 AI 기능을 실행할 경우, 요청 데이터(분석용 텍스트·이미지 등)가 중계 서버(Cloudflare Workers)를 거쳐 Google Gemini API로 전달됩니다.</p>
         <p><strong>4) 문의 및 개선의견 제출 시:</strong> 이용자가 문의하기 기능을 통해 의견을 제출할 경우, 입력한 문의 유형, 내용 및 선택적으로 기재한 회신 이메일 주소가 답변 처리를 위해 접수됩니다.</p>
       </div>
     </section>
@@ -211,7 +211,10 @@
       <ul class="list-disc list-inside text-sm text-slate-700 space-y-1.5 leading-relaxed">
         <li><strong>Google Firebase (Authentication / Firestore):</strong> Google 또는 카카오 로그인 선택 시 사용자 인증 및 개인 기록 클라우드 저장</li>
         <li><strong>카카오 로그인 (OIDC):</strong> 이용자가 카카오 로그인을 선택한 경우에 한해 최소한의 인증 정보(닉네임, 이메일 등 동의 항목)로 Firebase 계정 인증 수행</li>
-        <li><strong>Google Gemini API:</strong> 이용자가 본인 API 키를 직접 등록하고 사진 인식 또는 AI 분석 버튼을 클릭한 경우에 한해 요청 데이터 전송</li>
+        <li><strong>Cloudflare Workers (중계 인프라):</strong> 일일 무료 AI 프록시 요청 전달, 식약처 공공데이터 음식 검색 중계, 이용자가 선택한 건강 데이터 연동(<code>MJ-</code> 코드 기반 운동·체중·체성분 기록) 동기화 처리</li>
+        <li><strong>건강 데이터 선택 연동 (마즌자로 브릿지 · Apple 건강 단축어):</strong> 이용자가 직접 연동 코드를 발급·입력해 동기화한 경우에 한해 운동 기록(종류·시간·칼로리), 걸음 수, 체중·체성분 수치(체지방률·제지방량·기초대사량 등)를 중계·반영합니다. 언제든 연동을 해제하거나 카드를 닫을 수 있습니다.</li>
+        <li><strong>공용 음식 DB (익명 기여) 및 공공데이터 API:</strong> 이용자가 직접 등록한 음식 영양정보는 개인 식별 정보 없이 익명으로 공용 음식 DB에 반영될 수 있으며, 음식 검색 시 식품의약품안전처 공공데이터 API를 조회합니다.</li>
+        <li><strong>Google Gemini API:</strong> 이용자가 본인 API 키를 등록하거나 일일 무료 한도 내에서 사진 인식·AI 분석 버튼을 클릭한 경우에 한해 요청 데이터 전송</li>
         <li><strong>방문 통계 분석 (Google Analytics 4 / Microsoft Clarity 등):</strong> 서비스 품질 개선을 위한 익명·집계형 접속 통계 및 화면 이용 흐름 분석(활성화 시 적용). 건강·투약·체성분·식단 입력 영역 등 민감한 개인 기록은 마스킹(<code>data-clarity-mask</code>) 처리되어 수집되지 않도록 보호합니다.</li>
         <li><strong>Google AdSense:</strong> 웹사이트 내 광고 제공 및 성과 측정</li>
       </ul>
@@ -235,7 +238,7 @@
       <div class="sub-box rounded-xl bg-slate-50 border border-slate-200 p-4 text-xs text-slate-700 space-y-1">
         <div><strong>서비스명:</strong> 마즌자로 (https://majeunjaro.github.io/)</div>
         <div><strong>문의 이메일:</strong> <a href="mailto:myongkkoyariong@gmail.com" class="text-indigo-600 font-bold underline">myongkkoyariong@gmail.com</a></div>
-        <div><strong>시행일 및 최종 개정일:</strong> 2026년 12월 19일</div>
+        <div><strong>시행일 및 최종 개정일:</strong> 2026년 12월 22일</div>
       </div>
     </section>
   </main>
@@ -283,7 +286,7 @@
       <span class="text-slate-300">·</span>
       <a href="./privacy.html" class="text-indigo-600 font-bold underline underline-offset-2">개인정보처리방침</a>
     </div>
-    <p class="text-[11px] text-slate-400">최종 검토일: 2026년 12월 19일 · 본 페이지의 정보는 일반적인 참고 자료이며 전문의의 진단·처방을 대체하지 않습니다.</p>
+    <p class="text-[11px] text-slate-400">최종 검토일: 2026년 12월 22일 · 본 페이지의 정보는 일반적인 참고 자료이며 전문의의 진단·처방을 대체하지 않습니다.</p>
     <p class="text-[11px] text-slate-400">© 2026 마즌자로 (majeunjaro.github.io). All rights reserved.</p>
   </footer>
 </body>

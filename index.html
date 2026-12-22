@@ -2780,8 +2780,9 @@
               <span id="hc-sync-status" class="text-[11px] text-slate-500 font-medium"></span>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-              <button id="hc-pull-btn" type="button" onclick="pullHealthConnectData()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-extrabold transition-colors whitespace-nowrap">🔄 가져오기</button>
+              <button id="hc-pull-btn" type="button" onclick="pullHealthConnectData()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-extrabold transition-colors whitespace-nowrap">🔄 삼성헬스 동기화</button>
               <button id="hc-setup-toggle-btn" type="button" onclick="toggleHealthConnectSetup()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition-colors whitespace-nowrap">설정 ▾</button>
+              <button id="hc-card-close-btn" type="button" onclick="dismissHealthConnectCard()" title="닫기 (프로필에서 다시 연동 가능)" class="px-2 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 text-[11px] font-bold transition-colors">✕</button>
             </div>
           </div>
           <div id="hc-setup-panel" class="pt-2.5 border-t border-slate-100 flex flex-col gap-2">
@@ -2797,7 +2798,8 @@
             </div>
           </div>
         </div>
-        <div class="flex items-center justify-end">
+        <div class="flex flex-wrap items-center justify-end gap-2">
+          <button id="hc-inline-sync-btn" type="button" onclick="pullHealthConnectData()" class="hidden px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-extrabold shadow-xs transition-colors whitespace-nowrap">🔄 삼성헬스 동기화</button>
           <button type="button" onclick="toggleUiFold('workout-input-fold-body', 'workout-input-toggle-label', '입력 폼 접기 ▴', '＋ 운동 기록 추가 (캡처 AI · 직접 등록) ▾')" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-xs transition-colors">
             <span id="workout-input-toggle-label">＋ 운동 기록 추가 (캡처 AI · 직접 등록) ▾</span>
           </button>
@@ -3329,21 +3331,26 @@
         </div>
       </div>
       <div id="auth-modal-hc-box" class="rounded-xl border border-emerald-200/80 bg-emerald-50/40 p-3 space-y-2">
-        <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-1.5">
-            <span id="hc-modal-title" class="text-xs font-extrabold text-slate-900">⌚ 삼성 헬스 · 헬스 커넥트</span>
-            <span id="hc-modal-linked-badge" class="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold">미연동</span>
+        <div class="flex items-center justify-between gap-2 cursor-pointer select-none" onclick="toggleAuthModalHealthBox()">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span id="hc-modal-title" class="text-xs font-extrabold text-slate-900 truncate">⌚ 삼성 헬스 · 헬스 커넥트</span>
+            <span id="hc-modal-linked-badge" class="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold shrink-0">미연동</span>
           </div>
-          <span id="hc-modal-code-badge" class="hidden px-2 py-0.5 rounded bg-slate-900 text-white text-[10px] font-mono font-bold"></span>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span id="hc-modal-code-badge" class="hidden px-2 py-0.5 rounded bg-slate-900 text-white text-[10px] font-mono font-bold"></span>
+            <button id="hc-modal-toggle-btn" type="button" onclick="event.stopPropagation(); toggleAuthModalHealthBox();" class="px-2 py-0.5 rounded-lg bg-white/80 hover:bg-white border border-slate-200 text-slate-600 text-[10px] font-bold whitespace-nowrap">관리 ▾</button>
+          </div>
         </div>
-        <div class="flex flex-wrap items-center gap-1.5">
-          <button type="button" onclick="issueHealthSyncCode()" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-[11px] font-bold">🔑 코드 발급/보기</button>
-          <button id="hc-modal-copy-btn" type="button" onclick="copyHealthSyncCode()" class="hidden px-2.5 py-1 rounded-lg bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-[11px] font-bold">📋 복사</button>
-          <button type="button" onclick="pullHealthConnectData()" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold">🔄 가져오기</button>
-          <a id="hc-modal-apk-link" href="https://github.com/Majeunjaro/majeunjaro-health-bridge/releases/latest/download/majeunjaro-bridge.apk" onclick="openHealthGuideModal('android', 1)" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-700 text-[11px] font-bold">⬇ 앱 받기</a>
-          <button type="button" onclick="openHealthGuideModal()" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-[11px] font-bold">📖 가이드</button>
+        <div id="hc-modal-body" class="space-y-2 pt-2 border-t border-emerald-200/60">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" onclick="issueHealthSyncCode()" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-[11px] font-bold">🔑 코드 발급/보기</button>
+            <button id="hc-modal-copy-btn" type="button" onclick="copyHealthSyncCode()" class="hidden px-2.5 py-1 rounded-lg bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-[11px] font-bold">📋 복사</button>
+            <button id="hc-modal-pull-btn" type="button" onclick="pullHealthConnectData()" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-[11px] font-extrabold">🔄 삼성헬스 동기화</button>
+            <a id="hc-modal-apk-link" href="https://github.com/Majeunjaro/majeunjaro-health-bridge/releases/latest/download/majeunjaro-bridge.apk" onclick="openHealthGuideModal('android', 1)" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-700 text-[11px] font-bold">⬇ 앱 받기</a>
+            <button type="button" onclick="openHealthGuideModal()" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-[11px] font-bold">📖 가이드</button>
+          </div>
+          <div id="hc-modal-status" class="text-[10px] text-slate-500">안드로이드 브릿지 앱과 1회 연동하면 운동·걸음·체중·인바디(제공 시)를 가져옵니다.</div>
         </div>
-        <div id="hc-modal-status" class="text-[10px] text-slate-500">안드로이드 브릿지 앱과 1회 연동하면 운동·걸음·체중·인바디(제공 시)를 가져옵니다.</div>
       </div>
       <p class="text-[10px] text-slate-400 leading-relaxed">* 다른 기기(PC·스마트폰)에서도 같은 Google 계정으로 로그인하면 투약 기록·재고·프로필·체성분 수치가 자동 동기화됩니다.</p>
     </div>
@@ -4095,14 +4102,14 @@
   <!-- =========================================================================
        분리된 7개 자바스크립트 모듈 로드 (순서 유지 · 캐시 방지 버전 적용)
        ========================================================================= -->
-  <script src="./js/core.js?v=20261222b"></script>
+  <script src="./js/core.js?v=20261222c"></script>
   <script src="./js/dashboard.js?v=20261222d"></script>
   <script src="./js/injections.js?v=20261222b"></script>
   <script src="./js/stock.js?v=20261222b"></script>
   <script src="./js/simulator.js?v=20261221a"></script>
   <script src="./js/body.js?v=20261222o"></script>
   <script src="./js/meals.js?v=20261222r"></script>
-  <script src="./js/workouts.js?v=20261222m"></script>
+  <script src="./js/workouts.js?v=20261222n"></script>
   <script src="./js/demo.js?v=20261222b"></script>
   <script type="module" src="./js/cloud.js?v=20261222j"></script>
   <script>

@@ -1035,7 +1035,33 @@ function getHealthSyncBaseUrl() {
     : 'https://majeunjaro-ai-proxy.myongkkoyariong.workers.dev';
 }
 
+const HC_CARD_HIDE_KEY = 'mj_hide_hc_card_v1';
 let hcSetupForceOpen = false;
+let hcModalForceOpen = null;
+
+function getHealthSyncBtnLabel() {
+  const platform = typeof detectHealthSyncPlatform === 'function' ? detectHealthSyncPlatform() : 'desktop';
+  if (platform === 'ios') return '🔄 애플건강 동기화';
+  if (platform === 'android') return '🔄 삼성헬스 동기화';
+  return '🔄 건강앱 동기화';
+}
+
+function dismissHealthConnectCard() {
+  try { localStorage.setItem(HC_CARD_HIDE_KEY, '1'); } catch (_) {}
+  const card = document.getElementById('health-connect-sync-card');
+  if (card) card.classList.add('hidden');
+  if (typeof showToast === 'function') showToast('건강 연동 카드를 닫았습니다. 프로필 메뉴에서 언제든 다시 연동할 수 있어요.');
+}
+
+function toggleAuthModalHealthBox() {
+  const body = document.getElementById('hc-modal-body');
+  const btn = document.getElementById('hc-modal-toggle-btn');
+  if (!body) return;
+  const isHidden = body.classList.contains('hidden');
+  body.classList.toggle('hidden', !isHidden);
+  hcModalForceOpen = isHidden;
+  if (btn) btn.textContent = isHidden ? '접기 ▴' : '관리 ▾';
+}
 
 function toggleHealthConnectSetup() {
   const panel = document.getElementById('hc-setup-panel');
@@ -1049,6 +1075,9 @@ function toggleHealthConnectSetup() {
 
 function updateHealthConnectCardUI(code, statusText) {
   applyHealthPlatformUI();
+  const card = document.getElementById('health-connect-sync-card');
+  const inlineSyncBtn = document.getElementById('hc-inline-sync-btn');
+  const pullBtn = document.getElementById('hc-pull-btn');
   const badge = document.getElementById('hc-sync-code-badge');
   const copyBtn = document.getElementById('hc-copy-btn');
   const linkedBadge = document.getElementById('hc-linked-badge');
@@ -1060,11 +1089,28 @@ function updateHealthConnectCardUI(code, statusText) {
   const mBadge = document.getElementById('hc-modal-linked-badge');
   const mCode = document.getElementById('hc-modal-code-badge');
   const mCopy = document.getElementById('hc-modal-copy-btn');
+  const mPull = document.getElementById('hc-modal-pull-btn');
+  const mBody = document.getElementById('hc-modal-body');
+  const mToggle = document.getElementById('hc-modal-toggle-btn');
   const mStatus = document.getElementById('hc-modal-status');
 
   const savedCode = code !== undefined ? code : (localStorage.getItem(HC_CODE_CACHE_KEY) || '');
   const last = localStorage.getItem(HC_LAST_PULL_KEY) || '';
   const isLinked = Boolean(savedCode && last);
+  const isCardDismissed = localStorage.getItem(HC_CARD_HIDE_KEY) === '1';
+  const syncLabel = getHealthSyncBtnLabel();
+
+  if (pullBtn && !pullBtn.disabled) pullBtn.textContent = syncLabel;
+  if (inlineSyncBtn && !inlineSyncBtn.disabled) {
+    inlineSyncBtn.textContent = syncLabel;
+    inlineSyncBtn.classList.toggle('hidden', !isLinked);
+  }
+  if (mPull && !mPull.disabled) mPull.textContent = syncLabel;
+
+  if (card) {
+    // 연동된 사용자는 상단 긴 가로 바를 숨기고 '운동 기록 추가' 옆 동기화 버튼만 노출
+    card.classList.toggle('hidden', isLinked || isCardDismissed);
+  }
 
   if (badge) {
     badge.textContent = savedCode;
@@ -1086,14 +1132,19 @@ function updateHealthConnectCardUI(code, statusText) {
   if (mBadge) {
     mBadge.textContent = isLinked ? '연동됨' : (savedCode ? '코드 발급됨' : '미연동');
     mBadge.className = isLinked
-      ? 'px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-extrabold'
-      : 'px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold';
+      ? 'px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-extrabold shrink-0'
+      : 'px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold shrink-0';
   }
   if (mCode) {
     mCode.textContent = savedCode;
     mCode.classList.toggle('hidden', !savedCode);
   }
   if (mCopy) mCopy.classList.toggle('hidden', !savedCode);
+  if (mBody) {
+    const shouldOpen = hcModalForceOpen !== null ? hcModalForceOpen : !isLinked;
+    mBody.classList.toggle('hidden', !shouldOpen);
+    if (mToggle) mToggle.textContent = shouldOpen ? '접기 ▴' : '관리 ▾';
+  }
   if (mStatus) {
     mStatus.textContent = statusText !== undefined
       ? statusText
@@ -1340,8 +1391,12 @@ async function pullHealthConnectData(silent = false) {
     if (!silent) showToast('먼저 구글 또는 카카오 로그인을 해주세요.', 'error');
     return;
   }
-  const btn = document.getElementById('hc-pull-btn');
-  if (btn && !silent) { btn.disabled = true; btn.textContent = '가져오는 중...'; }
+  const pullBtns = [
+    document.getElementById('hc-pull-btn'),
+    document.getElementById('hc-inline-sync-btn'),
+    document.getElementById('hc-modal-pull-btn')
+  ].filter(Boolean);
+  if (!silent) pullBtns.forEach(b => { b.disabled = true; b.textContent = '동기화 중...'; });
   try {
     const res = await fetch(`${getHealthSyncBaseUrl()}/health-sync`, {
       method: 'GET',
@@ -1375,7 +1430,10 @@ async function pullHealthConnectData(silent = false) {
       showToast('헬스 커넥트 가져오기 실패', 'error');
     }
   } finally {
-    if (btn && !silent) { btn.disabled = false; btn.textContent = '🔄 운동·체중 가져오기'; }
+    if (!silent) {
+      const lbl = getHealthSyncBtnLabel();
+      pullBtns.forEach(b => { b.disabled = false; b.textContent = lbl; });
+    }
   }
 }
 
