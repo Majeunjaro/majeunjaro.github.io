@@ -969,11 +969,11 @@ function switchHealthGuideTab(tab) {
 }
 
 function showHealthGuideStep(step) {
-  const s1 = document.getElementById('hc-guide-android-step1');
-  const s2 = document.getElementById('hc-guide-android-step2');
-  const goStep2 = Number(step) === 2;
-  if (s1) s1.classList.toggle('hidden', goStep2);
-  if (s2) s2.classList.toggle('hidden', !goStep2);
+  const target = Math.min(4, Math.max(1, Number(step) || 1));
+  for (let i = 1; i <= 4; i++) {
+    const el = document.getElementById(`hc-guide-android-step${i}`);
+    if (el) el.classList.toggle('hidden', i !== target);
+  }
 }
 
 function openHealthGuideModal(tab, step = 1) {
