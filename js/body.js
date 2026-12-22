@@ -442,7 +442,51 @@ function renderBodyAiOpinionBox() {
     <div class="text-xs text-slate-700 leading-relaxed whitespace-pre-line">${escapeHtml(cached.text)}</div>`;
 }
 
-let bodyAiRangeDays = '14';
+let bodyAiRangeDays = 'since_inj';
+
+function setHomeStatusRange(r) {
+  state.homeStatusRange = ['since_inj', 'all', 'custom'].includes(r) ? r : 'since_inj';
+  if (state.homeStatusRange === 'custom') {
+    const today = typeof getTodayStr === 'function' ? getTodayStr() : new Date().toISOString().slice(0, 10);
+    if (!state.homeStatusEnd) state.homeStatusEnd = today;
+    if (!state.homeStatusStart) state.homeStatusStart = addDays(today, -29);
+  }
+  saveAll();
+  renderHomeStatusRangeControls();
+  if (typeof renderTossHomeSummary === 'function') renderTossHomeSummary();
+}
+
+function applyHomeStatusCustomRange() {
+  const sEl = document.getElementById('home-status-start');
+  const eEl = document.getElementById('home-status-end');
+  if (sEl?.value) state.homeStatusStart = sEl.value;
+  if (eEl?.value) state.homeStatusEnd = eEl.value;
+  if (state.homeStatusStart && state.homeStatusEnd && state.homeStatusStart > state.homeStatusEnd) {
+    const tmp = state.homeStatusStart;
+    state.homeStatusStart = state.homeStatusEnd;
+    state.homeStatusEnd = tmp;
+    if (sEl) sEl.value = state.homeStatusStart;
+    if (eEl) eEl.value = state.homeStatusEnd;
+  }
+  saveAll();
+  if (typeof renderTossHomeSummary === 'function') renderTossHomeSummary();
+}
+
+function renderHomeStatusRangeControls() {
+  const cur = ['since_inj', 'all', 'custom'].includes(state.homeStatusRange) ? state.homeStatusRange : 'since_inj';
+  document.querySelectorAll('.home-status-range-btn').forEach(btn => {
+    const active = btn.dataset.hsRange === cur;
+    btn.className = `home-status-range-btn px-2.5 py-1 rounded-md text-[11px] font-bold transition-all ${
+      active ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-800'
+    }`;
+  });
+  const wrap = document.getElementById('home-status-custom-wrap');
+  if (wrap) wrap.classList.toggle('hidden', cur !== 'custom');
+  const sEl = document.getElementById('home-status-start');
+  const eEl = document.getElementById('home-status-end');
+  if (sEl && state.homeStatusStart) sEl.value = state.homeStatusStart;
+  if (eEl && state.homeStatusEnd) eEl.value = state.homeStatusEnd;
+}
 let bodyAiCustomStart = '';
 let bodyAiCustomEnd = '';
 let bodyChartCustomStart = '';
@@ -513,6 +557,22 @@ async function runBodyAiOpinion() {
       rangeLabel = `${bodyAiCustomStart || '처음'} ~ ${bodyAiCustomEnd || '최신'}`;
     } else {
       rangeLabel = '전체 (선택 기간 기록 부족)';
+    }
+  } else if (rangeSel === 'since_inj' && allSortedBody.length > 0) {
+    const sInj = typeof getSortedInjections === 'function' ? getSortedInjections() : [];
+    if (sInj.length > 0) {
+      const fDate = sInj[0].date;
+      const onOrAfter = allSortedBody.filter(b => b.date >= fDate);
+      const beforeClose = allSortedBody.filter(b => b.date < fDate);
+      const filtered = beforeClose.length > 0 ? [beforeClose[beforeClose.length - 1], ...onOrAfter] : onOrAfter;
+      if (filtered.length >= 2) {
+        sortedBody = filtered;
+        rangeLabel = '첫 투약 후';
+      } else {
+        rangeLabel = '전체 (첫 투약 후 기록 부족)';
+      }
+    } else {
+      rangeLabel = '전체 (투약 기록 없음)';
     }
   } else if (rangeSel !== 'all' && allSortedBody.length > 0) {
     const days = Number(rangeSel) || 14;
@@ -1015,8 +1075,19 @@ function renderBodyProfile(sortedBody) {
 
 function filterBodyLogsByReportRange(list) {
   if (!Array.isArray(list) || list.length === 0) return [];
-  const rangeSel = document.getElementById('body-ai-range-select')?.value || bodyAiRangeDays || '14';
+  const rangeSel = document.getElementById('body-ai-range-select')?.value || bodyAiRangeDays || 'since_inj';
   if (rangeSel === 'all') return list;
+  if (rangeSel === 'since_inj') {
+    const sInj = typeof getSortedInjections === 'function' ? getSortedInjections() : [];
+    if (sInj.length > 0) {
+      const firstInjDate = sInj[0].date;
+      const onOrAfter = list.filter(b => b.date >= firstInjDate);
+      const beforeClose = list.filter(b => b.date < firstInjDate);
+      const res = beforeClose.length > 0 ? [beforeClose[beforeClose.length - 1], ...onOrAfter] : onOrAfter;
+      return res.length >= 2 ? res : list.slice(-2);
+    }
+    return list;
+  }
   const latestDate = list[list.length - 1].date;
   if (rangeSel === 'custom') {
     const f = list.filter(b => (!bodyAiCustomStart || b.date >= bodyAiCustomStart) && (!bodyAiCustomEnd || b.date <= bodyAiCustomEnd));
@@ -1041,9 +1112,9 @@ function renderBodySummaryReport(sortedBody, analyzedBody) {
   card.classList.remove('hidden');
   const scopedBody = filterBodyLogsByReportRange(sortedBody);
   const scopedAnalyzed = filterBodyLogsByReportRange(analyzedBody);
-  const rangeSel = document.getElementById('body-ai-range-select')?.value || bodyAiRangeDays || '14';
+  const rangeSel = document.getElementById('body-ai-range-select')?.value || bodyAiRangeDays || 'since_inj';
   const subEl = document.getElementById('body-report-sub');
-  const periodLabel = rangeSel === 'all' ? '전체 기간' : rangeSel === 'custom' ? '선택 기간' : `최근 ${rangeSel}일`;
+  const periodLabel = rangeSel === 'since_inj' ? '첫 투약 후' : rangeSel === 'all' ? '전체 기간' : rangeSel === 'custom' ? '선택 기간' : `최근 ${rangeSel}일`;
   const first = scopedBody[0], latest = scopedBody[scopedBody.length - 1];
   if (subEl) subEl.textContent = `${periodLabel} (${first.date} ~ ${latest.date}) 기준 변화와 근육 보존 흐름을 요약합니다.`;
 
@@ -1746,6 +1817,7 @@ function renderBody(disableAnim = false) {
   const analyzedBody = analyzeBodyLogsWithAnomalyFilter(sortedBody);
   const sortedInj = getSortedInjections();
   renderBodyProfile(sortedBody);
+  renderHomeStatusRangeControls();
   renderBodySummaryReport(sortedBody, analyzedBody);
 
   let filtered = analyzedBody;

@@ -2341,13 +2341,76 @@ function renderTossHomeSummary() {
     .filter(b => Number(b.weight) > 0)
     .sort((a, b) => new Date(a.date) - new Date(b.date));
   const latestB = bLogs.length ? bLogs[bLogs.length - 1] : null;
-  const firstB = bLogs.length ? bLogs[0] : null;
-  const diffW = (latestB && firstB && bLogs.length >= 2) ? (Number(latestB.weight) - Number(firstB.weight)) : null;
+  const hsRange = ['since_inj', 'all', 'custom'].includes(state.homeStatusRange) ? state.homeStatusRange : 'since_inj';
+
+  let scopedLogs = bLogs;
+  let rangePrefix = '전체 기준';
+  if (hsRange === 'since_inj') {
+    if (sortedInj.length > 0 && bLogs.length > 0) {
+      const firstInjDate = sortedInj[0].date;
+      const onOrAfter = bLogs.filter(b => b.date >= firstInjDate);
+      const beforeClose = bLogs.filter(b => b.date < firstInjDate);
+      const baseCandidate = beforeClose.length > 0 ? beforeClose[beforeClose.length - 1] : null;
+      scopedLogs = baseCandidate ? [baseCandidate, ...onOrAfter] : onOrAfter;
+      rangePrefix = '첫 투약 후';
+    } else {
+      scopedLogs = bLogs;
+      rangePrefix = '전체 기준';
+    }
+  } else if (hsRange === 'custom') {
+    const sD = state.homeStatusStart || '';
+    const eD = state.homeStatusEnd || '';
+    const f = bLogs.filter(b => (!sD || b.date >= sD) && (!eD || b.date <= eD));
+    scopedLogs = f;
+    rangePrefix = '기간 기준';
+  }
+
+  const endB = scopedLogs.length ? scopedLogs[scopedLogs.length - 1] : latestB;
+  const baseB = scopedLogs.length ? scopedLogs[0] : null;
+  const diffW = (endB && baseB && scopedLogs.length >= 2) ? (Number(endB.weight) - Number(baseB.weight)) : null;
 
   const weightVal = latestB ? `${Number(latestB.weight).toFixed(1)}kg` : '미입력';
   const weightSub = diffW !== null
-    ? `시작 대비 ${diffW <= 0 ? `${Math.abs(diffW).toFixed(1)}kg 감량` : `+${diffW.toFixed(1)}kg`}`
-    : (latestB ? `${latestB.date} 기록` : '체성분을 등록해 보세요');
+    ? `${rangePrefix} ${diffW > 0 ? '+' : ''}${diffW.toFixed(1)}kg`
+    : (latestB ? `${rangePrefix} 기록 부족` : '체성분을 등록해 보세요');
+
+  const getFat = (b) => {
+    if (!b) return null;
+    const raw = b.fatMass ?? b.fat ?? b.bodyFat;
+    const n = Number(raw);
+    return Number.isFinite(n) && n > 0 ? n : null;
+  };
+  const getMuscle = (b) => {
+    if (!b) return null;
+    const n = Number(b.muscle);
+    return Number.isFinite(n) && n > 0 ? n : null;
+  };
+  const compLogs = bLogs.filter(b => getMuscle(b) !== null || getFat(b) !== null);
+  const latestComp = compLogs.length ? compLogs[compLogs.length - 1] : null;
+  const scopedComp = scopedLogs.filter(b => getMuscle(b) !== null || getFat(b) !== null);
+
+  let compRow = null;
+  if (latestComp) {
+    const curM = getMuscle(latestComp);
+    const curF = getFat(latestComp);
+    const valParts = [];
+    if (curM !== null) valParts.push(`근육 ${curM.toFixed(1)}kg`);
+    if (curF !== null) valParts.push(`체지방 ${curF.toFixed(1)}kg`);
+
+    const subParts = [];
+    const mLogs = scopedComp.filter(b => getMuscle(b) !== null);
+    if (mLogs.length >= 2) {
+      const mD = getMuscle(mLogs[mLogs.length - 1]) - getMuscle(mLogs[0]);
+      subParts.push(`근육 ${mD > 0 ? '+' : ''}${mD.toFixed(1)}kg`);
+    }
+    const fLogs = scopedComp.filter(b => getFat(b) !== null);
+    if (fLogs.length >= 2) {
+      const fD = getFat(fLogs[fLogs.length - 1]) - getFat(fLogs[0]);
+      subParts.push(`체지방 ${fD > 0 ? '+' : ''}${fD.toFixed(1)}kg`);
+    }
+    const compSub = subParts.length > 0 ? `${rangePrefix} ${subParts.join(' · ')}` : `${latestComp.date} 기준`;
+    compRow = { label: '체성분 요약', val: valParts.join(' · '), sub: compSub, go: "openBodyWithProfile()", big: false };
+  }
 
   const pfCnt = (typeof DOSES !== 'undefined' ? DOSES : [2.5,5,7.5,10,12.5,15])
     .reduce((s, d) => s + Number(state.penStock?.byDose?.[String(d)] || 0), 0);
@@ -2376,17 +2439,13 @@ function renderTossHomeSummary() {
     : `기본 설정 · ${regDose}mg`;
 
   const rows = [
-    { label: '현재 체중', val: weightVal, sub: weightSub, go: "switchTab('body')", big: true },
+    { label: '현재 체중', val: weightVal, sub: weightSub, go: "openBodyWithProfile()", big: true },
+  ];
+  if (compRow) rows.push(compRow);
+  rows.push(
     { label: '보유 재고', val: stockVal, sub: runoutTxt, go: "switchTab('stock')", big: true },
     { label: '현재 주기', val: cycleVal, sub: cycleSub, go: "switchTab('injections')", big: true },
-  ];
-  const fatVal = latestB ? (latestB.fatMass || latestB.fat || latestB.bodyFat) : null;
-  if (latestB && (latestB.muscle || fatVal)) {
-    const parts = [];
-    if (latestB.muscle) parts.push(`근육 ${latestB.muscle}kg`);
-    if (fatVal) parts.push(`체지방 ${fatVal}kg`);
-    rows.push({ label: '체성분 요약', val: parts.join(' · '), sub: `${latestB.date} 기준`, go: "switchTab('body')", big: false });
-  }
+  );
 
   statusEl.innerHTML = rows.map(r => `
     <button type="button" onclick="${r.go}" class="w-full flex items-center justify-between py-2 text-left border-b border-[var(--mj-line)] last:border-b-0 hover:opacity-80 transition-opacity">

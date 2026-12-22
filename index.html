@@ -2253,6 +2253,25 @@
           </div>
           <div id="profile-progress-sub" class="flex flex-wrap items-center justify-between gap-1 text-[11px] text-slate-500"></div>
         </div>
+
+        <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-extrabold text-slate-800">홈 표시 기준</div>
+              <div class="text-[10px] text-slate-500">홈의 체중·체성분 아래 변화량(±kg) 기준을 선택합니다.</div>
+            </div>
+            <div class="inline-flex bg-slate-200/70 p-0.5 rounded-lg gap-0.5">
+              <button type="button" data-hs-range="since_inj" onclick="setHomeStatusRange('since_inj')" class="home-status-range-btn px-2.5 py-1 rounded-md text-[11px] font-bold bg-white text-slate-900 shadow-xs">첫 투약 후</button>
+              <button type="button" data-hs-range="all" onclick="setHomeStatusRange('all')" class="home-status-range-btn px-2.5 py-1 rounded-md text-[11px] font-bold text-slate-500">전체</button>
+              <button type="button" data-hs-range="custom" onclick="setHomeStatusRange('custom')" class="home-status-range-btn px-2.5 py-1 rounded-md text-[11px] font-bold text-slate-500">기간 설정</button>
+            </div>
+          </div>
+          <div id="home-status-custom-wrap" class="hidden flex flex-wrap items-center gap-2 pt-1 text-xs">
+            <input id="home-status-start" type="date" onchange="applyHomeStatusCustomRange()" class="px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-800" />
+            <span class="text-slate-400">~</span>
+            <input id="home-status-end" type="date" onchange="applyHomeStatusCustomRange()" class="px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-800" />
+          </div>
+        </div>
         </div>
       </div>
 
@@ -2381,8 +2400,9 @@
           </div>
           <div class="flex flex-wrap items-center gap-1.5">
             <select id="body-ai-range-select" onchange="setBodyAiRange(this.value)" class="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 text-xs font-bold focus:outline-none">
+              <option value="since_inj" selected>첫 투약 후</option>
               <option value="7">최근 7일</option>
-              <option value="14" selected>최근 14일</option>
+              <option value="14">최근 14일</option>
               <option value="30">최근 30일</option>
               <option value="all">전체 기간</option>
               <option value="custom">직접 설정</option>
@@ -4103,12 +4123,12 @@
   <!-- =========================================================================
        분리된 7개 자바스크립트 모듈 로드 (순서 유지 · 캐시 방지 버전 적용)
        ========================================================================= -->
-  <script src="./js/core.js?v=20261222e"></script>
-  <script src="./js/dashboard.js?v=20261222g"></script>
+  <script src="./js/core.js?v=20261222f"></script>
+  <script src="./js/dashboard.js?v=20261222h"></script>
   <script src="./js/injections.js?v=20261222b"></script>
   <script src="./js/stock.js?v=20261222b"></script>
   <script src="./js/simulator.js?v=20261221a"></script>
-  <script src="./js/body.js?v=20261222p"></script>
+  <script src="./js/body.js?v=20261222q"></script>
   <script src="./js/meals.js?v=20261222r"></script>
   <script src="./js/workouts.js?v=20261222o"></script>
   <script src="./js/demo.js?v=20261222b"></script>
