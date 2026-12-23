@@ -1,8 +1,8 @@
-// 마즌자로 (https://majeunjaro.github.io/) PWA Service Worker v6
+// 마즌자로 (https://majeunjaro.github.io/) PWA Service Worker v7
 // - 구버전 캐시 정리 + 네트워크 우선
 // - Web Push 알림 수신 및 클릭 시 해당 탭 바로 이동
 
-const CACHE_NAME = 'majeunjaro-pwa-v6';
+const CACHE_NAME = 'majeunjaro-pwa-v7';
 
 self.addEventListener('install', () => {
   self.skipWaiting();
@@ -39,8 +39,8 @@ self.addEventListener('push', (event) => {
   const title = payload.title || '마즌자로 알림';
   const options = {
     body: payload.body || '오늘의 투약·기록을 확인해 보세요.',
-    icon: './icon-192.png',
-    badge: './icon-192.png',
+    icon: payload.icon || './icon-192.png',
+    badge: payload.badge || './icons/badge-96.png',
     tag: payload.tag || 'majeunjaro-push',
     renotify: true,
     data: { url: payload.url || './' }

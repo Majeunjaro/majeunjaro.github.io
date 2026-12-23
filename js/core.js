@@ -653,7 +653,7 @@ function syncHeaderLogoColor(preset, colorKey) {
   } catch (_) {}
 }
 function setThemeMode(mode) { state.theme.mode = mode === 'dark' ? 'dark' : 'light'; applyTheme(true); }
-function setThemeColor(colorKey) { if (!THEME_PRESETS[colorKey]) return; state.theme.color = colorKey; applyTheme(true); window.CloudSync?.trackEvent?.('theme_' + colorKey); }
+function setThemeColor(colorKey) { if (!THEME_PRESETS[colorKey]) return; state.theme.color = colorKey; applyTheme(true); window.CloudSync?.trackEvent?.('theme_' + colorKey); if (typeof savePushPrefsAndSync === 'function') savePushPrefsAndSync(true); }
 
 function openPolicyModal(kind) {
   const titleEl = document.getElementById('policy-modal-title'), bodyEl = document.getElementById('policy-modal-body');
@@ -1829,7 +1829,8 @@ function collectPushScheduleSnapshot() {
   const prevSite = lastInj?.site && typeof normalizeSiteLabel === 'function' ? normalizeSiteLabel(lastInj.site) : '';
   const byDose = state?.penStock?.byDose || {};
   const stockPens = Object.values(byDose).reduce((s, v) => s + Math.max(0, Number(v) || 0), 0);
-  return { nextDate, dose, interval, prevSite, stockPens, tzOffsetMin: 540 };
+  const themeColor = THEME_PRESETS[state?.theme?.color] ? state.theme.color : 'lavender';
+  return { nextDate, dose, interval, prevSite, stockPens, tzOffsetMin: 540, themeColor };
 }
 
 function readPushPrefsFromDom() {
@@ -1927,7 +1928,7 @@ async function togglePushSubscription() {
   }
 }
 
-async function savePushPrefsAndSync() {
+async function savePushPrefsAndSync(silent = false) {
   const prefs = readPushPrefsFromDom();
   savePushPrefsLocal(prefs);
   if (!prefs.enabled || !('serviceWorker' in navigator) || Notification.permission !== 'granted') return;
@@ -1936,10 +1937,10 @@ async function savePushPrefsAndSync() {
     const sub = await reg.pushManager.getSubscription();
     if (sub) {
       await syncPushSubscriptionToWorker(sub, prefs);
-      setPushStatusText('✅ 알림 설정이 서버에 저장되었습니다.');
+      if (!silent) setPushStatusText('✅ 알림 설정이 서버에 저장되었습니다.');
     }
   } catch (_) {
-    setPushStatusText('설정 저장 중 서버 연결에 실패했습니다.', true);
+    if (!silent) setPushStatusText('설정 저장 중 서버 연결에 실패했습니다.', true);
   }
 }
 
@@ -1955,7 +1956,7 @@ async function sendTestPushNotification() {
       const res = await fetch(`${MJ_PUSH_WORKER_URL}/push/test`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ subscription: sub })
+        body: JSON.stringify({ subscription: sub, themeColor: THEME_PRESETS[state?.theme?.color] ? state.theme.color : 'lavender' })
       });
       if (res.ok) {
         setPushStatusText('✅ 테스트 푸시를 발송했습니다! 잠시 후 상단 알림을 확인하세요.');
@@ -1966,8 +1967,8 @@ async function sendTestPushNotification() {
     if (Notification.permission === 'granted') {
       await reg.showNotification('마즌자로 테스트 알림', {
         body: '알림이 정상적으로 표시되고 있어요!',
-        icon: './icon-192.png',
-        badge: './icon-192.png'
+        icon: `./icons/push-${THEME_PRESETS[state?.theme?.color] ? state.theme.color : 'lavender'}.png`,
+        badge: './icons/badge-96.png'
       });
       setPushStatusText('✅ 기기 로컬 테스트 알림을 표시했습니다.');
     } else {
