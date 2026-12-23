@@ -340,6 +340,7 @@
       <!-- 전역 기간 필터 -->
       <div data-admin-tab="stats" class="flex flex-wrap items-center justify-between gap-3">
         <div class="inline-flex bg-slate-900 border border-slate-800 p-1 rounded-xl text-xs font-bold">
+          <button type="button" data-range="1" onclick="setGlobalRange(1)" class="global-range-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-white">오늘</button>
           <button type="button" data-range="7" onclick="setGlobalRange(7)" class="global-range-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-white">7일</button>
           <button type="button" data-range="14" onclick="setGlobalRange(14)" class="global-range-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-white">14일</button>
           <button type="button" data-range="30" onclick="setGlobalRange(30)" class="global-range-btn px-3 py-1.5 rounded-lg bg-indigo-600 text-white">30일</button>
@@ -518,11 +519,12 @@
                 <h2 class="text-base font-extrabold text-white">🌐 유입 경로 분석 (<span class="range-label">최근 30일</span> UV)</h2>
                 <p class="text-xs text-slate-400 mt-0.5">구글·네이버 검색, 카카오톡, 직접 접속 비율을 확인합니다.</p>
               </div>
-              <div class="flex items-center gap-1 rounded-xl bg-slate-950 border border-slate-800 p-1 text-[11px] font-bold shrink-0">
-                <button type="button" data-range="7" onclick="setGlobalRange(7)" class="global-range-btn px-2.5 py-1 rounded-lg text-slate-400 hover:text-white">7일</button>
-                <button type="button" data-range="14" onclick="setGlobalRange(14)" class="global-range-btn px-2.5 py-1 rounded-lg text-slate-400 hover:text-white">14일</button>
-                <button type="button" data-range="30" onclick="setGlobalRange(30)" class="global-range-btn px-2.5 py-1 rounded-lg bg-indigo-600 text-white">30일</button>
-                <button type="button" data-range="all" onclick="setGlobalRange('all')" class="global-range-btn px-2.5 py-1 rounded-lg text-slate-400 hover:text-white">전체</button>
+<div class="flex flex-wrap items-center gap-1 rounded-xl bg-slate-950 border border-slate-800 p-1 text-[11px] font-bold shrink-0">
+                <button type="button" data-range="1" onclick="setGlobalRange(1)" class="global-range-btn px-2 py-1 rounded-lg text-slate-400 hover:text-white">오늘</button>
+                <button type="button" data-range="7" onclick="setGlobalRange(7)" class="global-range-btn px-2 py-1 rounded-lg text-slate-400 hover:text-white">7일</button>
+                <button type="button" data-range="14" onclick="setGlobalRange(14)" class="global-range-btn px-2 py-1 rounded-lg text-slate-400 hover:text-white">14일</button>
+                <button type="button" data-range="30" onclick="setGlobalRange(30)" class="global-range-btn px-2 py-1 rounded-lg bg-indigo-600 text-white">30일</button>
+                <button type="button" data-range="all" onclick="setGlobalRange('all')" class="global-range-btn px-2 py-1 rounded-lg text-slate-400 hover:text-white">전체</button>
               </div>
             </div>
             <div id="sources-list" class="mt-3 space-y-2.5"></div>
@@ -541,8 +543,19 @@
 
         <div class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-5">
           <div>
-            <h2 class="text-base font-extrabold text-white">📄 전체 페이지 조회 순위 (<span class="range-label">최근 30일</span> PV)</h2>
-            <p class="text-xs text-slate-400 mt-0.5">주사 부위 가이드·FAQ를 포함한 모든 페이지의 조회수입니다.</p>
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <h2 class="text-base font-extrabold text-white">📄 전체 페이지 조회 순위 (<span class="range-label">최근 30일</span> PV)</h2>
+                <p class="text-xs text-slate-400 mt-0.5">주사 부위 가이드·FAQ를 포함한 모든 페이지의 조회수입니다.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-1 rounded-xl bg-slate-950 border border-slate-800 p-1 text-[11px] font-bold shrink-0">
+                <button type="button" data-range="1" onclick="setGlobalRange(1)" class="global-range-btn px-2 py-1 rounded-lg text-slate-400 hover:text-white">오늘</button>
+                <button type="button" data-range="7" onclick="setGlobalRange(7)" class="global-range-btn px-2 py-1 rounded-lg text-slate-400 hover:text-white">7일</button>
+                <button type="button" data-range="14" onclick="setGlobalRange(14)" class="global-range-btn px-2 py-1 rounded-lg text-slate-400 hover:text-white">14일</button>
+                <button type="button" data-range="30" onclick="setGlobalRange(30)" class="global-range-btn px-2 py-1 rounded-lg bg-indigo-600 text-white">30일</button>
+                <button type="button" data-range="all" onclick="setGlobalRange('all')" class="global-range-btn px-2 py-1 rounded-lg text-slate-400 hover:text-white">전체</button>
+              </div>
+            </div>
             <div id="pages-list" class="mt-3 space-y-2"></div>
           </div>
 
@@ -556,17 +569,35 @@
       <!-- 5. 핵심 기능 이벤트 & 인기 테마 / 체험 프리셋 -->
       <section id="sec-events" data-admin-tab="stats" data-admin-label="핵심 기능 · 테마 · 체험 프리셋" class="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <div class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-3">
-          <div>
-            <h2 class="text-base font-extrabold text-white">⚡ 핵심 기능 사용 횟수 (<span class="range-label">최근 30일</span>)</h2>
-            <p class="text-xs text-slate-400 mt-0.5">체험 모드, 체성분 AI, 식단 AI, 식단 기록 추가 클릭 수입니다.</p>
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h2 class="text-base font-extrabold text-white">⚡ 핵심 기능 사용 횟수 (<span class="range-label">최근 30일</span>)</h2>
+              <p class="text-xs text-slate-400 mt-0.5">체험 모드, 체성분 AI, 식단 AI, 식단 기록 추가 클릭 수입니다.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-1 rounded-xl bg-slate-950 border border-slate-800 p-1 text-[11px] font-bold shrink-0">
+                <button type="button" data-range="1" onclick="setGlobalRange(1)" class="global-range-btn px-2 py-1 rounded-lg text-slate-400 hover:text-white">오늘</button>
+                <button type="button" data-range="7" onclick="setGlobalRange(7)" class="global-range-btn px-2 py-1 rounded-lg text-slate-400 hover:text-white">7일</button>
+                <button type="button" data-range="14" onclick="setGlobalRange(14)" class="global-range-btn px-2 py-1 rounded-lg text-slate-400 hover:text-white">14일</button>
+                <button type="button" data-range="30" onclick="setGlobalRange(30)" class="global-range-btn px-2 py-1 rounded-lg bg-indigo-600 text-white">30일</button>
+                <button type="button" data-range="all" onclick="setGlobalRange('all')" class="global-range-btn px-2 py-1 rounded-lg text-slate-400 hover:text-white">전체</button>
+              </div>
           </div>
           <div id="events-grid" class="grid grid-cols-2 gap-2.5"></div>
         </div>
 
         <div class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
-          <div>
-            <h2 class="text-base font-extrabold text-white">🎨 인기 컬러 테마 & 체험 프리셋</h2>
-            <p class="text-xs text-slate-400 mt-0.5">방문자가 어떤 파스텔 테마와 체험 시나리오를 가장 많이 고르는지 집계합니다.</p>
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h2 class="text-base font-extrabold text-white">🎨 인기 컬러 테마 & 체험 프리셋 (<span class="range-label">최근 30일</span>)</h2>
+              <p class="text-xs text-slate-400 mt-0.5">방문자가 어떤 파스텔 테마와 체험 시나리오를 가장 많이 고르는지 집계합니다.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-1 rounded-xl bg-slate-950 border border-slate-800 p-1 text-[11px] font-bold shrink-0">
+                <button type="button" data-range="1" onclick="setGlobalRange(1)" class="global-range-btn px-2 py-1 rounded-lg text-slate-400 hover:text-white">오늘</button>
+                <button type="button" data-range="7" onclick="setGlobalRange(7)" class="global-range-btn px-2 py-1 rounded-lg text-slate-400 hover:text-white">7일</button>
+                <button type="button" data-range="14" onclick="setGlobalRange(14)" class="global-range-btn px-2 py-1 rounded-lg text-slate-400 hover:text-white">14일</button>
+                <button type="button" data-range="30" onclick="setGlobalRange(30)" class="global-range-btn px-2 py-1 rounded-lg bg-indigo-600 text-white">30일</button>
+                <button type="button" data-range="all" onclick="setGlobalRange('all')" class="global-range-btn px-2 py-1 rounded-lg text-slate-400 hover:text-white">전체</button>
+              </div>
           </div>
           <div class="space-y-2">
             <div class="text-[11px] font-bold text-slate-400">컬러 테마 선택</div>
@@ -947,9 +978,9 @@
       globalRange = r === 'all' ? 'all' : Number(r);
       document.querySelectorAll('.global-range-btn').forEach(btn => {
         const active = btn.dataset.range === String(globalRange);
-        btn.className = `global-range-btn px-3 py-1.5 rounded-lg ${active ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'}`;
+        btn.className = `global-range-btn px-2.5 py-1 rounded-lg ${active ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'}`;
       });
-      const label = globalRange === 'all' ? '전체 기간' : `최근 ${globalRange}일`;
+      const label = globalRange === 'all' ? '전체 기간' : (globalRange === 1 ? '오늘' : `최근 ${globalRange}일`);
       document.querySelectorAll('.range-label').forEach(el => { el.textContent = label; });
       if (globalRange !== 'all' && [7, 14, 30, 90].includes(globalRange)) {
         chartDays = globalRange;
@@ -1111,8 +1142,8 @@
       document.getElementById('kpi-yest-uv').textContent = `${Number(yestDoc.uv || 0).toLocaleString()}명`;
       document.getElementById('kpi-yest-pv').textContent = `조회수 ${Number(yestDoc.pv || 0).toLocaleString()}회`;
 
-      const pLabel = globalRange === 'all' ? '전체 UV' : `최근 ${globalRange}일 UV`;
-      const pPvLabel = globalRange === 'all' ? '전체 PV' : `최근 ${globalRange}일 PV`;
+      const pLabel = globalRange === 'all' ? '전체 UV' : (globalRange === 1 ? '오늘 UV' : `최근 ${globalRange}일 UV`);
+      const pPvLabel = globalRange === 'all' ? '전체 PV' : (globalRange === 1 ? '오늘 PV' : `최근 ${globalRange}일 PV`);
       document.getElementById('kpi-period-uv-label').textContent = pLabel;
       document.getElementById('kpi-period-pv-label').textContent = pPvLabel;
       document.getElementById('kpi-period-uv').textContent = `${periodUv.toLocaleString()}명`;
@@ -1752,16 +1783,23 @@
           `<span class="px-2 py-1 rounded-lg bg-slate-900 border border-slate-800 text-[11px] font-bold text-slate-300">${label} <strong class="text-white ml-0.5">${val}</strong></span>`;
         return `
           <details class="group rounded-xl bg-slate-950 border border-slate-800 overflow-hidden text-xs">
-            <summary class="flex items-center justify-between gap-2 px-3.5 py-2.5 cursor-pointer select-none list-none hover:bg-slate-900/70 transition-colors">
-              <div class="flex items-center gap-2 min-w-0">
-                <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold shrink-0 ${badgeCls}">${escapeHtml(u.provider || 'Google')}</span>
-                <span class="font-bold text-slate-100 truncate">${escapeHtml(u.maskedName || '사용자')}</span>
-                ${aiHeadBadge}
+            <summary class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-2 px-3.5 py-2.5 cursor-pointer select-none list-none hover:bg-slate-900/70 transition-colors">
+              <div class="flex items-center justify-between sm:justify-start gap-2 min-w-0">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold shrink-0 ${badgeCls}">${escapeHtml(u.provider || 'Google')}</span>
+                  <span class="font-bold text-slate-100 truncate">${escapeHtml(u.maskedName || '사용자')}</span>
+                  <span class="hidden sm:inline-flex">${aiHeadBadge}</span>
+                </div>
+                <div class="flex items-center gap-1.5 sm:hidden shrink-0">
+                  <span title="${absTime}" class="text-[11px] text-slate-400">${formatRelativeKo(u.lastSyncMs)}</span>
+                  <span class="text-[10px] text-slate-500 transition-transform group-open:rotate-180">▾</span>
+                </div>
               </div>
-              <div class="flex items-center gap-2 shrink-0">
-                <span class="font-extrabold text-white">${Number(u.totalRecords || 0)}건 <span class="text-indigo-300 font-bold">· 동기화 ${Number(u.syncCount || 0)}회</span></span>
-                <span title="${absTime}" class="text-[11px] text-slate-400 w-14 text-right">${formatRelativeKo(u.lastSyncMs)}</span>
-                <span class="text-[10px] text-slate-500 transition-transform group-open:rotate-180">▾</span>
+              <div class="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+                <span class="inline-flex sm:hidden">${aiHeadBadge}</span>
+                <span class="font-extrabold text-white text-[11px] sm:text-xs">${Number(u.totalRecords || 0)}건 <span class="text-indigo-300 font-bold">· 동기화 ${Number(u.syncCount || 0)}회</span></span>
+                <span title="${absTime}" class="hidden sm:inline text-[11px] text-slate-400 w-14 text-right">${formatRelativeKo(u.lastSyncMs)}</span>
+                <span class="hidden sm:inline text-[10px] text-slate-500 transition-transform group-open:rotate-180">▾</span>
               </div>
             </summary>
             <div class="px-3.5 pb-3 pt-2 border-t border-slate-800/80 flex flex-wrap items-center gap-1.5 bg-slate-950/60">

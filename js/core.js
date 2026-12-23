@@ -1583,3 +1583,59 @@ function toggleDashToolbarDock() {
 }
 
 window.addEventListener('DOMContentLoaded', () => { if (typeof applyDashToolbarDock === 'function') applyDashToolbarDock(); });
+
+// =========================================================================
+// 안드로이드 PWA 뒤로가기 2번 종료 (popstate)
+// - 1순: 열린 모달 닫기
+// - 2순: 홈('dashboard') 외 탭이면 홈으로 이동
+// - 3순: 홈에서 2초 내 2번 누르면 종료
+// =========================================================================
+(function initMjBackToExit() {
+  if (typeof window === 'undefined' || !window.history || !window.history.pushState) return;
+  let lastBackTs = 0;
+  let armed = false;
+
+  const isAnyModalOpen = () => {
+    const modals = document.querySelectorAll('[id$="-modal"]:not(.hidden)');
+    return modals.length > 0 ? modals[modals.length - 1] : null;
+  };
+
+  const armGuard = () => {
+    if (armed) return;
+    try {
+      window.history.pushState({ mjGuard: true }, '');
+      armed = true;
+    } catch (_) {}
+  };
+
+  window.addEventListener('DOMContentLoaded', () => {
+    setTimeout(armGuard, 150);
+  });
+
+  window.addEventListener('popstate', () => {
+    armed = false;
+    const openModal = isAnyModalOpen();
+    if (openModal) {
+      openModal.classList.add('hidden');
+      armGuard();
+      return;
+    }
+    const activeTab = (typeof state !== 'undefined' && state.activeTab) ? state.activeTab : 'dashboard';
+    if (activeTab !== 'dashboard' && typeof switchTab === 'function') {
+      switchTab('dashboard');
+      armGuard();
+      return;
+    }
+    const now = Date.now();
+    if (now - lastBackTs < 2000) {
+      // 2초 내 두 번째 뒤로가기 → 그대로 종료
+      window.history.back();
+      return;
+    }
+    lastBackTs = now;
+    if (typeof showToast === 'function') {
+      showToast('한 번 더 누르면 종료됩니다');
+    }
+    armGuard();
+  });
+})();
