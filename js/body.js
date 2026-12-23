@@ -1632,6 +1632,40 @@ function isInbodyRowAnomaly(weight, fat, muscle, bmr) {
   return false;
 }
 
+function getEstimatedMuscleRatio() {
+  const logs = Array.isArray(state?.bodyLogs) ? state.bodyLogs : [];
+  const ratios = logs
+    .filter(b => b && !b.muscleEstimated && Number(b.muscle) > 0 && Number(b.weight) > 0 && Number(b.bodyFat) > 0 && (Number(b.weight) - Number(b.bodyFat)) > 20)
+    .map(b => Number(b.muscle) / (Number(b.weight) - Number(b.bodyFat)))
+    .filter(r => r >= 0.45 && r <= 0.65);
+  if (ratios.length > 0) {
+    ratios.sort((a, b) => a - b);
+    const mid = Math.floor(ratios.length / 2);
+    return ratios.length % 2 ? ratios[mid] : (ratios[mid - 1] + ratios[mid]) / 2;
+  }
+  return state?.profile?.gender === 'female' ? 0.52 : 0.57;
+}
+
+function backfillEstimatedMuscleLogs() {
+  const logs = Array.isArray(state?.bodyLogs) ? state.bodyLogs : [];
+  if (logs.length === 0) return false;
+  const ratio = getEstimatedMuscleRatio();
+  let updated = false;
+  logs.forEach(b => {
+    if (!b || b.muscle != null) return;
+    if (b.source !== 'health_connect' && !b.hcSynced) return;
+    const w = Number(b.weight);
+    const f = Number(b.bodyFat);
+    const lean = w - f;
+    if (Number.isFinite(w) && Number.isFinite(f) && f > 0 && lean >= 20 && lean <= 120) {
+      b.muscle = Number((lean * ratio).toFixed(1));
+      b.muscleEstimated = true;
+      updated = true;
+    }
+  });
+  return updated;
+}
+
 function analyzeBodyLogsWithAnomalyFilter(sortedLogs) {
   const normalIdx = [];
   sortedLogs.forEach((b, i) => {
@@ -1842,6 +1876,7 @@ function buildBodyChartConfig(sliced, isFs, disableAnim = false) {
 
 function renderBody(disableAnim = false) {
   renderBodyTagPicker();
+  if (typeof backfillEstimatedMuscleLogs === 'function') backfillEstimatedMuscleLogs();
   const sortedBody = getSortedBodyLogs();
   const analyzedBody = analyzeBodyLogsWithAnomalyFilter(sortedBody);
   const sortedInj = getSortedInjections();
@@ -1867,7 +1902,11 @@ function renderBody(disableAnim = false) {
   }
   const chartCustomWrap = document.getElementById('body-chart-custom-range-wrap');
   if (chartCustomWrap) chartCustomWrap.classList.toggle('hidden', state.bodyRange !== 'custom');
-  const grouped = aggregateBodyData(filtered, sortedInj, state.bodyGroup, state.bodyAgg);
+  let grouped = aggregateBodyData(filtered, sortedInj, state.bodyGroup, state.bodyAgg);
+  if (state.bodyFocus === 'muscle' || state.bodyFocus === 'bodyFat' || state.bodyFocus === 'bmr') {
+    const firstValidIdx = grouped.findIndex(d => d[state.bodyFocus] != null);
+    if (firstValidIdx > 0) grouped = grouped.slice(firstValidIdx);
+  }
   let sliced = grouped;
   if (grouped.length > 4 && state.zoomLevel > 1) {
     const win = Math.max(4, Math.round(grouped.length / state.zoomLevel));
@@ -1961,7 +2000,9 @@ function renderBody(disableAnim = false) {
             <div class="flex flex-wrap gap-x-2.5 mt-1 text-xs">
               <span class="font-extrabold">체중 ${log.weight}kg</span>
               ${showFat ? `<span class="text-rose-600 font-semibold">지방 ${log.effBodyFat}kg</span>` : ''}
-              ${showMuscle ? `<span class="text-emerald-600 font-semibold">근육 ${log.effMuscle}kg</span>` : ''}
+              ${showMuscle ? (log.muscleEstimated
+                ? `<span class="text-emerald-600 font-semibold inline-flex items-center gap-1">추정근육 ${log.effMuscle}kg<span class="px-1 py-px rounded bg-emerald-50 border border-emerald-200 text-[9px] font-bold text-emerald-700 leading-tight">추정</span></span>`
+                : `<span class="text-emerald-600 font-semibold">근육 ${log.effMuscle}kg</span>`) : ''}
               ${showBmr ? `<span class="text-amber-600 font-semibold">BMR ${log.effBmr}</span>` : ''}
             </div>
             ${hBadges ? `<div class="flex flex-wrap gap-1.5 mt-1.5">${hBadges}</div>` : ''}

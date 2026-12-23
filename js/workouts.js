@@ -1291,6 +1291,7 @@ function applyHealthConnectPayload(data) {
       date: data?.latestWeightDate,
       weightKg: data?.latestWeightKg,
       bodyFatPct: data?.latestBodyFatPct,
+      leanMassKg: data?.latestLeanMassKg,
       bmrKcal: data?.latestBmrKcal
     });
   }
@@ -1319,6 +1320,17 @@ function applyHealthConnectPayload(data) {
     const bmrInt = (Number.isFinite(bmrVal) && bmrVal >= 600 && bmrVal <= 4500)
       ? Math.round(bmrVal) : undefined;
 
+    const rawLean = item?.leanMassKg;
+    const leanFromItem = rawLean !== null && rawLean !== undefined && rawLean !== '' ? Number(rawLean) : NaN;
+    const leanKg = Number.isFinite(leanFromItem) && leanFromItem >= 20 && leanFromItem <= 120
+      ? leanFromItem
+      : (fatKg !== undefined && (roundedW - fatKg) >= 20 ? (roundedW - fatKg) : NaN);
+    const estRatio = typeof getEstimatedMuscleRatio === 'function'
+      ? getEstimatedMuscleRatio()
+      : (state?.profile?.gender === 'female' ? 0.52 : 0.57);
+    const estMuscle = (Number.isFinite(leanKg) && leanKg >= 20 && leanKg <= 120)
+      ? Number((leanKg * estRatio).toFixed(1)) : undefined;
+
     const existingBody = bodyByDate.get(wDate);
     if (!existingBody) {
       const entry = {
@@ -1330,15 +1342,23 @@ function applyHealthConnectPayload(data) {
         memo: '삼성 헬스(헬스 커넥트) 연동'
       };
       if (fatKg !== undefined) entry.bodyFat = fatKg;
+      if (estMuscle !== undefined) { entry.muscle = estMuscle; entry.muscleEstimated = true; }
       if (bmrInt !== undefined) entry.bmr = bmrInt;
       state.bodyLogs.push(entry);
       bodyByDate.set(wDate, entry);
       weightAdded++;
-    } else if (!existingBody.muscle && !existingBody.fat && !existingBody.bodyFat) {
+    } else if (!existingBody.muscle || existingBody.muscleEstimated) {
       let changed = false;
-      if (Math.abs(Number(existingBody.weight) - roundedW) >= 0.05) { existingBody.weight = roundedW; changed = true; }
-      if (fatKg !== undefined && !existingBody.bodyFat) { existingBody.bodyFat = fatKg; changed = true; }
-      if (bmrInt !== undefined && !existingBody.bmr) { existingBody.bmr = bmrInt; changed = true; }
+      if (!existingBody.fat && !existingBody.bodyFat) {
+        if (Math.abs(Number(existingBody.weight) - roundedW) >= 0.05) { existingBody.weight = roundedW; changed = true; }
+        if (fatKg !== undefined && !existingBody.bodyFat) { existingBody.bodyFat = fatKg; changed = true; }
+        if (bmrInt !== undefined && !existingBody.bmr) { existingBody.bmr = bmrInt; changed = true; }
+      }
+      if (estMuscle !== undefined && !existingBody.muscle) {
+        existingBody.muscle = estMuscle;
+        existingBody.muscleEstimated = true;
+        changed = true;
+      }
       if (!existingBody.hcSynced) { existingBody.hcSynced = true; changed = true; }
       if (changed) {
         existingBody.source = existingBody.source || 'health_connect';
