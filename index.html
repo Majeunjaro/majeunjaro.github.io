@@ -1474,9 +1474,14 @@
                 <div class="flex flex-wrap items-center gap-2"><h3 class="text-base font-bold text-slate-900">📅 투약 예정 캘린더 & 알람 일정</h3><button type="button" onclick="openClinicSummaryModal()" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-[11px] font-extrabold whitespace-nowrap">🏥 진료용 요약</button></div>
                 <p id="inj-cal-sub" class="text-xs text-slate-500 mt-0.5">기본 투약 주기 기준으로 향후 투약 예정일을 자동 계산합니다.</p>
               </div>
-              <button type="button" onclick="downloadNextShotIcs()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition-colors">
-                🔔 알람 캘린더 등록 (.ics)
-              </button>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" onclick="openPushNotifSettings()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-xs transition-colors">
+                  🔔 푸시 알림 설정
+                </button>
+                <button type="button" onclick="downloadNextShotIcs()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors">
+                  📅 캘린더 (.ics)
+                </button>
+              </div>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -3420,6 +3425,44 @@
           <div id="hc-modal-status" class="text-[10px] text-slate-500">안드로이드 브릿지 앱과 1회 연동하면 운동·걸음·체중·인바디(제공 시)를 가져옵니다.</div>
         </div>
       </div>
+      <div id="auth-modal-push-box" class="rounded-xl border border-indigo-200/80 bg-indigo-50/40 p-3 space-y-2">
+        <div class="flex items-center justify-between gap-2 cursor-pointer select-none" onclick="toggleAuthModalPushBox()">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="text-xs font-extrabold text-slate-900 truncate">🔔 푸시 알림 (앱 꺼져도 알림)</span>
+            <span id="push-modal-badge" class="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold shrink-0">꺼짐</span>
+          </div>
+          <button id="push-modal-toggle-btn" type="button" onclick="event.stopPropagation(); toggleAuthModalPushBox();" class="px-2 py-0.5 rounded-lg bg-white/80 hover:bg-white border border-slate-200 text-slate-600 text-[10px] font-bold whitespace-nowrap">설정 ▾</button>
+        </div>
+        <div id="push-modal-body" class="hidden space-y-2.5 pt-2 border-t border-indigo-200/60 text-xs">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-slate-700">이 기기 푸시 알림</span>
+            <button id="push-master-btn" type="button" onclick="togglePushSubscription()" class="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-extrabold transition-colors">알림 켜기</button>
+          </div>
+          <div class="space-y-1.5 bg-white/80 rounded-lg border border-indigo-100 p-2.5 text-[11px]">
+            <label class="flex items-center justify-between gap-2">
+              <span class="inline-flex items-center gap-1.5 font-semibold text-slate-700"><input id="push-opt-day" type="checkbox" checked onchange="savePushPrefsAndSync()" class="rounded text-indigo-600" />💉 투약 당일 알림</span>
+              <input id="push-time-day" type="time" value="09:00" onchange="savePushPrefsAndSync()" class="px-1.5 py-0.5 rounded border border-slate-200 text-[11px] font-bold" />
+            </label>
+            <label class="flex items-center justify-between gap-2">
+              <span class="inline-flex items-center gap-1.5 font-semibold text-slate-700"><input id="push-opt-eve" type="checkbox" checked onchange="savePushPrefsAndSync()" class="rounded text-indigo-600" />⏰ 투약 전날 미리 알림</span>
+              <input id="push-time-eve" type="time" value="20:00" onchange="savePushPrefsAndSync()" class="px-1.5 py-0.5 rounded border border-slate-200 text-[11px] font-bold" />
+            </label>
+            <label class="flex items-center justify-between gap-2">
+              <span class="inline-flex items-center gap-1.5 font-semibold text-slate-700"><input id="push-opt-stock" type="checkbox" checked onchange="savePushPrefsAndSync()" class="rounded text-indigo-600" />📦 재고 소진 임박 (2회분 이하)</span>
+              <span class="text-[10px] text-slate-400">1회 알림</span>
+            </label>
+            <label class="flex items-center justify-between gap-2">
+              <span class="inline-flex items-center gap-1.5 font-semibold text-slate-700"><input id="push-opt-daily" type="checkbox" onchange="savePushPrefsAndSync()" class="rounded text-indigo-600" />📝 일일 기록 리마인더</span>
+              <input id="push-time-daily" type="time" value="21:00" onchange="savePushPrefsAndSync()" class="px-1.5 py-0.5 rounded border border-slate-200 text-[11px] font-bold" />
+            </label>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <button type="button" onclick="sendTestPushNotification()" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-[11px] font-bold">🧪 테스트 알림 보내기</button>
+            <button type="button" onclick="downloadNextShotIcs()" class="text-[10px] font-bold text-indigo-700 hover:underline">캘린더(.ics)로도 저장 →</button>
+          </div>
+          <div id="push-modal-status" class="text-[10px] text-slate-500">Android·삼성인터넷 PWA 및 iOS 홈 화면 앱(16.4+)에서 작동합니다.</div>
+        </div>
+      </div>
       <p class="text-[10px] text-slate-400 leading-relaxed">* 다른 기기(PC·스마트폰)에서도 같은 Google 계정으로 로그인하면 투약 기록·재고·프로필·체성분 수치가 자동 동기화됩니다.</p>
     </div>
   </div>
@@ -4172,13 +4215,13 @@
   <!-- =========================================================================
        분리된 7개 자바스크립트 모듈 로드 (순서 유지 · 캐시 방지 버전 적용)
        ========================================================================= -->
-  <script src="./js/core.js?v=20261224b"></script>
-  <script src="./js/dashboard.js?v=20261223a"></script>
+  <script src="./js/core.js?v=20261224c"></script>
+  <script src="./js/dashboard.js?v=20261224a"></script>
   <script src="./js/injections.js?v=20261222b"></script>
-  <script src="./js/stock.js?v=20261222b"></script>
+  <script src="./js/stock.js?v=20261224a"></script>
   <script src="./js/simulator.js?v=20261221a"></script>
   <script src="./js/body.js?v=20261224a"></script>
-  <script src="./js/meals.js?v=20261222r"></script>
+  <script src="./js/meals.js?v=20261224a"></script>
   <script src="./js/workouts.js?v=20261224a"></script>
   <script src="./js/demo.js?v=20261222b"></script>
   <script type="module" src="./js/cloud.js?v=20261222j"></script>

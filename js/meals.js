@@ -600,23 +600,53 @@ function renderMealsSection() {
 
   if (!listEl || !sumEl) return;
 
-  sumEl.innerHTML = `
-    <div class="rounded-xl bg-slate-50 border border-slate-200/70 p-3">
-      <div class="text-[11px] font-medium text-slate-500">총 칼로리</div>
-      <div class="text-lg font-extrabold text-slate-900 tabular-nums mt-0.5">${totals.calories.toLocaleString()} <span class="text-[11px] font-medium text-slate-400">kcal</span></div>
-    </div>
-    <div class="rounded-xl bg-slate-50 border border-slate-200/70 p-3">
-      <div class="text-[11px] font-medium text-slate-500">단백질</div>
-      <div class="text-lg font-extrabold text-slate-900 tabular-nums mt-0.5">${totals.protein} <span class="text-[11px] font-medium text-slate-400">g</span></div>
-    </div>
-    <div class="rounded-xl bg-slate-50 border border-slate-200/70 p-3">
-      <div class="text-[11px] font-medium text-slate-500">탄수화물</div>
-      <div class="text-lg font-extrabold text-slate-900 tabular-nums mt-0.5">${totals.carbs} <span class="text-[11px] font-medium text-slate-400">g</span></div>
-    </div>
-    <div class="rounded-xl bg-slate-50 border border-slate-200/70 p-3">
-      <div class="text-[11px] font-medium text-slate-500">지방</div>
-      <div class="text-lg font-extrabold text-slate-900 tabular-nums mt-0.5">${totals.fat} <span class="text-[11px] font-medium text-slate-400">g</span></div>
-    </div>`;
+  // 키·몸무게·성별·BMR 기반 일일 권장량 자동 계산
+  const nutGoals = (() => {
+    const hGoals = typeof getRecommendedHabitGoals === 'function' ? getRecommendedHabitGoals(d) : { refWeight: null, proteinGoal: 80 };
+    const sortedB = typeof getSortedBodyLogs === 'function' ? getSortedBodyLogs() : [];
+    const latestB = sortedB.length > 0 ? sortedB[sortedB.length - 1] : null;
+    const w = Number(hGoals.refWeight || latestB?.weight || 70);
+    const h = Number(state?.profile?.height || 170);
+    const isFemale = state?.profile?.gender === 'female';
+    const bmrLog = Number(latestB?.bmr || 0);
+    const bmrEst = (bmrLog >= 800 && bmrLog <= 3500)
+      ? bmrLog
+      : Math.round(10 * w + 6.25 * h - 5 * 35 + (isFemale ? -161 : 5));
+    const minCal = isFemale ? 1200 : 1500;
+    const kcalGoal = Math.max(minCal, Math.round((bmrEst * 1.3 - 500) / 10) * 10);
+    const proteinGoal = Math.max(50, Math.round(Number(hGoals.proteinGoal || w * 1.2)));
+    const fatGoal = Math.max(30, Math.round((kcalGoal * 0.25) / 9));
+    const carbGoal = Math.max(50, Math.round((kcalGoal - proteinGoal * 4 - fatGoal * 9) / 4));
+    return { kcal: kcalGoal, protein: proteinGoal, carbs: carbGoal, fat: fatGoal };
+  })();
+
+  const makeGaugeCard = (label, val, goal, unit, fillCls, overFillCls, pctCls, allowOverGood = false) => {
+    const pctRaw = goal > 0 ? Math.round((val / goal) * 100) : 0;
+    const fillH = Math.max(0, Math.min(100, pctRaw));
+    const isOver = pctRaw > 100 && !allowOverGood;
+    const bgCls = isOver ? overFillCls : fillCls;
+    const displayVal = unit === 'kcal' ? Math.round(val).toLocaleString() : Number(val.toFixed(1));
+    const displayGoal = unit === 'kcal' ? Math.round(goal).toLocaleString() : goal;
+    return `
+      <div class="relative overflow-hidden rounded-xl bg-slate-50 border border-slate-200/80 p-2.5 sm:p-3">
+        <div class="absolute inset-x-0 bottom-0 transition-all duration-500 ease-out pointer-events-none ${bgCls}" style="height:${fillH}%;"></div>
+        <div class="relative z-10">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[10px] sm:text-[11px] font-bold text-slate-600 truncate">${label}</span>
+            <span class="text-[9px] sm:text-[10px] font-extrabold tabular-nums ${isOver ? 'text-rose-600' : pctCls}">${pctRaw}%</span>
+          </div>
+          <div class="text-base sm:text-lg font-extrabold text-slate-900 tabular-nums mt-0.5 leading-tight">${displayVal} <span class="text-[10px] font-medium text-slate-500">${unit}</span></div>
+          <div class="text-[9px] sm:text-[10px] font-semibold text-slate-500 tabular-nums mt-0.5">/ ${displayGoal}${unit}</div>
+        </div>
+      </div>`;
+  };
+
+  sumEl.innerHTML = [
+    makeGaugeCard('총 칼로리', totals.calories, nutGoals.kcal, 'kcal', 'bg-sky-200/55', 'bg-rose-200/60', 'text-sky-700', false),
+    makeGaugeCard('단백질', totals.protein, nutGoals.protein, 'g', 'bg-emerald-200/60', 'bg-emerald-200/60', 'text-emerald-700', true),
+    makeGaugeCard('탄수화물', totals.carbs, nutGoals.carbs, 'g', 'bg-amber-200/55', 'bg-rose-200/60', 'text-amber-700', false),
+    makeGaugeCard('지방', totals.fat, nutGoals.fat, 'g', 'bg-violet-200/55', 'bg-rose-200/60', 'text-violet-700', false)
+  ].join('');
 
   if (meals.length === 0) {
     listEl.innerHTML = `<div class="text-xs text-slate-400 text-center py-8 bg-slate-50/70 rounded-xl border border-dashed border-slate-200">등록된 식단이 없습니다. 사진을 올려 AI로 칼로리를 예측하거나 직접 입력해 보세요.</div>`;
@@ -705,7 +735,11 @@ function renderMealHistoryByDate() {
       <button type="button" onclick="toggleMealHistoryDate('${escapeHtml(ds)}')" class="w-full px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-left hover:bg-slate-50 transition-colors">
         <div class="flex items-center gap-2">
           <span class="text-xs font-extrabold text-slate-900">${escapeHtml(label)}</span>
-          <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-bold">${items.length}끼</span>
+          <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-bold">${(() => {
+            const distinctTypes = new Set(items.map(m => m.type || 'lunch'));
+            const mealCnt = distinctTypes.size || 1;
+            return items.length > mealCnt ? `${mealCnt}끼 · ${items.length}건` : `${mealCnt}끼`;
+          })()}</span>
         </div>
         <div class="flex items-center gap-2.5 text-[11px] font-semibold tabular-nums text-slate-600">
           <strong class="text-slate-900">${t.cal.toLocaleString()} kcal</strong>

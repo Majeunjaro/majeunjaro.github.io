@@ -1720,3 +1720,264 @@ window.addEventListener('DOMContentLoaded', () => { if (typeof applyDashToolbarD
     armGuard();
   });
 })();
+
+
+// =========================================================================
+// 🔔 Web Push 알림 설정 (Cloudflare Worker 연동)
+// =========================================================================
+const MJ_PUSH_WORKER_URL = 'https://majeunjaro-ai-proxy.myongkkoyariong.workers.dev';
+const MJ_PUSH_PREF_KEY = 'mj_push_pref_v1';
+
+function getDefaultPushPrefs() {
+  return {
+    enabled: false,
+    day: true, timeDay: '09:00',
+    eve: true, timeEve: '20:00',
+    stock: true,
+    daily: false, timeDaily: '21:00'
+  };
+}
+
+function loadPushPrefs() {
+  try {
+    const raw = localStorage.getItem(MJ_PUSH_PREF_KEY);
+    return raw ? { ...getDefaultPushPrefs(), ...JSON.parse(raw) } : getDefaultPushPrefs();
+  } catch {
+    return getDefaultPushPrefs();
+  }
+}
+
+function savePushPrefsLocal(prefs) {
+  try { localStorage.setItem(MJ_PUSH_PREF_KEY, JSON.stringify(prefs)); } catch (_) {}
+}
+
+function urlBase64ToUint8Array(base64String) {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const rawData = atob(base64);
+  return Uint8Array.from([...rawData].map(c => c.charCodeAt(0)));
+}
+
+function setPushStatusText(msg, isErr = false) {
+  const el = document.getElementById('push-modal-status');
+  if (!el) return;
+  el.textContent = msg;
+  el.className = `text-[10px] ${isErr ? 'text-rose-600 font-bold' : 'text-slate-500'}`;
+}
+
+function refreshPushModalUi() {
+  const p = loadPushPrefs();
+  const badge = document.getElementById('push-modal-badge');
+  const masterBtn = document.getElementById('push-master-btn');
+  const supported = typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  const active = supported && Notification.permission === 'granted' && Boolean(p.enabled);
+
+  if (badge) {
+    badge.textContent = active ? '켜짐' : '꺼짐';
+    badge.className = `px-1.5 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}`;
+  }
+  if (masterBtn) {
+    masterBtn.textContent = active ? '알림 끄기' : '알림 켜기';
+    masterBtn.className = active
+      ? 'px-3 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-[11px] font-extrabold transition-colors'
+      : 'px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-extrabold transition-colors';
+  }
+  const setChk = (id, v) => { const el = document.getElementById(id); if (el) el.checked = Boolean(v); };
+  const setVal = (id, v) => { const el = document.getElementById(id); if (el && v) el.value = v; };
+  setChk('push-opt-day', p.day);
+  setVal('push-time-day', p.timeDay);
+  setChk('push-opt-eve', p.eve);
+  setVal('push-time-eve', p.timeEve);
+  setChk('push-opt-stock', p.stock);
+  setChk('push-opt-daily', p.daily);
+  setVal('push-time-daily', p.timeDaily);
+
+  if (!supported) {
+    setPushStatusText('이 브라우저는 웹 푸시를 지원하지 않습니다. (iOS는 홈 화면 추가 앱에서 지원)');
+  } else if (Notification.permission === 'denied') {
+    setPushStatusText('브라우저 알림 권한이 차단되어 있어요. 사이트 설정에서 허용해 주세요.', true);
+  }
+}
+
+function toggleAuthModalPushBox(forceOpen = null) {
+  const body = document.getElementById('push-modal-body');
+  const btn = document.getElementById('push-modal-toggle-btn');
+  if (!body) return;
+  const isHidden = body.classList.contains('hidden');
+  const shouldOpen = forceOpen === null ? isHidden : Boolean(forceOpen);
+  if (typeof animateMjFold === 'function') animateMjFold(body, shouldOpen, 260, 200);
+  else body.classList.toggle('hidden', !shouldOpen);
+  if (btn) btn.textContent = shouldOpen ? '접기 ▴' : '설정 ▾';
+  if (shouldOpen) refreshPushModalUi();
+}
+
+function openPushNotifSettings() {
+  const authModal = document.getElementById('auth-modal');
+  if (authModal) authModal.classList.remove('hidden');
+  toggleAuthModalPushBox(true);
+  setTimeout(() => {
+    document.getElementById('auth-modal-push-box')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, 120);
+}
+
+function collectPushScheduleSnapshot() {
+  const sortedInj = typeof getSortedInjections === 'function' ? getSortedInjections() : [];
+  const lastInj = sortedInj.length > 0 ? sortedInj[sortedInj.length - 1] : null;
+  const interval = Math.max(1, Number(state?.regimen?.interval || 7));
+  const dose = Number(state?.regimen?.dose || 5);
+  const nextDate = lastInj ? addDays(lastInj.date, interval) : null;
+  const prevSite = lastInj?.site && typeof normalizeSiteLabel === 'function' ? normalizeSiteLabel(lastInj.site) : '';
+  const byDose = state?.penStock?.byDose || {};
+  const stockPens = Object.values(byDose).reduce((s, v) => s + Math.max(0, Number(v) || 0), 0);
+  return { nextDate, dose, interval, prevSite, stockPens, tzOffsetMin: 540 };
+}
+
+function readPushPrefsFromDom() {
+  const prev = loadPushPrefs();
+  return {
+    ...prev,
+    day: Boolean(document.getElementById('push-opt-day')?.checked),
+    timeDay: document.getElementById('push-time-day')?.value || '09:00',
+    eve: Boolean(document.getElementById('push-opt-eve')?.checked),
+    timeEve: document.getElementById('push-time-eve')?.value || '20:00',
+    stock: Boolean(document.getElementById('push-opt-stock')?.checked),
+    daily: Boolean(document.getElementById('push-opt-daily')?.checked),
+    timeDaily: document.getElementById('push-time-daily')?.value || '21:00'
+  };
+}
+
+async function syncPushSubscriptionToWorker(subscription, prefs) {
+  const schedule = collectPushScheduleSnapshot();
+  const res = await fetch(`${MJ_PUSH_WORKER_URL}/push/subscribe`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ subscription, prefs, schedule })
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json().catch(() => ({ ok: true }));
+}
+
+async function togglePushSubscription() {
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+    showToast('이 브라우저에서는 웹 푸시를 지원하지 않습니다.', 'error');
+    refreshPushModalUi();
+    return;
+  }
+  const curPrefs = readPushPrefsFromDom();
+  const isCurrentlyActive = curPrefs.enabled && Notification.permission === 'granted';
+
+  if (isCurrentlyActive) {
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.getSubscription();
+      if (sub) {
+        await fetch(`${MJ_PUSH_WORKER_URL}/push/unsubscribe`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ endpoint: sub.endpoint })
+        }).catch(() => {});
+        await sub.unsubscribe().catch(() => {});
+      }
+    } catch (_) {}
+    const nextPrefs = { ...curPrefs, enabled: false };
+    savePushPrefsLocal(nextPrefs);
+    refreshPushModalUi();
+    setPushStatusText('이 기기의 푸시 알림을 껐습니다.');
+    showToast('푸시 알림을 껐습니다.');
+    return;
+  }
+
+  try {
+    setPushStatusText('알림 권한 확인 중...');
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') {
+      setPushStatusText('알림 권한이 허용되지 않았습니다. 브라우저 설정에서 허용해 주세요.', true);
+      refreshPushModalUi();
+      return;
+    }
+    setPushStatusText('푸시 서버 연결 중...');
+    const keyRes = await fetch(`${MJ_PUSH_WORKER_URL}/push/public-key`);
+    if (!keyRes.ok) throw new Error('WORKER_NOT_READY');
+    const keyJson = await keyRes.json();
+    const publicKey = String(keyJson?.publicKey || '').trim();
+    if (!publicKey) throw new Error('NO_VAPID_KEY');
+
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(publicKey)
+      });
+    }
+    const nextPrefs = { ...curPrefs, enabled: true };
+    await syncPushSubscriptionToWorker(sub, nextPrefs);
+    savePushPrefsLocal(nextPrefs);
+    refreshPushModalUi();
+    setPushStatusText('✅ 푸시 알림이 켜졌습니다! (다음 투약일·재고 자동 연동)');
+    showToast('푸시 알림이 활성화되었습니다!');
+  } catch (err) {
+    if (err?.message === 'WORKER_NOT_READY' || err?.message === 'NO_VAPID_KEY') {
+      setPushStatusText('Cloudflare Worker 푸시 키(VAPID) 설정이 아직 필요합니다.', true);
+      showToast('푸시 서버(VAPID 키) 설정이 먼저 필요해요.', 'error');
+    } else {
+      setPushStatusText(`푸시 활성화 실패: ${err?.message || '연결 오류'}`, true);
+      showToast('푸시 알림 설정 중 오류가 발생했습니다.', 'error');
+    }
+  }
+}
+
+async function savePushPrefsAndSync() {
+  const prefs = readPushPrefsFromDom();
+  savePushPrefsLocal(prefs);
+  if (!prefs.enabled || !('serviceWorker' in navigator) || Notification.permission !== 'granted') return;
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.getSubscription();
+    if (sub) {
+      await syncPushSubscriptionToWorker(sub, prefs);
+      setPushStatusText('✅ 알림 설정이 서버에 저장되었습니다.');
+    }
+  } catch (_) {
+    setPushStatusText('설정 저장 중 서버 연결에 실패했습니다.', true);
+  }
+}
+
+async function sendTestPushNotification() {
+  if (!('serviceWorker' in navigator) || !('Notification' in window)) {
+    showToast('이 기기에서는 알림을 지원하지 않습니다.', 'error');
+    return;
+  }
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.getSubscription();
+    if (sub) {
+      const res = await fetch(`${MJ_PUSH_WORKER_URL}/push/test`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ subscription: sub })
+      });
+      if (res.ok) {
+        setPushStatusText('✅ 테스트 푸시를 발송했습니다! 잠시 후 상단 알림을 확인하세요.');
+        showToast('테스트 푸시를 보냈습니다!');
+        return;
+      }
+    }
+    if (Notification.permission === 'granted') {
+      await reg.showNotification('마즌자로 테스트 알림', {
+        body: '알림이 정상적으로 표시되고 있어요!',
+        icon: './icon-192.png',
+        badge: './icon-192.png'
+      });
+      setPushStatusText('✅ 기기 로컬 테스트 알림을 표시했습니다.');
+    } else {
+      setPushStatusText('먼저 [알림 켜기]를 눌러 권한을 허용해 주세요.', true);
+    }
+  } catch (_) {
+    setPushStatusText('테스트 알림 발송에 실패했습니다.', true);
+  }
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  if (typeof refreshPushModalUi === 'function') refreshPushModalUi();
+});

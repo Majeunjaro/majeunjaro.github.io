@@ -1,15 +1,13 @@
-// 마즌자로 (https://majeunjaro.github.io/) PWA Service Worker v2
-// 모바일(크롬·삼성인터넷) 앱 실행 시 멈춤 현상을 방지하기 위해
-// 구버전 캐시를 모두 정리하고 네트워크 요청을 안전하게 통과시킵니다.
+// 마즌자로 (https://majeunjaro.github.io/) PWA Service Worker v6
+// - 구버전 캐시 정리 + 네트워크 우선
+// - Web Push 알림 수신 및 클릭 시 해당 탭 바로 이동
 
-const CACHE_NAME = 'majeunjaro-pwa-v5';
+const CACHE_NAME = 'majeunjaro-pwa-v6';
 
-// 1. 설치 즉시 활성화
 self.addEventListener('install', () => {
   self.skipWaiting();
 });
 
-// 2. 활성화 시 이전 버전 캐시 전부 삭제 (먹통/멈춤 원인 제거)
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
@@ -18,7 +16,6 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// 3. 네트워크 우선 패스스루 (오프라인일 때만 간단히 응답)
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
@@ -28,5 +25,41 @@ self.addEventListener('fetch', (event) => {
 
   event.respondWith(
     fetch(req).catch(() => caches.match(req))
+  );
+});
+
+// Web Push 수신
+self.addEventListener('push', (event) => {
+  let payload = {};
+  try {
+    payload = event.data ? event.data.json() : {};
+  } catch (_) {
+    payload = { title: '마즌자로 알림', body: event.data ? event.data.text() : '투약·기록을 확인해 보세요.' };
+  }
+  const title = payload.title || '마즌자로 알림';
+  const options = {
+    body: payload.body || '오늘의 투약·기록을 확인해 보세요.',
+    icon: './icon-192.png',
+    badge: './icon-192.png',
+    tag: payload.tag || 'majeunjaro-push',
+    renotify: true,
+    data: { url: payload.url || './' }
+  };
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+// 알림 클릭 시 앱 포커스 또는 새 창 열기
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const targetUrl = event.notification?.data?.url || './';
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+      for (const c of clients) {
+        if (c.url.includes(self.location.origin) && 'focus' in c) {
+          return c.focus();
+        }
+      }
+      if (self.clients.openWindow) return self.clients.openWindow(targetUrl);
+    })
   );
 });

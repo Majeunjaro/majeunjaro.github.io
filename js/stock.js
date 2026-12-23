@@ -1282,7 +1282,8 @@ function renderStock() {
       <div class="text-slate-700"><strong>${rm.summaryLabel} (총 ${rm.totalPens}개 · ${rm.totalMg}mg)</strong> · 완주 예정 <strong class="text-indigo-700">${rm.endDate}</strong> (총 ${rm.totalDays}일)</div>
       <div id="pf-roadmap-actions-wrap" class="flex items-center gap-1.5 flex-wrap${state.roadmapSource === 'both' ? ' hidden' : ''}">
         <button type="button" onclick="openRoadmapInSimulator()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold transition-colors">📈 플랜 A로 비교 시뮬레이션</button>
-        <button type="button" onclick="downloadRoadmapIcs()" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold transition-colors">📅 전체 로드맵 캘린더 등록 (.ics)</button>
+        <button type="button" onclick="openPushNotifSettings()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold transition-colors">🔔 푸시 알림 설정</button>
+        <button type="button" onclick="downloadRoadmapIcs()" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold transition-colors">📅 로드맵 캘린더 (.ics)</button>
       </div>
     </div>`;
 }

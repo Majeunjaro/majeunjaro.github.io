@@ -1050,10 +1050,15 @@ function buildClinicReportData(rangeDays) {
       ? `직접 설정 (${cutoffDate || '처음'} ~ ${endDate})`
       : (rangeDays > 0 ? `최근 ${Math.round(rangeDays / 7)}주 (${cutoffDate} ~ ${today})` : '전체 기록 기간');
 
+  const totalRangeDays = (cutoffDate && endDate && endDate >= cutoffDate)
+    ? Math.max(1, Math.round(diffDays(endDate, cutoffDate)) + 1)
+    : (allBody.length >= 2 ? Math.max(1, Math.round(diffDays(allBody[allBody.length - 1].date, allBody[0].date)) + 1) : 0);
+
   return {
     today,
     cutoffDate,
     endDate,
+    totalRangeDays,
     rangeLabel,
     allInjCount: allInj.length,
     filteredInj,
@@ -1204,7 +1209,7 @@ function renderClinicReportContent() {
     <!-- 2. 체중 및 체성분 변화 -->
     <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3.5 space-y-2">
       <div class="flex items-center justify-between">
-        <span class="font-extrabold text-slate-900 text-sm">2. 체중 · 체성분 변화 (${d.filteredBody.length}일 측정)</span>
+        <span class="font-extrabold text-slate-900 text-sm">2. 체중 · 체성분 변화 (${d.totalRangeDays > 0 && d.totalRangeDays >= d.filteredBody.length ? `${d.totalRangeDays}일 중 ${d.filteredBody.length}일 측정` : `${d.filteredBody.length}일 측정`})</span>
         ${state.goalWeight ? `<span class="text-[11px] font-bold text-indigo-600">목표 체중 ${state.goalWeight}kg</span>` : ''}
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1419,7 +1424,8 @@ function renderClinicReportCardCanvas() {
 
   ctx.fillStyle = '#0f172a';
   ctx.font = `800 23px ${fontFam}`;
-  ctx.fillText(`2. 체중 · 체성분 변화 (${d.filteredBody.length}일 측정)`, pad + 26, y + 38);
+  const measureTxt = d.totalRangeDays > 0 && d.totalRangeDays >= d.filteredBody.length ? `${d.totalRangeDays}일 중 ${d.filteredBody.length}일 측정` : `${d.filteredBody.length}일 측정`;
+  ctx.fillText(`2. 체중 · 체성분 변화 (${measureTxt})`, pad + 26, y + 38);
 
   if (state.goalWeight) {
     ctx.fillStyle = accent;
