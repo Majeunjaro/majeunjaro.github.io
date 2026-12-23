@@ -1178,10 +1178,23 @@ function getNavGroupForTab(tabId) {
   return 'dashboard';
 }
 
+function getRoundedNowTimeStr(stepMin = 5) {
+  const now = new Date();
+  const totalMin = Math.round((now.getHours() * 60 + now.getMinutes()) / stepMin) * stepMin;
+  const wrapped = ((totalMin % 1440) + 1440) % 1440;
+  const h = String(Math.floor(wrapped / 60)).padStart(2, '0');
+  const m = String(wrapped % 60).padStart(2, '0');
+  return `${h}:${m}`;
+}
+
 function switchTab(tabId) {
   if (tabId === 'meds') tabId = state.lastMedsTab || 'injections';
   if (tabId === 'health') tabId = state.lastHealthTab || 'body';
   state.activeTab = tabId;
+  if (tabId === 'injections') {
+    const injTimeEl = document.getElementById('inj-time');
+    if (injTimeEl) injTimeEl.value = getRoundedNowTimeStr(5);
+  }
   if (typeof window.mjArmBackGuard === 'function') window.mjArmBackGuard();
   const group = getNavGroupForTab(tabId);
   if (group === 'meds') state.lastMedsTab = tabId;
@@ -1268,6 +1281,8 @@ function initApp() {
     const today = getTodayStr();
     const injDateEl = document.getElementById('inj-date'), bodyDateEl = document.getElementById('body-date'), injDoseEl = document.getElementById('inj-dose');
     if (injDateEl) injDateEl.value = today;
+    const injTimeEl = document.getElementById('inj-time');
+    if (injTimeEl) injTimeEl.value = getRoundedNowTimeStr(5);
     if (bodyDateEl) bodyDateEl.value = today;
     if (injDoseEl) injDoseEl.innerHTML = DOSES.map(d => `<option value="${d}" ${d === state.regimen.dose ? 'selected' : ''}>${d} mg</option>`).join('');
     renderAdSlots();

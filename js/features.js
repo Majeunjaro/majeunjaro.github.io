@@ -384,11 +384,24 @@ function renderCostTracker(skipInputRebuild = false) {
   const curPenPrice = getLatestUnitPriceForDose(cfg, regDose);
   const monthlyAvg = curPenPrice > 0 ? (curPenPrice + (purchases.length > 0 ? 0 : cfg.consultFee)) * (30 / regInt) : 0;
 
-  // Weight loss cost per 1kg
+  // Weight loss cost per 1kg (첫 투약 후 기준 고정)
   const bLogs = (typeof state !== 'undefined' && Array.isArray(state.bodyLogs))
     ? [...state.bodyLogs].filter(b => Number(b.weight) > 0).sort((a, b) => new Date(a.date) - new Date(b.date))
     : [];
-  const lossKg = bLogs.length >= 2 ? (Number(bLogs[0].weight) - Number(bLogs[bLogs.length - 1].weight)) : 0;
+  const sInj = typeof getSortedInjections === 'function' ? getSortedInjections() : [];
+  let scopedBLogs = bLogs;
+  let lossPrefix = '누적';
+  if (sInj.length > 0 && bLogs.length > 0) {
+    const firstInjDate = sInj[0].date;
+    const onOrAfter = bLogs.filter(b => b.date >= firstInjDate);
+    const beforeClose = bLogs.filter(b => b.date < firstInjDate);
+    const candidate = beforeClose.length > 0 ? [beforeClose[beforeClose.length - 1], ...onOrAfter] : onOrAfter;
+    if (candidate.length >= 2) {
+      scopedBLogs = candidate;
+      lossPrefix = '첫 투약 후';
+    }
+  }
+  const lossKg = scopedBLogs.length >= 2 ? (Number(scopedBLogs[0].weight) - Number(scopedBLogs[scopedBLogs.length - 1].weight)) : 0;
   const costPerKg = (lossKg > 0.1 && totalSpent > 0) ? (totalSpent / lossKg) : 0;
 
   // FIX: Stock value reads state.penStock.byDose properly!
@@ -411,7 +424,7 @@ function renderCostTracker(skipInputRebuild = false) {
   setTxt('cost-kpi-monthly', monthlyAvg > 0 ? formatKrw(monthlyAvg) : '-');
   setTxt('cost-kpi-monthly-sub', `${regDose}mg · ${regInt}일 주기 환산`);
   setTxt('cost-kpi-perkg', costPerKg > 0 ? formatKrw(costPerKg) : '-');
-  setTxt('cost-kpi-perkg-sub', lossKg > 0.1 ? `누적 -${lossKg.toFixed(1)}kg 기준` : '체중 감량 기록 2건+ 필요');
+  setTxt('cost-kpi-perkg-sub', lossKg > 0.1 ? `${lossPrefix} -${lossKg.toFixed(1)}kg 기준` : (sInj.length > 0 ? '첫 투약 후 감량 기록 2건+ 필요' : '체중 감량 기록 2건+ 필요'));
   // 펜 1개당 가격 (원화) — 현재 용량 최근 구매 단가 또는 기본 단가
   let latestPerPen = 0;
   let latestPerPenSub = `${regDose}mg 기본 단가 기준`;
