@@ -439,6 +439,68 @@ function renderCostTracker(skipInputRebuild = false) {
   setTxt('cost-kpi-perpen', latestPerPen > 0 ? formatKrw(latestPerPen) : '-');
   setTxt('cost-kpi-perpen-sub', latestPerPen > 0 ? latestPerPenSub : '단가 또는 구매 기록 필요');
 
+  // 목표 체중까지 예상 기간 & 필요한 펜 수 (첫 투약 후 감량 페이스 기준)
+  const goalW = Number(state?.goalWeight || 0);
+  const curW = bLogs.length > 0 ? Number(bLogs[bLogs.length - 1].weight || 0) : 0;
+  let etaVal = '-';
+  let etaSub = '현재 감량 페이스 기준';
+  let pensVal = '-';
+  let pensSub = `${regInt}일 주기 기준`;
+
+  if (!(goalW > 0)) {
+    etaVal = '목표 미설정';
+    etaSub = '프로필에서 목표 체중 입력';
+    pensVal = '-';
+    pensSub = '목표 체중 설정 후 계산';
+  } else if (!(curW > 0)) {
+    etaVal = '-';
+    etaSub = '현재 체중 기록 필요';
+    pensVal = '-';
+    pensSub = '체중 기록 후 계산';
+  } else {
+    const remainKg = curW - goalW;
+    if (remainKg <= 0.1) {
+      etaVal = '목표 달성!';
+      etaSub = `목표 ${goalW.toFixed(1)}kg 도달`;
+      pensVal = '0펜';
+      pensSub = '추가 감량 불필요';
+    } else {
+      const spanDays = scopedBLogs.length >= 2
+        ? Math.max(1, Math.round(typeof diffDays === 'function'
+          ? diffDays(scopedBLogs[scopedBLogs.length - 1].date, scopedBLogs[0].date)
+          : (new Date(scopedBLogs[scopedBLogs.length - 1].date) - new Date(scopedBLogs[0].date)) / 86400000))
+        : 0;
+      const lossPerDay = (spanDays > 0 && lossKg > 0.1) ? (lossKg / spanDays) : 0;
+      if (lossPerDay <= 0) {
+        etaVal = '-';
+        etaSub = `${lossPrefix} 감량 기록 부족`;
+        pensVal = '-';
+        pensSub = '감량 추이 확인 후 계산';
+      } else {
+        const estDays = Math.ceil(remainKg / lossPerDay);
+        const lossPerWeek = lossPerDay * 7;
+        const estWeeks = Math.max(1, Math.round(estDays / 7));
+        const estMonths = (estDays / 30.44).toFixed(1);
+        etaVal = estDays < 14 ? `약 ${estDays}일` : `약 ${estWeeks}주 (${estMonths}개월)`;
+        etaSub = `${lossPrefix} 주당 -${lossPerWeek.toFixed(1)}kg 기준`;
+
+        const estPens = Math.max(1, Math.ceil(estDays / regInt));
+        pensVal = `약 ${estPens}펜`;
+        if (stockPens >= estPens) {
+          pensSub = `보유 ${stockPens}펜으로 충분`;
+        } else if (stockPens > 0) {
+          pensSub = `보유 ${stockPens}펜 · ${estPens - stockPens}펜 추가 필요`;
+        } else {
+          pensSub = `${regInt}일 주기 · 잔여 ${remainKg.toFixed(1)}kg 기준`;
+        }
+      }
+    }
+  }
+  setTxt('cost-kpi-goal-eta', etaVal);
+  setTxt('cost-kpi-goal-eta-sub', etaSub);
+  setTxt('cost-kpi-goal-pens', pensVal);
+  setTxt('cost-kpi-goal-pens-sub', pensSub);
+
   // Render purchase history list
   const listEl = document.getElementById('cost-purchase-list');
   if (listEl) {

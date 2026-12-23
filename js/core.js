@@ -1187,6 +1187,39 @@ function getRoundedNowTimeStr(stepMin = 5) {
   return `${h}:${m}`;
 }
 
+function openQuickRecordTarget(type) {
+  if (type === 'body') {
+    switchTab('body');
+    if (typeof switchBodySubtab === 'function') switchBodySubtab('records');
+    if (typeof toggleUiFold === 'function') {
+      toggleUiFold('body-form-fold-body', 'body-form-toggle-label', '접기 ▴', '＋ 기록하기 ▾', true);
+    }
+    setTimeout(() => {
+      document.getElementById('body-form-fold-body')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const inp = document.getElementById('body-weight');
+      if (inp) { try { inp.focus({ preventScroll: true }); } catch (_) {} }
+    }, 120);
+  } else if (type === 'meals') {
+    switchTab('meals');
+    if (typeof switchMealsSubtab === 'function') switchMealsSubtab('meals');
+    if (typeof toggleUiFold === 'function') {
+      toggleUiFold('meal-input-fold-body', 'meal-input-toggle-label', '접기 ▴', '＋ 식단 추가 ▾', true);
+    }
+    setTimeout(() => {
+      document.getElementById('meal-input-fold-body')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 120);
+  } else if (type === 'workouts') {
+    if (typeof openWorkoutsTabDirect === 'function') openWorkoutsTabDirect();
+    else switchTab('meals');
+    if (typeof toggleUiFold === 'function') {
+      toggleUiFold('workout-input-fold-body', 'workout-input-toggle-label', '입력 폼 접기 ▴', '＋ 운동 기록 추가 (캡처 AI · 직접 등록) ▾', true);
+    }
+    setTimeout(() => {
+      document.getElementById('workout-input-fold-body')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 120);
+  }
+}
+
 function switchTab(tabId) {
   if (tabId === 'meds') tabId = state.lastMedsTab || 'injections';
   if (tabId === 'health') tabId = state.lastHealthTab || 'body';
