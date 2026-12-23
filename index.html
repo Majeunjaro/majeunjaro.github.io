@@ -1563,16 +1563,31 @@
               <span id="stock-add-cost-toggle-label" class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-indigo-200 text-[11px] font-extrabold text-indigo-700 shadow-xs">입력 열기 ▾</span>
             </button>
             <div id="stock-add-cost-panel" class="hidden mt-2.5 pt-2 border-t border-indigo-100">
-            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
-              <input id="stock-add-date" type="date" onchange="updateFxPreview('stock')" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-bold text-slate-800" />
-              <select id="stock-add-currency" onchange="updateFxPreview('stock')" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-bold text-slate-800">
-                <option value="KRW">🇰🇷 원 (KRW)</option>
-                <option value="JPY">🇯🇵 엔 (JPY ¥)</option>
-                <option value="CNY">🇨🇳 위안 (CNY)</option>
-              </select>
-              <input id="stock-add-price" type="number" inputmode="decimal" min="0" placeholder="총 결제 금액" oninput="updateFxPreview('stock')" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-bold text-slate-900" />
-              <input id="stock-add-consult" type="number" inputmode="numeric" min="0" placeholder="진료비(원·선택)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-bold text-slate-900" />
-              <input id="stock-add-memo" type="text" placeholder="메모(예: 오사카, 상하이)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-medium text-slate-800" />
+            <div class="space-y-2 text-xs">
+              <label class="flex items-center gap-3">
+                <span class="w-24 shrink-0 font-extrabold text-slate-700">구매일</span>
+                <input id="stock-add-date" type="date" onchange="updateFxPreview('stock')" class="flex-1 min-w-0 px-3 py-2 rounded-lg border border-slate-300 bg-white font-bold text-slate-800" />
+              </label>
+              <label class="flex items-center gap-3">
+                <span class="w-24 shrink-0 font-extrabold text-slate-700">통화</span>
+                <select id="stock-add-currency" onchange="updateFxPreview('stock')" class="flex-1 min-w-0 px-3 py-2 rounded-lg border border-slate-300 bg-white font-bold text-slate-800">
+                  <option value="KRW">🇰🇷 원 (KRW)</option>
+                  <option value="JPY">🇯🇵 엔 (JPY ¥)</option>
+                  <option value="CNY">🇨🇳 위안 (CNY)</option>
+                </select>
+              </label>
+              <label class="flex items-center gap-3">
+                <span class="w-24 shrink-0 font-extrabold text-slate-700">총 결제 금액</span>
+                <input id="stock-add-price" type="number" inputmode="decimal" min="0" placeholder="결제 금액 입력" oninput="updateFxPreview('stock')" class="flex-1 min-w-0 px-3 py-2 rounded-lg border border-slate-300 bg-white font-bold text-slate-900" />
+              </label>
+              <label class="flex items-center gap-3">
+                <span class="w-24 shrink-0 font-extrabold text-slate-700">진료비</span>
+                <input id="stock-add-consult" type="number" inputmode="numeric" min="0" placeholder="선택 입력 (원)" class="flex-1 min-w-0 px-3 py-2 rounded-lg border border-slate-300 bg-white font-bold text-slate-900" />
+              </label>
+              <label class="flex items-center gap-3">
+                <span class="w-24 shrink-0 font-extrabold text-slate-700">메모</span>
+                <input id="stock-add-memo" type="text" placeholder="예: 오사카, 상하이" class="flex-1 min-w-0 px-3 py-2 rounded-lg border border-slate-300 bg-white font-medium text-slate-800" />
+              </label>
             </div>
             <div id="stock-fx-preview" class="hidden mt-2 px-2.5 py-1.5 rounded-lg bg-indigo-50 border border-indigo-200 text-[11px] font-extrabold text-indigo-800"></div>
             <p class="text-[10px] text-slate-500 mt-1.5">금액을 적은 뒤 위 수량(<strong>+1 / +2 / +1박스 / +3달 / 직접 입고</strong>) 버튼을 누르면 선택한 날짜의 과거 환율로 환산되어 <strong>[💰 약값 · 비용]</strong>에 자동 기록됩니다. (비워두면 재고만 추가)</p>
@@ -2096,31 +2111,53 @@
         <!-- 건별 구매 기록 별도 추가 -->
         <div class="rounded-2xl bg-indigo-50/40 border border-indigo-200/80 p-3.5 space-y-2.5">
           <div class="text-xs font-extrabold text-indigo-950">➕ 구매 기록 별도 추가 (과거 구매 · 퀵펜 · 해외 직구)</div>
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-            <input id="pur-date" type="date" onchange="updateFxPreview('pur')" class="px-2.5 py-2 rounded-lg border border-slate-300 bg-white font-bold text-slate-800" />
-            <select id="pur-pentype" class="px-2.5 py-2 rounded-lg border border-slate-300 bg-white font-bold text-slate-800">
-              <option value="prefilled">프리필드 펜</option>
-              <option value="kwikpen">퀵펜 (중국 등)</option>
-            </select>
-            <select id="pur-dose" class="px-2.5 py-2 rounded-lg border border-slate-300 bg-white font-bold text-slate-800">
-              <option value="2.5">2.5mg</option>
-              <option value="5" selected>5mg</option>
-              <option value="7.5">7.5mg</option>
-              <option value="10">10mg</option>
-              <option value="12.5">12.5mg</option>
-              <option value="15">15mg</option>
-            </select>
-            <input id="pur-qty" type="number" min="1" value="4" placeholder="펜 개수(예: 4)" class="px-2.5 py-2 rounded-lg border border-slate-300 bg-white font-bold text-slate-900" />
-          </div>
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-            <select id="pur-currency" onchange="updateFxPreview('pur')" class="px-2.5 py-2 rounded-lg border border-slate-300 bg-white font-bold text-slate-800">
-              <option value="KRW">🇰🇷 원 (KRW)</option>
-              <option value="JPY">🇯🇵 엔 (JPY ¥)</option>
-              <option value="CNY">🇨🇳 위안 (CNY)</option>
-            </select>
-            <input id="pur-amount" type="number" oninput="updateFxPreview('pur')" inputmode="decimal" min="0" placeholder="총 결제 금액" class="px-2.5 py-2 rounded-lg border border-slate-300 bg-white font-bold text-slate-900" />
-            <input id="pur-consult" type="number" inputmode="numeric" min="0" placeholder="진료비(원·선택)" class="px-2.5 py-2 rounded-lg border border-slate-300 bg-white font-bold text-slate-900" />
-            <input id="pur-memo" type="text" placeholder="메모(예: 상하이, 오사카)" class="px-2.5 py-2 rounded-lg border border-slate-300 bg-white font-medium text-slate-800" />
+          <div class="space-y-2 text-xs">
+            <label class="flex items-center gap-3">
+              <span class="w-24 shrink-0 font-extrabold text-slate-700">구매일</span>
+              <input id="pur-date" type="date" onchange="updateFxPreview('pur')" class="flex-1 min-w-0 px-3 py-2 rounded-lg border border-slate-300 bg-white font-bold text-slate-800" />
+            </label>
+            <label class="flex items-center gap-3">
+              <span class="w-24 shrink-0 font-extrabold text-slate-700">펜 유형</span>
+              <select id="pur-pentype" class="flex-1 min-w-0 px-3 py-2 rounded-lg border border-slate-300 bg-white font-bold text-slate-800">
+                <option value="prefilled">프리필드 펜</option>
+                <option value="kwikpen">퀵펜 (중국 등)</option>
+              </select>
+            </label>
+            <label class="flex items-center gap-3">
+              <span class="w-24 shrink-0 font-extrabold text-slate-700">용량</span>
+              <select id="pur-dose" class="flex-1 min-w-0 px-3 py-2 rounded-lg border border-slate-300 bg-white font-bold text-slate-800">
+                <option value="2.5">2.5mg</option>
+                <option value="5" selected>5mg</option>
+                <option value="7.5">7.5mg</option>
+                <option value="10">10mg</option>
+                <option value="12.5">12.5mg</option>
+                <option value="15">15mg</option>
+              </select>
+            </label>
+            <label class="flex items-center gap-3">
+              <span class="w-24 shrink-0 font-extrabold text-slate-700">수량</span>
+              <input id="pur-qty" type="number" min="1" value="4" placeholder="펜 개수(예: 4)" class="flex-1 min-w-0 px-3 py-2 rounded-lg border border-slate-300 bg-white font-bold text-slate-900" />
+            </label>
+            <label class="flex items-center gap-3">
+              <span class="w-24 shrink-0 font-extrabold text-slate-700">통화</span>
+              <select id="pur-currency" onchange="updateFxPreview('pur')" class="flex-1 min-w-0 px-3 py-2 rounded-lg border border-slate-300 bg-white font-bold text-slate-800">
+                <option value="KRW">🇰🇷 원 (KRW)</option>
+                <option value="JPY">🇯🇵 엔 (JPY ¥)</option>
+                <option value="CNY">🇨🇳 위안 (CNY)</option>
+              </select>
+            </label>
+            <label class="flex items-center gap-3">
+              <span class="w-24 shrink-0 font-extrabold text-slate-700">총 결제 금액</span>
+              <input id="pur-amount" type="number" oninput="updateFxPreview('pur')" inputmode="decimal" min="0" placeholder="결제 금액 입력" class="flex-1 min-w-0 px-3 py-2 rounded-lg border border-slate-300 bg-white font-bold text-slate-900" />
+            </label>
+            <label class="flex items-center gap-3">
+              <span class="w-24 shrink-0 font-extrabold text-slate-700">진료비</span>
+              <input id="pur-consult" type="number" inputmode="numeric" min="0" placeholder="선택 입력 (원)" class="flex-1 min-w-0 px-3 py-2 rounded-lg border border-slate-300 bg-white font-bold text-slate-900" />
+            </label>
+            <label class="flex items-center gap-3">
+              <span class="w-24 shrink-0 font-extrabold text-slate-700">메모</span>
+              <input id="pur-memo" type="text" placeholder="예: 상하이, 오사카" class="flex-1 min-w-0 px-3 py-2 rounded-lg border border-slate-300 bg-white font-medium text-slate-800" />
+            </label>
           </div>
           <div id="pur-fx-preview" class="hidden px-2.5 py-1.5 rounded-lg bg-indigo-50 border border-indigo-200 text-[11px] font-extrabold text-indigo-800"></div>
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -3697,6 +3734,7 @@
       <div class="px-5 py-2.5 border-b border-slate-100 bg-white flex flex-col gap-2">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="inline-flex flex-wrap bg-slate-100 p-0.5 rounded-lg text-xs">
+            <button type="button" data-clinic-range="since_inj" onclick="setClinicReportRange('since_inj')" class="clinic-range-btn px-2.5 sm:px-3 py-1 rounded-md font-bold transition-all">첫 투약 후</button>
             <button type="button" data-clinic-range="28" onclick="setClinicReportRange(28)" class="clinic-range-btn px-2.5 sm:px-3 py-1 rounded-md font-bold transition-all">최근 4주</button>
             <button type="button" data-clinic-range="56" onclick="setClinicReportRange(56)" class="clinic-range-btn px-2.5 sm:px-3 py-1 rounded-md font-bold transition-all">최근 8주</button>
             <button type="button" data-clinic-range="0" onclick="setClinicReportRange(0)" class="clinic-range-btn px-2.5 sm:px-3 py-1 rounded-md font-bold transition-all">전체 기간</button>
@@ -4060,14 +4098,15 @@
       <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
         <div>
           <h4 class="font-bold text-slate-900 text-base">📊 공유 · 인증 카드</h4>
-          <p class="text-[11px] text-slate-500 mt-0.5">주간 요약과 누적 감량 인증 카드를 한곳에서 저장·공유하세요.</p>
+          <p class="text-[11px] text-slate-500 mt-0.5">주간 요약 · 첫 투약 후 · 누적 전체 카드를 한곳에서 저장·공유하세요.</p>
         </div>
         <button type="button" onclick="closeReportCardModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 font-bold">✕</button>
       </div>
 
       <div class="flex bg-slate-100 p-1 rounded-xl gap-1">
-        <button id="card-modal-tab-weekly" type="button" onclick="switchUnifiedCardModalTab('weekly')" class="flex-1 py-1.5 px-3 rounded-lg text-xs font-extrabold bg-white text-slate-900 shadow-xs transition-all">📅 최근 7일 주간 카드</button>
-        <button id="card-modal-tab-report" type="button" onclick="switchUnifiedCardModalTab('report')" class="flex-1 py-1.5 px-3 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-700 transition-all">🏆 누적 감량 인증 카드</button>
+        <button id="card-modal-tab-weekly" type="button" onclick="switchUnifiedCardModalTab('weekly')" class="flex-1 py-1.5 px-2 rounded-lg text-[11px] sm:text-xs font-extrabold bg-white text-slate-900 shadow-xs transition-all whitespace-nowrap">📅 최근 7일</button>
+        <button id="card-modal-tab-since-inj" type="button" onclick="switchUnifiedCardModalTab('since_inj')" class="flex-1 py-1.5 px-2 rounded-lg text-[11px] sm:text-xs font-bold text-slate-500 hover:text-slate-700 transition-all whitespace-nowrap">💉 첫 투약 후</button>
+        <button id="card-modal-tab-report" type="button" onclick="switchUnifiedCardModalTab('report')" class="flex-1 py-1.5 px-2 rounded-lg text-[11px] sm:text-xs font-bold text-slate-500 hover:text-slate-700 transition-all whitespace-nowrap">🏆 누적 전체</button>
       </div>
 
       <div id="card-modal-panel-weekly" class="space-y-3">
@@ -4123,12 +4162,12 @@
   <!-- =========================================================================
        분리된 7개 자바스크립트 모듈 로드 (순서 유지 · 캐시 방지 버전 적용)
        ========================================================================= -->
-  <script src="./js/core.js?v=20261223a"></script>
-  <script src="./js/dashboard.js?v=20261222h"></script>
+  <script src="./js/core.js?v=20261223b"></script>
+  <script src="./js/dashboard.js?v=20261223a"></script>
   <script src="./js/injections.js?v=20261222b"></script>
   <script src="./js/stock.js?v=20261222b"></script>
   <script src="./js/simulator.js?v=20261221a"></script>
-  <script src="./js/body.js?v=20261222q"></script>
+  <script src="./js/body.js?v=20261223a"></script>
   <script src="./js/meals.js?v=20261222r"></script>
   <script src="./js/workouts.js?v=20261222o"></script>
   <script src="./js/demo.js?v=20261222b"></script>

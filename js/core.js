@@ -1182,6 +1182,7 @@ function switchTab(tabId) {
   if (tabId === 'meds') tabId = state.lastMedsTab || 'injections';
   if (tabId === 'health') tabId = state.lastHealthTab || 'body';
   state.activeTab = tabId;
+  if (typeof window.mjArmBackGuard === 'function') window.mjArmBackGuard();
   const group = getNavGroupForTab(tabId);
   if (group === 'meds') state.lastMedsTab = tabId;
   if (group === 'health') state.lastHealthTab = tabId;
@@ -1494,14 +1495,18 @@ function openStockKwikpenSection() {
 
 function switchUnifiedCardModalTab(mode) {
   const isWeekly = mode === 'weekly';
+  const isSinceInj = mode === 'since_inj';
+  const isReport = !isWeekly && !isSinceInj;
   document.getElementById('card-modal-panel-weekly')?.classList.toggle('hidden', !isWeekly);
   document.getElementById('card-modal-panel-report')?.classList.toggle('hidden', isWeekly);
   const wBtn = document.getElementById('card-modal-tab-weekly');
+  const sBtn = document.getElementById('card-modal-tab-since-inj');
   const rBtn = document.getElementById('card-modal-tab-report');
-  const act = 'flex-1 py-1.5 px-3 rounded-lg text-xs font-extrabold bg-white text-slate-900 shadow-xs transition-all';
-  const idle = 'flex-1 py-1.5 px-3 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-700 transition-all';
+  const act = 'flex-1 py-1.5 px-2 rounded-lg text-[11px] sm:text-xs font-extrabold bg-white text-slate-900 shadow-xs transition-all whitespace-nowrap';
+  const idle = 'flex-1 py-1.5 px-2 rounded-lg text-[11px] sm:text-xs font-bold text-slate-500 hover:text-slate-700 transition-all whitespace-nowrap';
   if (wBtn) wBtn.className = isWeekly ? act : idle;
-  if (rBtn) rBtn.className = isWeekly ? idle : act;
+  if (sBtn) sBtn.className = isSinceInj ? act : idle;
+  if (rBtn) rBtn.className = isReport ? act : idle;
   if (isWeekly) {
     if (typeof updateWeeklyCardStyleButtons === 'function') updateWeeklyCardStyleButtons();
     if (typeof renderWeeklyCardCanvas === 'function') {
@@ -1512,6 +1517,9 @@ function switchUnifiedCardModalTab(mode) {
       } catch (_) {}
     }
   } else {
+    if (typeof reportCardScope !== 'undefined') {
+      reportCardScope = isSinceInj ? 'since_inj' : 'report';
+    }
     const sortedBody = typeof getSortedBodyLogs === 'function' ? getSortedBodyLogs() : [];
     const emptyEl = document.getElementById('report-card-empty-msg');
     const canvasWrap = document.getElementById('report-card-canvas-wrap');
@@ -1608,8 +1616,34 @@ window.addEventListener('DOMContentLoaded', () => { if (typeof applyDashToolbarD
     } catch (_) {}
   };
 
+  window.mjArmBackGuard = armGuard;
+
+  // Chrome/삼성 인터넷 History Manipulation Intervention 회피:
+  // 반드시 사용자 제스처(터치/클릭/키 입력) 시점에 히스토리 엔트리를 추가합니다.
+  const onFirstGesture = () => {
+    armGuard();
+  };
+  document.addEventListener('pointerdown', onFirstGesture, { capture: true, passive: true });
+  document.addEventListener('touchstart', onFirstGesture, { capture: true, passive: true });
+  document.addEventListener('click', onFirstGesture, { capture: true, passive: true });
+  document.addEventListener('keydown', onFirstGesture, { capture: true, passive: true });
+
+  // 모달이 열릴 때도 자동으로 가드 활성화
   window.addEventListener('DOMContentLoaded', () => {
-    setTimeout(armGuard, 150);
+    if (typeof MutationObserver === 'function') {
+      const obs = new MutationObserver((mutations) => {
+        for (const m of mutations) {
+          const el = m.target;
+          if (el && el.id && el.id.endsWith('-modal') && !el.classList.contains('hidden')) {
+            armGuard();
+            break;
+          }
+        }
+      });
+      document.querySelectorAll('[id$="-modal"]').forEach(modal => {
+        obs.observe(modal, { attributes: true, attributeFilter: ['class'] });
+      });
+    }
   });
 
   window.addEventListener('popstate', () => {
@@ -1628,7 +1662,6 @@ window.addEventListener('DOMContentLoaded', () => { if (typeof applyDashToolbarD
     }
     const now = Date.now();
     if (now - lastBackTs < 2000) {
-      // 2초 내 두 번째 뒤로가기 → 그대로 종료
       window.history.back();
       return;
     }

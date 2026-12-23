@@ -910,7 +910,7 @@ function renderDashboard() {
 // =========================================================================
 // [4-3] 병원 진료용 요약 리포트 (의사 선생님 보여주기 모드)
 // =========================================================================
-let clinicReportRangeDays = 28;
+let clinicReportRangeDays = 'since_inj';
 
 function openClinicReportModal() {
   if (typeof closeAiReportModal === 'function') closeAiReportModal();
@@ -926,8 +926,12 @@ let clinicReportCustomStart = '';
 let clinicReportCustomEnd = '';
 
 function setClinicReportRange(days) {
-  clinicReportRangeDays = Number(days);
-  if (Number.isNaN(clinicReportRangeDays)) clinicReportRangeDays = 0;
+  if (days === 'since_inj') {
+    clinicReportRangeDays = 'since_inj';
+  } else {
+    clinicReportRangeDays = Number(days);
+    if (Number.isNaN(clinicReportRangeDays)) clinicReportRangeDays = 0;
+  }
   if (clinicReportRangeDays === -1) {
     const today = getTodayStr();
     if (!clinicReportCustomEnd) clinicReportCustomEnd = today;
@@ -958,23 +962,34 @@ function applyClinicCustomRange() {
 
 function buildClinicReportData(rangeDays) {
   const today = getTodayStr();
+  const allInj = getSortedInjections();
   let cutoffDate = null;
   let endDate = today;
-  if (rangeDays === -1) {
+  let isSinceInj = false;
+  if (rangeDays === 'since_inj') {
+    isSinceInj = true;
+    cutoffDate = allInj.length > 0 ? allInj[0].date : null;
+  } else if (rangeDays === -1) {
     cutoffDate = clinicReportCustomStart || null;
     endDate = clinicReportCustomEnd || today;
   } else if (rangeDays > 0) {
     cutoffDate = addDays(today, -(rangeDays - 1));
   }
 
-  const allInj = getSortedInjections();
   const filteredInj = allInj.filter(i => (!cutoffDate || i.date >= cutoffDate) && (!endDate || i.date <= endDate));
 
   const allBody = getSortedBodyLogs();
   const analyzedAllBody = typeof analyzeBodyLogsWithAnomalyFilter === 'function'
     ? analyzeBodyLogsWithAnomalyFilter(allBody)
     : allBody.map(b => ({ ...b, effBodyFat: b.bodyFat, effMuscle: b.muscle, effBmr: b.bmr }));
-  const filteredBody = analyzedAllBody.filter(b => (!cutoffDate || b.date >= cutoffDate) && (!endDate || b.date <= endDate));
+  let filteredBody;
+  if (isSinceInj && cutoffDate) {
+    const onOrAfter = analyzedAllBody.filter(b => b.date >= cutoffDate && b.date <= endDate);
+    const beforeClose = analyzedAllBody.filter(b => b.date < cutoffDate);
+    filteredBody = beforeClose.length > 0 ? [beforeClose[beforeClose.length - 1], ...onOrAfter] : onOrAfter;
+  } else {
+    filteredBody = analyzedAllBody.filter(b => (!cutoffDate || b.date >= cutoffDate) && (!endDate || b.date <= endDate));
+  }
 
   // 체중·체지방·골격근·BMR 기간 변화 계산
   const calcChange = (list, field) => {
@@ -1029,9 +1044,11 @@ function buildClinicReportData(rangeDays) {
   const currentBmi = (h && latestWeight) ? Number((latestWeight / ((h / 100) ** 2)).toFixed(1)) : null;
   const todayConc = calcConcOnDate(allInj, today, true);
 
-  const rangeLabel = rangeDays === -1
-    ? `직접 설정 (${cutoffDate || '처음'} ~ ${endDate})`
-    : (rangeDays > 0 ? `최근 ${Math.round(rangeDays / 7)}주 (${cutoffDate} ~ ${today})` : '전체 기록 기간');
+  const rangeLabel = rangeDays === 'since_inj'
+    ? (cutoffDate ? `첫 투약 후 (${cutoffDate} ~ ${today})` : '전체 기록 기간 (투약 기록 없음)')
+    : rangeDays === -1
+      ? `직접 설정 (${cutoffDate || '처음'} ~ ${endDate})`
+      : (rangeDays > 0 ? `최근 ${Math.round(rangeDays / 7)}주 (${cutoffDate} ~ ${today})` : '전체 기록 기간');
 
   return {
     today,
@@ -1110,7 +1127,7 @@ function renderClinicReportContent() {
   if (!bodyEl) return;
 
   document.querySelectorAll('.clinic-range-btn').forEach(btn => {
-    const active = Number(btn.dataset.clinicRange) === clinicReportRangeDays;
+    const active = String(btn.dataset.clinicRange) === String(clinicReportRangeDays);
     btn.className = `clinic-range-btn px-2.5 sm:px-3 py-1 rounded-md font-bold transition-all ${
       active ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-500 hover:text-slate-800'
     }`;

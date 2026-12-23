@@ -1206,17 +1206,37 @@ function drawBrandLogoOnCanvas(ctx, x, y, size, bgColor, fgColor) {
   ctx.restore();
 }
 
+let reportCardScope = 'report';
+
 function renderReportCardCanvas() {
   const canvas = document.getElementById('report-card-canvas');
   if (!canvas) return null;
-  const sortedBody = getSortedBodyLogs();
-  if (sortedBody.length < 2) return null;
+  const allSortedBody = getSortedBodyLogs();
+  if (allSortedBody.length < 2) return null;
 
-  const analyzed = analyzeBodyLogsWithAnomalyFilter(sortedBody);
+  const allAnalyzed = analyzeBodyLogsWithAnomalyFilter(allSortedBody);
   const sortedInj = getSortedInjections();
+  const isSinceInj = reportCardScope === 'since_inj' && sortedInj.length > 0;
+  const firstInjDate = isSinceInj ? sortedInj[0].date : null;
+
+  let sortedBody = allSortedBody;
+  let analyzed = allAnalyzed;
+  if (isSinceInj) {
+    const onOrAfterBody = allSortedBody.filter(b => b.date >= firstInjDate);
+    const beforeBody = allSortedBody.filter(b => b.date < firstInjDate);
+    const scopedB = beforeBody.length > 0 ? [beforeBody[beforeBody.length - 1], ...onOrAfterBody] : onOrAfterBody;
+    if (scopedB.length >= 2) {
+      sortedBody = scopedB;
+      const onOrAfterAn = allAnalyzed.filter(b => b.date >= firstInjDate);
+      const beforeAn = allAnalyzed.filter(b => b.date < firstInjDate);
+      analyzed = beforeAn.length > 0 ? [beforeAn[beforeAn.length - 1], ...onOrAfterAn] : onOrAfterAn;
+    }
+  }
+
   const first = sortedBody[0];
   const latest = sortedBody[sortedBody.length - 1];
-  const daysElapsed = Math.max(1, Math.round(diffDays(latest.date, first.date)) + 1);
+  const daysBaseDate = isSinceInj ? firstInjDate : first.date;
+  const daysElapsed = Math.max(1, Math.round(diffDays(latest.date, daysBaseDate)) + 1);
   const weeksElapsed = Math.max(1, Math.ceil(daysElapsed / 7));
 
   const wDelta = Number((latest.weight - first.weight).toFixed(1));
@@ -1306,7 +1326,7 @@ function renderReportCardCanvas() {
   ctx.textAlign = 'left';
   ctx.fillStyle = palette.sub;
   ctx.font = `700 24px ${fontBase}`;
-  ctx.fillText(`${daysElapsed} DAYS  ·  ${weeksElapsed}주차 기록`, 92, 266);
+  ctx.fillText(isSinceInj ? `${daysElapsed} DAYS  ·  첫 투약 후 ${weeksElapsed}주차` : `${daysElapsed} DAYS  ·  ${weeksElapsed}주차 기록`, 92, 266);
 
   // Goal progress pill (subtle, if configured)
   if (state.goalWeight != null && first.weight > state.goalWeight) {
@@ -1339,7 +1359,7 @@ function renderReportCardCanvas() {
   ctx.fillStyle = palette.sub;
   ctx.font = `600 28px ${fontBase}`;
   const subLine = reportCardHideWeights
-    ? '누적 체중 변화량 (현재 체중 비공개)'
+    ? (isSinceInj ? '첫 투약 후 체중 변화량 (현재 체중 비공개)' : '누적 체중 변화량 (현재 체중 비공개)')
     : `${first.weight.toFixed(1)} kg  →  ${latest.weight.toFixed(1)} kg`;
   ctx.fillText(subLine, 92, 534);
 
@@ -1380,7 +1400,15 @@ function renderReportCardCanvas() {
   ctx.font = `700 20px ${fontBase}`;
   ctx.fillText('WEIGHT TREND', 92, 836);
 
-  const pts = sortedBody.slice(-45);
+  let pts = sortedBody;
+  if (isSinceInj) {
+    if (sortedBody.length > 60) {
+      const step = (sortedBody.length - 1) / 59;
+      pts = Array.from({ length: 60 }, (_, idx) => sortedBody[Math.round(idx * step)]);
+    }
+  } else {
+    pts = sortedBody.slice(-45);
+  }
   const weights = pts.map(p => p.weight);
   const minW = Math.min(...weights);
   const maxW = Math.max(...weights);
@@ -1447,7 +1475,7 @@ function renderReportCardCanvas() {
   ctx.font = `600 20px ${fontBase}`;
   ctx.fillText('majeunjaro.github.io', W - 92, 1262);
 
-  return { canvas, latestDate: latest.date, wDelta };
+  return { canvas, latestDate: latest.date, wDelta, scope: isSinceInj ? 'since_inj' : 'report' };
 }
 
 function updateReportCardStyleButtons() {
@@ -1496,7 +1524,7 @@ function saveReportCardPng() {
   window.CloudSync?.trackEvent?.('report_card_save');
   const a = document.createElement('a');
   a.href = res.canvas.toDataURL('image/png');
-  a.download = `마즌자로_감량인증_${res.latestDate}.png`;
+  a.download = res.scope === 'since_inj' ? `마즌자로_첫투약후_${res.latestDate}.png` : `마즌자로_감량인증_${res.latestDate}.png`;
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -1510,7 +1538,8 @@ async function shareReportCardImage() {
   try {
     const blob = await new Promise(resolve => res.canvas.toBlob(resolve, 'image/png'));
     if (!blob) throw new Error('이미지 변환 실패');
-    const file = new File([blob], `마즌자로_감량인증_${res.latestDate}.png`, { type: 'image/png' });
+    const fname = res.scope === 'since_inj' ? `마즌자로_첫투약후_${res.latestDate}.png` : `마즌자로_감량인증_${res.latestDate}.png`;
+    const file = new File([blob], fname, { type: 'image/png' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       await navigator.share({
         title: '마즌자로 변화 기록',
