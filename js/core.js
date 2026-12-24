@@ -1789,7 +1789,10 @@ function getDefaultPushPrefs() {
     day: true, timeDay: '09:00',
     eve: true, timeEve: '20:00',
     stock: true,
-    daily: false, timeDaily: '21:00'
+    daily: false, timeDaily: '21:00',
+    fastEnd: true,
+    fast1h: false,
+    fastStage: false
   };
 }
 
@@ -1853,6 +1856,9 @@ function refreshPushModalUi() {
   setChk('push-opt-stock', p.stock);
   setChk('push-opt-daily', p.daily);
   setVal('push-time-daily', p.timeDaily);
+  setChk('push-opt-fast-end', p.fastEnd !== false);
+  setChk('push-opt-fast-1h', p.fast1h);
+  setChk('push-opt-fast-stage', p.fastStage);
 
   if (!supported) {
     setPushStatusText('이 브라우저는 웹 푸시를 지원하지 않습니다. (iOS는 홈 화면 추가 앱에서 지원)');
@@ -1892,7 +1898,12 @@ function collectPushScheduleSnapshot() {
   const byDose = state?.penStock?.byDose || {};
   const stockPens = Object.values(byDose).reduce((s, v) => s + Math.max(0, Number(v) || 0), 0);
   const themeColor = THEME_PRESETS[state?.theme?.color] ? state.theme.color : 'lavender';
-  return { nextDate, dose, interval, prevSite, stockPens, tzOffsetMin: 540, themeColor };
+  const f = state?.fasting || {};
+  const fastingGoalHours = Math.max(1, Math.min(72, Number(f.goalHours || 16)));
+  const fastingActive = Boolean(f.active && f.startTs);
+  const fastingStartTs = fastingActive ? Number(f.startTs) : null;
+  const fastingEndTs = fastingActive ? (fastingStartTs + fastingGoalHours * 3600000) : null;
+  return { nextDate, dose, interval, prevSite, stockPens, tzOffsetMin: 540, themeColor, fastingActive, fastingStartTs, fastingGoalHours, fastingEndTs };
 }
 
 function readPushPrefsFromDom() {
@@ -1905,7 +1916,10 @@ function readPushPrefsFromDom() {
     timeEve: document.getElementById('push-time-eve')?.value || '20:00',
     stock: Boolean(document.getElementById('push-opt-stock')?.checked),
     daily: Boolean(document.getElementById('push-opt-daily')?.checked),
-    timeDaily: document.getElementById('push-time-daily')?.value || '21:00'
+    timeDaily: document.getElementById('push-time-daily')?.value || '21:00',
+    fastEnd: Boolean(document.getElementById('push-opt-fast-end')?.checked),
+    fast1h: Boolean(document.getElementById('push-opt-fast-1h')?.checked),
+    fastStage: Boolean(document.getElementById('push-opt-fast-stage')?.checked)
   };
 }
 
@@ -2044,3 +2058,27 @@ async function sendTestPushNotification() {
 window.addEventListener('DOMContentLoaded', () => {
   if (typeof refreshPushModalUi === 'function') refreshPushModalUi();
 });
+
+window.getPushActivitySnapshot = function () {
+  try {
+    const p = loadPushPrefs();
+    const supported = typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+    const enabled = supported && Notification.permission === 'granted' && Boolean(p.enabled);
+    const theme = (typeof THEME_PRESETS !== 'undefined' && THEME_PRESETS[state?.theme?.color]) ? state.theme.color : 'lavender';
+    return {
+      pushEnabled: enabled,
+      pushTheme: theme,
+      pushOpts: {
+        day: Boolean(p.day),
+        eve: Boolean(p.eve),
+        stock: Boolean(p.stock),
+        daily: Boolean(p.daily),
+        fastEnd: p.fastEnd !== false,
+        fast1h: Boolean(p.fast1h),
+        fastStage: Boolean(p.fastStage)
+      }
+    };
+  } catch (_) {
+    return { pushEnabled: false, pushTheme: 'lavender', pushOpts: {} };
+  }
+};

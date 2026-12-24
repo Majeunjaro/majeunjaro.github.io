@@ -204,10 +204,53 @@ function adjustProtein(deltaG) {
   if (deltaG > 0) showToast(`🥩 단백질 +${deltaG}g 기록 (누적 ${next}g · 체성분 기록에 연동됨)`);
 }
 
+const FASTING_PRESET_HOURS = [16, 18, 23, 24, 36, 48];
+const FASTING_STAGES = [
+  { id: 'digest', min: 0, max: 4, range: '0~4h', title: '소화 · 혈당 상승 참고 구간', desc: '식사 후 탄수화물과 영양이 소화·흡수되며 혈당과 인슐린이 올라가는 시기입니다.' },
+  { id: 'settle', min: 4, max: 12, range: '4~12h', title: '혈당 · 인슐린 안정 참고 구간', desc: '소화가 마무리되며 혈당과 인슐린 수치가 서서히 내려와 안정되는 시기입니다.' },
+  { id: 'fat', min: 12, max: 16, range: '12~16h', title: '지방 연소 시작 참고 구간', desc: '저장된 글리코겐 사용이 줄고 지방산을 에너지로 쓰기 시작하는 참고 구간입니다.' },
+  { id: 'visceral', min: 16, max: 24, range: '16~24h', title: '내장지방 · 간 지방 대사 참고 구간', desc: '지방 대사 비중이 커지는 시기이며 수분·전해질 보충이 특히 중요해집니다.' },
+  { id: 'autophagy', min: 24, max: Infinity, range: '24h+', title: '세포 정리(자가포식) 참고 구간', desc: '일반 생리학 문헌에서 오래된 세포 구성 성분의 재활용 활동이 주목되는 참고 구간입니다.' },
+];
+
+function getFastingStage(elapsedHours) {
+  const h = Math.max(0, Number(elapsedHours) || 0);
+  return FASTING_STAGES.find(s => h >= s.min && h < s.max) || FASTING_STAGES[0];
+}
+
 function setFastingGoal(hours) {
-  state.fasting = { ...(state.fasting || {}), goalHours: Number(hours) || 16 };
+  const clamped = Math.max(1, Math.min(72, Math.round(Number(hours) || 16)));
+  state.fasting = { ...(state.fasting || {}), goalHours: clamped };
   saveAll();
   renderDailyHabitWidget();
+  if (typeof savePushPrefsAndSync === 'function') savePushPrefsAndSync(true);
+}
+
+function onFastingGoalSelectChange(val) {
+  const customRow = document.getElementById('fasting-custom-row');
+  const customInp = document.getElementById('fasting-custom-input');
+  if (val === 'custom') {
+    if (customRow) customRow.classList.remove('hidden');
+    if (customInp) {
+      customInp.value = String(state.fasting?.goalHours || 20);
+      customInp.focus();
+    }
+    return;
+  }
+  if (customRow) customRow.classList.add('hidden');
+  setFastingGoal(Number(val) || 16);
+}
+
+function applyCustomFastingGoal() {
+  const customInp = document.getElementById('fasting-custom-input');
+  const raw = Number(customInp?.value || 0);
+  if (!Number.isFinite(raw) || raw < 1 || raw > 72) {
+    if (typeof showToast === 'function') showToast('1~72시간 사이로 입력해 주세요.', 'error');
+    return;
+  }
+  setFastingGoal(Math.round(raw));
+  document.getElementById('fasting-custom-row')?.classList.add('hidden');
+  if (typeof showToast === 'function') showToast(`⏱️ 공복 목표를 ${Math.round(raw)}시간으로 설정했습니다.`);
 }
 
 function toggleFastingTimer() {
@@ -220,11 +263,13 @@ function toggleFastingTimer() {
     state.fasting = { active: false, startTs: null, goalHours: f.goalHours || 16 };
     saveAll();
     renderDailyHabitWidget();
+    if (typeof savePushPrefsAndSync === 'function') savePushPrefsAndSync(true);
     showToast(`⏱️ 공복 종료! 총 ${hrsNum.toFixed(1)}시간 공복이 체성분 기록에 반영되었습니다.`);
   } else {
     state.fasting = { active: true, startTs: Date.now(), goalHours: f.goalHours || 16 };
     saveAll();
     renderDailyHabitWidget();
+    if (typeof savePushPrefsAndSync === 'function') savePushPrefsAndSync(true);
     showToast(`⏱️ 공복 타이머를 시작했습니다 (목표 ${state.fasting.goalHours}시간).`);
   }
 }
@@ -235,35 +280,95 @@ function renderDailyHabitWidget() {
   const h = getHabitForDate(d);
   const goals = getRecommendedHabitGoals(d);
 
-  document.getElementById('habit-date-badge').textContent = d === today ? '오늘 기록' : `${formatShortDate(d)} 기록`;
-  document.getElementById('habit-water-text').textContent = `${h.water.toLocaleString()} / ${goals.waterGoal.toLocaleString()} mL`;
-  document.getElementById('habit-water-bar').style.width = `${Math.min(100, Math.round((h.water / goals.waterGoal) * 100))}%`;
-  document.getElementById('habit-water-sub').textContent = goals.refWeight ? `체중 ${goals.refWeight}kg × 30mL 기준 권장` : '체중 입력 시 30mL/kg 자동 계산';
+  // Legacy duplicate card elements (safely guarded if removed from DOM)
+  const hBadge = document.getElementById('habit-date-badge');
+  if (hBadge) hBadge.textContent = d === today ? '오늘 기록' : `${formatShortDate(d)} 기록`;
+  const hWaterText = document.getElementById('habit-water-text');
+  if (hWaterText) hWaterText.textContent = `${h.water.toLocaleString()} / ${goals.waterGoal.toLocaleString()} mL`;
+  const hWaterBar = document.getElementById('habit-water-bar');
+  if (hWaterBar) hWaterBar.style.width = `${Math.min(100, Math.round((h.water / goals.waterGoal) * 100))}%`;
+  const hWaterSub = document.getElementById('habit-water-sub');
+  if (hWaterSub) hWaterSub.textContent = goals.refWeight ? `체중 ${goals.refWeight}kg × 30mL 기준 권장` : '체중 입력 시 30mL/kg 자동 계산';
+  const hProtText = document.getElementById('habit-protein-text');
+  if (hProtText) hProtText.textContent = `${h.protein} / ${goals.proteinGoal} g`;
+  const hProtBar = document.getElementById('habit-protein-bar');
+  if (hProtBar) hProtBar.style.width = `${Math.min(100, Math.round((h.protein / goals.proteinGoal) * 100))}%`;
+  const hProtSub = document.getElementById('habit-protein-sub');
+  if (hProtSub) hProtSub.textContent = goals.refWeight ? `체중 ${goals.refWeight}kg × 1.2g 근손실 방어 권장` : '체중 입력 시 1.2g/kg 자동 계산';
 
-  document.getElementById('habit-protein-text').textContent = `${h.protein} / ${goals.proteinGoal} g`;
-  document.getElementById('habit-protein-bar').style.width = `${Math.min(100, Math.round((h.protein / goals.proteinGoal) * 100))}%`;
-  document.getElementById('habit-protein-sub').textContent = goals.refWeight ? `체중 ${goals.refWeight}kg × 1.2g 근손실 방어 권장` : '체중 입력 시 1.2g/kg 자동 계산';
-
+  // Standalone fasting timer card
   const f = state.fasting || { active: false, startTs: null, goalHours: 16 };
-  document.getElementById('fasting-goal-select').value = String(f.goalHours || 16);
+  const goalH = Math.max(1, Math.min(72, Number(f.goalHours || 16)));
+  const sel = document.getElementById('fasting-goal-select');
+  if (sel) {
+    sel.value = FASTING_PRESET_HOURS.includes(goalH) ? String(goalH) : 'custom';
+  }
   const elText = document.getElementById('fasting-elapsed-text');
   const pctText = document.getElementById('fasting-pct-text');
+  const etaText = document.getElementById('fasting-eta-text');
+  const bar = document.getElementById('fasting-progress-bar');
+  const stageBadge = document.getElementById('fasting-stage-badge');
   const btn = document.getElementById('fasting-toggle-btn');
+  if (!elText || !btn) return;
 
   if (f.active && f.startTs) {
     const diffMs = Math.max(0, Date.now() - f.startTs);
+    const elapsedH = diffMs / 3600000;
     const totalMin = Math.floor(diffMs / 60000);
-    const pct = Math.min(100, Math.round((diffMs / ((f.goalHours || 16) * 3600000)) * 100));
+    const pct = Math.min(100, Math.round((elapsedH / goalH) * 100));
+    const stage = getFastingStage(elapsedH);
+    const endDt = new Date(Number(f.startTs) + goalH * 3600000);
+    const endStr = `${endDt.getMonth() + 1}/${endDt.getDate()} ${String(endDt.getHours()).padStart(2, '0')}:${String(endDt.getMinutes()).padStart(2, '0')}`;
     elText.textContent = `${Math.floor(totalMin / 60)}시간 ${String(totalMin % 60).padStart(2, '0')}분`;
-    pctText.textContent = pct >= 100 ? '🎉 목표 달성!' : `${pct}%`;
+    if (pctText) pctText.textContent = pct >= 100 ? '🎉 목표 달성!' : `${pct}% · ${goalH}h`;
+    if (etaText) etaText.textContent = pct >= 100 ? `목표 ${goalH}시간 달성` : `종료 예정 ${endStr}`;
+    if (bar) {
+      bar.style.width = `${pct}%`;
+      bar.className = `h-full rounded-full transition-all duration-300 ${pct >= 100 ? 'bg-emerald-500' : 'bg-amber-500'}`;
+    }
+    if (stageBadge) stageBadge.textContent = `${stage.range} · ${stage.title}`;
     btn.textContent = '⏹ 공복 종료하기';
-    btn.className = 'w-full py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold transition-colors';
+    btn.className = 'w-full py-2.5 rounded-[14px] bg-rose-600 hover:bg-rose-700 text-white text-[14px] font-extrabold transition-colors';
   } else {
     elText.textContent = '대기 중';
-    pctText.textContent = `목표 ${f.goalHours || 16}h`;
+    if (pctText) pctText.textContent = `목표 ${goalH}h`;
+    if (etaText) etaText.textContent = '목표 시간을 선택하고 시작해 보세요';
+    if (bar) {
+      bar.style.width = '0%';
+      bar.className = 'h-full bg-amber-500 rounded-full transition-all duration-300';
+    }
+    if (stageBadge) stageBadge.textContent = '0~4h · 소화 · 혈당 상승 참고 구간';
     btn.textContent = '▶ 공복 시작하기';
-    btn.className = 'w-full py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold transition-colors';
+    btn.className = 'w-full py-2.5 rounded-[14px] bg-amber-500 hover:bg-amber-600 text-white text-[14px] font-extrabold transition-colors';
   }
+}
+
+function openFastingStageModal() {
+  const modal = document.getElementById('fasting-stage-modal');
+  const listEl = document.getElementById('fasting-stage-modal-list');
+  if (!modal || !listEl) return;
+  const f = state.fasting || {};
+  const elapsedH = (f.active && f.startTs) ? Math.max(0, (Date.now() - f.startTs) / 3600000) : -1;
+  const curStageId = elapsedH >= 0 ? getFastingStage(elapsedH).id : null;
+  listEl.innerHTML = FASTING_STAGES.map(s => {
+    const isCur = s.id === curStageId;
+    return `
+      <div class="rounded-xl p-3 border transition-colors ${isCur ? 'bg-amber-50 border-amber-400 ring-1 ring-amber-300' : 'bg-slate-50/70 border-slate-200'}">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold shrink-0 ${isCur ? 'bg-amber-500 text-white' : 'bg-slate-200 text-slate-700'}">${s.range}</span>
+            <span class="text-xs font-extrabold text-slate-900 truncate">${s.title}</span>
+          </div>
+          ${isCur ? '<span class="text-[10px] font-extrabold text-amber-700 shrink-0">현재 구간</span>' : ''}
+        </div>
+        <p class="text-[11px] text-slate-600 leading-relaxed mt-1.5">${s.desc}</p>
+      </div>`;
+  }).join('');
+  modal.classList.remove('hidden');
+}
+
+function closeFastingStageModal() {
+  document.getElementById('fasting-stage-modal')?.classList.add('hidden');
 }
 
 // =========================================================================
@@ -1977,13 +2082,19 @@ async function shareWeeklyCard() {
 
 
 // ===== 대시보드 홈 순서 · 3그룹(홈 표시 / 접어두기 / 숨기기) 커스터마이저 =====
-const DASH_LAYOUT_KEY = 'mj_dash_layout_v2';
+const DASH_LAYOUT_KEY = 'mj_dash_layout_v3';
+const DASH_LAYOUT_V2_KEY = 'mj_dash_layout_v2';
 const DASH_LAYOUT_LEGACY_KEY = 'mj_dash_layout_v1';
+const SPLIT_HERO_IDS = ['hero_summary', 'quick_btns', 'water_bar', 'fasting', 'status_card'];
 const DEFAULT_DASH_LAYOUT = [
-  { id: 'hero', label: '다음 투약 요약 · 빠른 버튼 · 내 현황', mode: 'home' },
+  { id: 'hero_summary', label: '다음 투약 요약', mode: 'home' },
+  { id: 'quick_btns', label: '빠른 기록 버튼', mode: 'home' },
+  { id: 'water_bar', label: '오늘 물', mode: 'home' },
+  { id: 'fasting', label: '공복 타이머', mode: 'home' },
+  { id: 'status_card', label: '내 현황', mode: 'home' },
   { id: 'chart', label: '농도 변화 그래프', mode: 'home' },
   { id: 'meds', label: '투약 기록 · 컨디션 (식욕/부작용/퀵펜)', mode: 'fold' },
-  { id: 'meals', label: '식단 · 운동 · 수분/단백질 루틴', mode: 'fold' },
+  { id: 'meals', label: '식단 · 운동 요약', mode: 'fold' },
   { id: 'next_dose', label: '다음 투약 예정일 상세', mode: 'fold' },
   { id: 'calendar', label: '통합 월간 달력', mode: 'fold' },
   { id: 'compare', label: '마운자로 vs 위고비 비교표', mode: 'fold' },
@@ -1997,13 +2108,36 @@ function loadDashLayout() {
   try {
     let saved = JSON.parse(localStorage.getItem(DASH_LAYOUT_KEY) || 'null');
     if (!Array.isArray(saved) || saved.length === 0) {
+      // Migrate v2 layout (expanding bundled 'hero' into 5 individual blocks)
+      const v2 = JSON.parse(localStorage.getItem(DASH_LAYOUT_V2_KEY) || 'null');
+      if (Array.isArray(v2) && v2.length > 0) {
+        saved = [];
+        v2.forEach(s => {
+          if (s?.id === 'hero') {
+            const hm = validModes.has(s.mode) ? s.mode : 'home';
+            SPLIT_HERO_IDS.forEach(hid => saved.push({ id: hid, mode: hm }));
+          } else if (s?.id) {
+            saved.push({ id: s.id, mode: s.mode });
+          }
+        });
+      }
+    }
+    if (!Array.isArray(saved) || saved.length === 0) {
       // Backwards-compat: migrate legacy v1 { id, visible } layout
       const legacy = JSON.parse(localStorage.getItem(DASH_LAYOUT_LEGACY_KEY) || 'null');
       if (Array.isArray(legacy) && legacy.length > 0) {
-        saved = legacy.map(s => ({
-          id: s?.id,
-          mode: s?.visible === false ? 'hide' : (defMap.get(s?.id)?.mode || 'fold')
-        }));
+        saved = [];
+        legacy.forEach(s => {
+          if (s?.id === 'hero') {
+            const hm = s?.visible === false ? 'hide' : 'home';
+            SPLIT_HERO_IDS.forEach(hid => saved.push({ id: hid, mode: hm }));
+          } else {
+            saved.push({
+              id: s?.id,
+              mode: s?.visible === false ? 'hide' : (defMap.get(s?.id)?.mode || 'fold')
+            });
+          }
+        });
       }
     }
     if (Array.isArray(saved) && saved.length > 0) {
@@ -2033,7 +2167,6 @@ function saveDashLayout(layout) {
 }
 
 function getDashBlockEl(container, id) {
-  if (id === 'hero') return document.getElementById('toss-home-wrap');
   return container.querySelector(`[data-dash-block="${id}"]`);
 }
 

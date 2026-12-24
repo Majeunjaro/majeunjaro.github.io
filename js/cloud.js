@@ -580,6 +580,7 @@ async function writeSyncActivitySnapshot(user, payload = null, incrementSync = f
       photoCount,
       totalRecords,
       hasApiKey: getLocalHasApiKey(),
+      ...(typeof window.getPushActivitySnapshot === 'function' ? window.getPushActivitySnapshot() : {}),
       lastSyncMs: Date.now(),
       todayKey: (typeof getTodayStr === 'function' ? getTodayStr() : localToday),
       updatedAt: serverTimestamp()

@@ -446,6 +446,20 @@
           </div>
         </div>
 
+        <!-- 🔔 푸시 알림 구독 현황 (Worker /push/stats) -->
+        <div id="admin-push-stats-card" class="rounded-xl bg-slate-950/90 border border-indigo-500/30 p-3.5 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-black text-white">🔔 푸시 알림 구독 현황</span>
+              <span id="push-stats-total-badge" class="px-2 py-0.5 rounded-full bg-indigo-500/20 border border-indigo-500/30 text-indigo-200 text-[11px] font-extrabold">조회 중...</span>
+            </div>
+            <button type="button" onclick="loadPushStatsAdmin()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold">↻ 새로고침</button>
+          </div>
+          <div id="push-stats-types-grid" class="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-300"></div>
+          <div id="push-stats-themes-row" class="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-300"></div>
+          <div id="push-stats-meta" class="text-[10px] text-slate-500">개인 기기 endpoint/keys는 절대 노출하지 않고 집계 수치만 표시합니다.</div>
+        </div>
+
         <div id="sync-funnel-bar" class="flex flex-wrap items-center gap-1.5 text-[11px]"></div>
         <div id="sync-total-chips" class="flex flex-wrap items-center gap-2 text-xs"></div>
         <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
@@ -453,6 +467,7 @@
             <button type="button" data-sync-filter="all" onclick="setSyncFilter('all')" class="sync-filter-btn px-2.5 py-1 rounded-lg bg-indigo-600 text-white">전체</button>
             <button type="button" data-sync-filter="api" onclick="setSyncFilter('api')" class="sync-filter-btn px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700">🔑 API 등록</button>
             <button type="button" data-sync-filter="noapi" onclick="setSyncFilter('noapi')" class="sync-filter-btn px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700">미등록</button>
+            <button type="button" data-sync-filter="push" onclick="setSyncFilter('push')" class="sync-filter-btn px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700">🔔 푸시 ON</button>
             <button type="button" data-sync-filter="Google" onclick="setSyncFilter('Google')" class="sync-filter-btn px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700">Google</button>
             <button type="button" data-sync-filter="카카오" onclick="setSyncFilter('카카오')" class="sync-filter-btn px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700">카카오</button>
             <button type="button" data-sync-filter="익명" onclick="setSyncFilter('익명')" class="sync-filter-btn px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700">익명</button>
@@ -991,6 +1006,7 @@
       }
       renderAnalyticsUI();
         renderSyncActivityUI();
+        if (typeof window.loadPushStatsAdmin === 'function') window.loadPushStatsAdmin();
     };
 
     window.setChartDays = function (days) {
@@ -1740,6 +1756,7 @@
       let rows = syncDocs.filter(u => {
         if (fMode === 'api') return u.hasApiKey === true;
         if (fMode === 'noapi') return u.hasApiKey !== true;
+        if (fMode === 'push') return u.pushEnabled === true;
         if (fMode === 'Google') return (u.provider || 'Google') === 'Google';
         if (fMode === '카카오') return u.provider === '카카오';
         if (fMode === '익명') return u.provider === '익명';
@@ -1779,6 +1796,29 @@
         const aiHeadBadge = hasKey
           ? '<span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0">🔑 AI ∞</span>'
           : `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold shrink-0 ${isFull ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30' : 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30'}">✨ AI ${usedToday}/${curLimit}</span>`;
+        const PUSH_THEME_SWATCH = {
+          lavender: '#8b7ec8', rose: '#d97a8b', mint: '#56b3a1', sky: '#659fd1',
+          sage: '#78a377', peach: '#df9470', butter: '#d1b058',
+          red: '#dc2626', blue: '#2563eb', yellow: '#eab308', green: '#16a34a', slate: '#64748b'
+        };
+        const pThemeKey = PUSH_THEME_SWATCH[u.pushTheme] ? u.pushTheme : 'lavender';
+        const pushHeadBadge = u.pushEnabled === true
+          ? `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-teal-500/20 text-teal-200 border border-teal-500/35 shrink-0"><span class="w-2 h-2 rounded-full inline-block" style="background:${PUSH_THEME_SWATCH[pThemeKey]};"></span>🔔 푸시</span>`
+          : '';
+        const pushOptsObj = u.pushOpts && typeof u.pushOpts === 'object' ? u.pushOpts : null;
+        const pushOptsLabel = u.pushEnabled === true
+          ? (pushOptsObj
+              ? [
+                  pushOptsObj.day ? '당일' : '',
+                  pushOptsObj.eve ? '전날' : '',
+                  pushOptsObj.stock ? '재고' : '',
+                  pushOptsObj.daily ? '일일' : '',
+                  pushOptsObj.fastEnd ? '공복완료' : '',
+                  pushOptsObj.fast1h ? '공복1h' : '',
+                  pushOptsObj.fastStage ? '대사구간' : ''
+                ].filter(Boolean).join('·') || '켜짐'
+              : '켜짐')
+          : '꺼짐';
         const statChip = (label, val) =>
           `<span class="px-2 py-1 rounded-lg bg-slate-900 border border-slate-800 text-[11px] font-bold text-slate-300">${label} <strong class="text-white ml-0.5">${val}</strong></span>`;
         return `
@@ -1788,7 +1828,7 @@
                 <div class="flex items-center gap-2 min-w-0">
                   <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold shrink-0 ${badgeCls}">${escapeHtml(u.provider || 'Google')}</span>
                   <span class="font-bold text-slate-100 truncate">${escapeHtml(u.maskedName || '사용자')}</span>
-                  <span class="hidden sm:inline-flex">${aiHeadBadge}</span>
+                  <span class="hidden sm:inline-flex items-center gap-1">${aiHeadBadge}${pushHeadBadge}</span>
                 </div>
                 <div class="flex items-center gap-1.5 sm:hidden shrink-0">
                   <span title="${absTime}" class="text-[11px] text-slate-400">${formatRelativeKo(u.lastSyncMs)}</span>
@@ -1796,7 +1836,7 @@
                 </div>
               </div>
               <div class="flex items-center justify-between sm:justify-end gap-2 shrink-0">
-                <span class="inline-flex sm:hidden">${aiHeadBadge}</span>
+                <span class="inline-flex sm:hidden items-center gap-1">${aiHeadBadge}${pushHeadBadge}</span>
                 <span class="font-extrabold text-white text-[11px] sm:text-xs">${Number(u.totalRecords || 0)}건 <span class="text-indigo-300 font-bold">· 동기화 ${Number(u.syncCount || 0)}회</span></span>
                 <span title="${absTime}" class="hidden sm:inline text-[11px] text-slate-400 w-14 text-right">${formatRelativeKo(u.lastSyncMs)}</span>
                 <span class="hidden sm:inline text-[10px] text-slate-500 transition-transform group-open:rotate-180">▾</span>
@@ -1811,6 +1851,7 @@
               ${statChip('📸 사진', `${Number(u.photoCount || 0)}장`)}
               ${statChip('🔄 동기화', `${Number(u.syncCount || 0)}회`)}
               ${statChip('🔑 API', hasKey ? '등록됨' : '미등록')}
+              ${statChip('🔔 푸시', pushOptsLabel)}
               ${statChip('✨ 오늘 AI', hasKey ? '∞ (무제한)' : `${usedToday}/${curLimit}회`)}
               ${statChip('📊 누적 AI', `${totalAi}회`)}
               ${statChip('🕒 마지막 동기화', absTime)}
@@ -2330,6 +2371,67 @@
       const kpiNode = document.getElementById('kpi-today-uv');
       if (kpiNode) obs.observe(kpiNode, { childList: true, characterData: true, subtree: true });
     })();
+
+  
+    window.loadPushStatsAdmin = async function () {
+      const totalBadge = document.getElementById('push-stats-total-badge');
+      const typesEl = document.getElementById('push-stats-types-grid');
+      const themesEl = document.getElementById('push-stats-themes-row');
+      const metaEl = document.getElementById('push-stats-meta');
+      if (!totalBadge || !typesEl || !themesEl) return;
+      try {
+        if (!currentAdmin || typeof currentAdmin.getIdToken !== 'function') {
+          totalBadge.textContent = '로그인 필요';
+          return;
+        }
+        totalBadge.textContent = '조회 중...';
+        const token = await currentAdmin.getIdToken();
+        const res = await fetch('https://majeunjaro-ai-proxy.myongkkoyariong.workers.dev/push/stats', {
+          method: 'GET',
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (!res.ok) {
+          totalBadge.textContent = res.status === 401 || res.status === 403 ? '권한 필요' : `오류 (${res.status})`;
+          if (metaEl) metaEl.textContent = res.status === 404
+            ? 'Worker에 GET /push/stats 코드 배포가 필요합니다.'
+            : '집계 조회에 실패했습니다. Worker 환경변수(ADMIN_EMAILS 등)를 확인해 주세요.';
+          return;
+        }
+        const data = await res.json();
+        const total = Number(data?.total || 0);
+        const byType = data?.byType || {};
+        const byTheme = data?.byTheme || {};
+        totalBadge.textContent = `총 ${total}대 구독`;
+        const typeItems = [
+          ['💉 투약 당일', byType.day],
+          ['⏰ 투약 전날', byType.eve],
+          ['📦 재고 임박', byType.stock],
+          ['📝 일일 기록', byType.daily],
+          ['⏱️ 공복 완료', byType.fastEnd],
+          ['⌛ 공복 1h 전', byType.fast1h],
+          ['🔥 대사 구간', byType.fastStage]
+        ];
+        typesEl.innerHTML = typeItems.map(([lbl, cnt]) =>
+          `<span class="px-2 py-1 rounded-lg bg-slate-900 border border-slate-800 font-bold text-slate-300">${lbl} <strong class="text-white ml-0.5">${Number(cnt || 0)}</strong></span>`
+        ).join('');
+        const THEME_INFO = {
+          lavender: ['라벤더', '#8b7ec8'], rose: ['로즈', '#d97a8b'], mint: ['민트', '#56b3a1'],
+          sky: ['블루', '#659fd1'], sage: ['그린', '#78a377'], peach: ['피치', '#df9470'],
+          butter: ['버터', '#d1b058'], red: ['레드', '#dc2626'], blue: ['블루(단)', '#2563eb'],
+          yellow: ['옐로', '#eab308'], green: ['그린(단)', '#16a34a'], slate: ['모노', '#64748b']
+        };
+        const entries = Object.entries(byTheme).filter(([, c]) => Number(c) > 0).sort((a, b) => Number(b[1]) - Number(a[1]));
+        themesEl.innerHTML = entries.length
+          ? entries.map(([k, c]) => {
+              const [lbl, hex] = THEME_INFO[k] || [k, '#64748b'];
+              return `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-slate-900 border border-slate-800 font-bold text-slate-200"><span class="w-2.5 h-2.5 rounded-full" style="background:${hex};"></span>${escapeHtml(lbl)} <strong class="text-white">${Number(c)}</strong></span>`;
+            }).join('')
+          : '<span class="text-[11px] text-slate-500">아직 테마별 집계 데이터가 없습니다.</span>';
+        if (metaEl) metaEl.textContent = `개인 기기 endpoint/keys 미노출 집계 · 갱신 ${new Date().toLocaleTimeString('ko-KR')}`;
+      } catch (_) {
+        totalBadge.textContent = '연결 오류';
+      }
+    };
 
   </script>
 </body>

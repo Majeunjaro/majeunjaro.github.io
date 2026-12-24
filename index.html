@@ -826,52 +826,96 @@
         </button>
       </div></div>
 
-      <!-- === TOSS HOME LAYOUT (Exact Clean Minimal Home) === -->
-      <div id="toss-home-wrap" class="space-y-2.5">
-        <div id="toss-home-hero" class="rounded-[24px] px-5 py-4 sm:p-6 min-h-[168px] sm:min-h-[190px]" style="background:var(--mj-surface);">
-          <div class="flex items-center justify-between gap-2">
-            <div id="toss-hero-kicker" class="text-[14px] font-semibold" style="color:var(--mj-ink-sub);">다음 투약 일정을 불러오는 중...</div>
-            <button type="button" id="home-push-chip-btn" onclick="openPushNotifSettings()" aria-label="푸시 알림 설정" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors shrink-0">🔕 알림</button>
-          </div>
-          <div id="toss-hero-title" class="text-[32px] sm:text-[36px] font-extrabold tracking-tight mt-1 tabular-nums leading-tight" style="color:var(--mj-ink);">-</div>
-          <div id="toss-hero-sub" class="text-[14px] font-bold mt-1.5 tabular-nums" style="color:var(--mj-accent);">예상 체내 농도 -</div>
-          <button type="button" onclick="switchTab('injections')" class="mt-3.5 w-full py-3 rounded-[16px] text-[15px] font-bold text-white transition-opacity hover:opacity-90" style="background:var(--mj-accent);">
-            투약 기록하기
-          </button>
+      <!-- === TOSS HOME LAYOUT (Split Customizable Cards) === -->
+      <div data-dash-block="hero_summary" id="toss-home-hero" class="rounded-[24px] px-5 py-4 sm:p-6 min-h-[168px] sm:min-h-[190px]" style="background:var(--mj-surface);">
+        <div class="flex items-center justify-between gap-2">
+          <div id="toss-hero-kicker" class="text-[14px] font-semibold" style="color:var(--mj-ink-sub);">다음 투약 일정을 불러오는 중...</div>
+          <button type="button" id="home-push-chip-btn" onclick="openPushNotifSettings()" aria-label="푸시 알림 설정" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors shrink-0">🔕 알림</button>
         </div>
+        <div id="toss-hero-title" class="text-[32px] sm:text-[36px] font-extrabold tracking-tight mt-1 tabular-nums leading-tight" style="color:var(--mj-ink);">-</div>
+        <div id="toss-hero-sub" class="text-[14px] font-bold mt-1.5 tabular-nums" style="color:var(--mj-accent);">예상 체내 농도 -</div>
+        <button type="button" onclick="switchTab('injections')" class="mt-3.5 w-full py-3 rounded-[16px] text-[15px] font-bold text-white transition-opacity hover:opacity-90" style="background:var(--mj-accent);">
+          투약 기록하기
+        </button>
+      </div>
 
-        <div class="grid grid-cols-3 gap-2.5">
-          <button type="button" onclick="openQuickRecordTarget('body')" class="py-2.5 px-2 rounded-[16px] text-[14px] font-bold transition-opacity hover:opacity-80" style="background:var(--mj-surface);color:var(--mj-ink);">
-            체중 기록
-          </button>
-          <button type="button" onclick="openQuickRecordTarget('meals')" class="py-2.5 px-2 rounded-[16px] text-[14px] font-bold transition-opacity hover:opacity-80" style="background:var(--mj-surface);color:var(--mj-ink);">
-            식단 기록
-          </button>
-          <button type="button" onclick="openQuickRecordTarget('workouts')" class="py-2.5 px-2 rounded-[16px] text-[14px] font-bold transition-opacity hover:opacity-80" style="background:var(--mj-surface);color:var(--mj-ink);">
-            운동 기록
-          </button>
-        </div>
+      <div data-dash-block="quick_btns" class="grid grid-cols-3 gap-2.5">
+        <button type="button" onclick="openQuickRecordTarget('body')" class="py-2.5 px-2 rounded-[16px] text-[14px] font-bold transition-opacity hover:opacity-80" style="background:var(--mj-surface);color:var(--mj-ink);">
+          체중 기록
+        </button>
+        <button type="button" onclick="openQuickRecordTarget('meals')" class="py-2.5 px-2 rounded-[16px] text-[14px] font-bold transition-opacity hover:opacity-80" style="background:var(--mj-surface);color:var(--mj-ink);">
+          식단 기록
+        </button>
+        <button type="button" onclick="openQuickRecordTarget('workouts')" class="py-2.5 px-2 rounded-[16px] text-[14px] font-bold transition-opacity hover:opacity-80" style="background:var(--mj-surface);color:var(--mj-ink);">
+          운동 기록
+        </button>
+      </div>
 
-        <!-- 간편 물(수분) 슬림 게이지 바 (체중×30mL 개인화 목표) -->
-        <div id="toss-water-bar" class="relative overflow-hidden rounded-[18px] px-3.5 py-1.5 flex items-center justify-between gap-2 border border-sky-100/90" style="background:var(--mj-surface);">
-          <div id="toss-water-fill" class="absolute inset-y-0 left-0 pointer-events-none" data-empty="1" style="width:0%;background:linear-gradient(90deg, rgba(56,189,248,0.22), rgba(14,165,233,0.16));"></div>
-          <div class="relative z-10 flex items-center gap-2 min-w-0">
-            <span class="text-base leading-none shrink-0">💧</span>
-            <div class="min-w-0 leading-tight">
-              <div class="flex items-center gap-1.5">
-                <span class="text-[12px] font-extrabold whitespace-nowrap" style="color:var(--mj-ink);">오늘 물</span>
-                <span id="toss-water-pct" class="text-[10px] font-bold text-slate-500 whitespace-nowrap">0%</span>
-              </div>
-              <span id="toss-water-text" class="text-[12px] font-extrabold tabular-nums text-sky-700 whitespace-nowrap">0 / 2,000mL</span>
+      <!-- 간편 물(수분) 슬림 게이지 바 (체중×30mL 개인화 목표) -->
+      <div data-dash-block="water_bar" id="toss-water-bar" class="relative overflow-hidden rounded-[18px] px-3.5 py-1.5 flex items-center justify-between gap-2 border border-sky-100/90" style="background:var(--mj-surface);">
+        <div id="toss-water-fill" class="absolute inset-y-0 left-0 pointer-events-none" data-empty="1" style="width:0%;background:linear-gradient(90deg, rgba(56,189,248,0.22), rgba(14,165,233,0.16));"></div>
+        <div class="relative z-10 flex items-center gap-2 min-w-0">
+          <span class="text-base leading-none shrink-0">💧</span>
+          <div class="min-w-0 leading-tight">
+            <div class="flex items-center gap-1.5">
+              <span class="text-[12px] font-extrabold whitespace-nowrap" style="color:var(--mj-ink);">오늘 물</span>
+              <span id="toss-water-pct" class="text-[10px] font-bold text-slate-500 whitespace-nowrap">0%</span>
             </div>
-          </div>
-          <div class="relative z-10 flex items-center gap-1.5 shrink-0">
-            <button type="button" onclick="adjustQuickWater(250)" class="min-h-[38px] px-3.5 py-2 rounded-xl bg-white/95 hover:bg-sky-50 active:scale-95 border border-sky-200 text-sky-700 text-[13px] font-extrabold shadow-xs transition-all">+250</button>
-            <button type="button" onclick="adjustQuickWater(500)" class="min-h-[38px] px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 active:scale-95 border border-sky-500 text-white text-[13px] font-extrabold shadow-xs transition-all">+500</button>
-            <button type="button" onclick="adjustQuickWater(-250)" title="250mL 되돌리기" class="min-h-[38px] min-w-[36px] px-2.5 py-2 rounded-xl bg-white/90 hover:bg-slate-100 active:scale-95 border border-slate-200 text-slate-600 text-[13px] font-bold transition-all">↩</button>
+            <span id="toss-water-text" class="text-[12px] font-extrabold tabular-nums text-sky-700 whitespace-nowrap">0 / 2,000mL</span>
           </div>
         </div>
+        <div class="relative z-10 flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="adjustQuickWater(250)" class="min-h-[38px] px-3.5 py-2 rounded-xl bg-white/95 hover:bg-sky-50 active:scale-95 border border-sky-200 text-sky-700 text-[13px] font-extrabold shadow-xs transition-all">+250</button>
+          <button type="button" onclick="adjustQuickWater(500)" class="min-h-[38px] px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 active:scale-95 border border-sky-500 text-white text-[13px] font-extrabold shadow-xs transition-all">+500</button>
+          <button type="button" onclick="adjustQuickWater(-250)" title="250mL 되돌리기" class="min-h-[38px] min-w-[36px] px-2.5 py-2 rounded-xl bg-white/90 hover:bg-slate-100 active:scale-95 border border-slate-200 text-slate-600 text-[13px] font-bold transition-all">↩</button>
+        </div>
+      </div>
 
+      <!-- 독립 공복 타이머 카드 (오늘 물 바로 아래) -->
+      <div data-dash-block="fasting" id="toss-fasting-card" class="rounded-[20px] px-4 py-3.5 space-y-2.5 border border-amber-100/90" style="background:var(--mj-surface);">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="text-base leading-none shrink-0">⏱️</span>
+            <span class="text-[14px] font-extrabold whitespace-nowrap" style="color:var(--mj-ink);">공복 타이머</span>
+            <span id="fasting-pct-text" class="text-[11px] font-bold text-amber-700 bg-amber-50 border border-amber-200/70 px-2 py-0.5 rounded-full whitespace-nowrap tabular-nums">목표 16h</span>
+          </div>
+          <select id="fasting-goal-select" onchange="onFastingGoalSelectChange(this.value)" aria-label="공복 목표 시간" class="px-2 py-1 rounded-xl border border-amber-200 bg-amber-50/60 text-[12px] font-bold text-amber-900 focus:outline-none focus:ring-2 focus:ring-amber-400">
+            <option value="16">16:8 (16h)</option>
+            <option value="18">18:6 (18h)</option>
+            <option value="23">23:1 (23h)</option>
+            <option value="24">24시간</option>
+            <option value="36">36시간</option>
+            <option value="48">48시간</option>
+            <option value="custom">직접 설정</option>
+          </select>
+        </div>
+
+        <div id="fasting-custom-row" class="hidden flex items-center gap-2 pt-0.5">
+          <input id="fasting-custom-input" type="number" min="1" max="72" step="1" placeholder="1~72" class="w-24 px-2.5 py-1.5 rounded-xl border border-amber-200 bg-white text-[12px] font-bold text-slate-800 tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-400" />
+          <span class="text-[11px] font-semibold text-slate-500">시간</span>
+          <button type="button" onclick="applyCustomFastingGoal()" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-extrabold">적용</button>
+        </div>
+
+        <div class="flex items-baseline justify-between gap-2">
+          <span id="fasting-elapsed-text" class="text-[22px] font-extrabold tracking-tight tabular-nums leading-none" style="color:var(--mj-ink);">대기 중</span>
+          <span id="fasting-eta-text" class="text-[11px] font-semibold text-slate-500 tabular-nums">목표 시간을 선택하고 시작해 보세요</span>
+        </div>
+
+        <div class="w-full h-2 bg-amber-100/80 rounded-full overflow-hidden">
+          <div id="fasting-progress-bar" class="h-full bg-amber-500 rounded-full transition-all duration-300" style="width:0%;"></div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 rounded-xl bg-amber-50/70 border border-amber-200/70 px-2.5 py-1.5">
+          <span id="fasting-stage-badge" class="text-[11px] font-bold text-amber-900 truncate min-w-0">0~4h · 소화 · 혈당 상승 참고 구간</span>
+          <button type="button" onclick="openFastingStageModal()" class="text-[10px] font-extrabold text-amber-800 bg-white hover:bg-amber-100 border border-amber-200 px-2 py-0.5 rounded-lg shrink-0 transition-colors">자세히 보기</button>
+        </div>
+
+        <button id="fasting-toggle-btn" type="button" onclick="toggleFastingTimer()" class="w-full py-2.5 rounded-[14px] bg-amber-500 hover:bg-amber-600 text-white text-[14px] font-extrabold transition-colors">
+          ▶ 공복 시작하기
+        </button>
+      </div>
+
+      <div data-dash-block="status_card" class="space-y-2.5">
         <div class="rounded-[24px] px-5 py-3.5 sm:px-6 sm:py-4" style="background:var(--mj-surface);">
           <div class="text-[15px] font-extrabold mb-0.5" style="color:var(--mj-ink);">내 현황</div>
           <div id="toss-home-status-rows"></div>
@@ -884,7 +928,6 @@
             </button>
           </div>
         </div>
-
         <!-- 오늘 식욕 · 부작용 1줄 원터치 체크 바 -->
         <div id="home-quick-condition-bar" class="rounded-[20px] px-5 py-3.5 space-y-2.5" style="background:var(--mj-surface);"></div>
       </div>
@@ -1042,7 +1085,7 @@
       <!-- 3. 식단 (오늘의 식단 요약 + 수분 · 단백질 · 공복 루틴) -->
       <section data-dash-block="meals" class="space-y-3">
         <div class="flex items-center justify-between px-0.5">
-          <h2 class="text-sm font-extrabold text-slate-900">🍽️ 식단 · 운동 · 루틴</h2>
+          <h2 class="text-sm font-extrabold text-slate-900">🍽️ 식단 · 운동</h2>
           <button type="button" onclick="switchTab('meals')" class="text-[11px] font-bold text-amber-700 hover:underline">식단·운동 보기 →</button>
         </div>
 
@@ -1063,73 +1106,6 @@
         </div>
 
         <div id="dash-workout-card" class="mj-tint-emerald rounded-2xl p-4 sm:p-5 shadow-sm space-y-3"></div>
-
-        <div class="mj-tint-sky rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 class="text-sm sm:text-base font-bold text-slate-900">💧 오늘의 수분 · 단백질 · 공복 루틴</h3>
-              <p class="text-xs text-slate-500 mt-0.5">탈수와 근손실을 막기 위해 물과 단백질 최소치를 원터치로 체크하세요.</p>
-            </div>
-            <div class="flex items-center gap-1.5">
-              <span id="habit-date-badge" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white/80 text-slate-700 border border-sky-200/70">오늘 기록</span>
-              <button type="button" onclick="toggleUiFold('dash-habits-body', 'dash-habits-toggle-label', '접기 ▴', '루틴 열기 ▾')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-sky-50 border border-sky-200 text-[11px] font-extrabold text-sky-700"><span id="dash-habits-toggle-label">루틴 열기 ▾</span></button>
-            </div>
-          </div>
-
-          <div id="dash-habits-body" class="hidden grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-            <div class="rounded-xl bg-white/85 border border-sky-200/80 p-3.5 space-y-2.5">
-              <div class="flex items-center justify-between">
-                <span class="font-extrabold text-sky-900">💧 수분 섭취</span>
-                <span id="habit-water-text" class="font-extrabold text-sky-700">0 / 2,000 mL</span>
-              </div>
-              <div id="habit-water-sub" class="text-[10px] text-sky-700/80 font-semibold -mt-1.5">체중 비례 권장 목표 (30mL/kg)</div>
-              <div class="w-full h-2 bg-sky-100/70 rounded-full overflow-hidden border border-sky-100">
-                <div id="habit-water-bar" class="h-full bg-sky-500 rounded-full transition-all duration-300" style="width: 0%;"></div>
-              </div>
-              <div class="grid grid-cols-3 gap-1.5">
-                <button type="button" onclick="adjustWater(-250)" class="py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 font-bold">-250</button>
-                <button type="button" onclick="adjustWater(250)" class="py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-bold">+1컵(250)</button>
-                <button type="button" onclick="adjustWater(500)" class="py-1.5 rounded-lg bg-sky-700 hover:bg-sky-800 text-white font-bold">+500mL</button>
-              </div>
-            </div>
-
-            <div class="rounded-xl bg-white/85 border border-emerald-200/80 p-3.5 space-y-2.5">
-              <div class="flex items-center justify-between">
-                <span class="font-extrabold text-emerald-900">🥩 단백질 섭취</span>
-                <span id="habit-protein-text" class="font-extrabold text-emerald-700">0 / 80 g</span>
-              </div>
-              <div id="habit-protein-sub" class="text-[10px] text-emerald-700/80 font-semibold -mt-1.5">체중 비례 권장 목표 (1.2g/kg)</div>
-              <div class="w-full h-2 bg-emerald-100/70 rounded-full overflow-hidden border border-emerald-100">
-                <div id="habit-protein-bar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 0%;"></div>
-              </div>
-              <div class="grid grid-cols-3 gap-1.5">
-                <button type="button" onclick="adjustProtein(-10)" class="py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-bold">-10g</button>
-                <button type="button" onclick="adjustProtein(15)" class="py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">+15g</button>
-                <button type="button" onclick="adjustProtein(25)" class="py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold">+쉐이크(25g)</button>
-              </div>
-            </div>
-
-            <div class="rounded-xl bg-white/85 border border-amber-200/80 p-3.5 space-y-2.5">
-              <div class="flex items-center justify-between">
-                <span class="font-extrabold text-amber-900">⏱️ 공복 타이머</span>
-                <select id="fasting-goal-select" onchange="setFastingGoal(Number(this.value))" class="px-1.5 py-0.5 rounded-md border border-amber-200 bg-white text-[11px] font-bold text-amber-800">
-                  <option value="16">목표 16시간</option>
-                  <option value="18">목표 18시간</option>
-                  <option value="23">목표 23시간</option>
-                  <option value="36">목표 36시간</option>
-                  <option value="48">목표 48시간</option>
-                </select>
-              </div>
-              <div class="flex items-baseline justify-between">
-                <span id="fasting-elapsed-text" class="text-lg font-extrabold text-amber-900">대기 중</span>
-                <span id="fasting-pct-text" class="text-[11px] font-bold text-amber-700">0%</span>
-              </div>
-              <button id="fasting-toggle-btn" type="button" onclick="toggleFastingTimer()" class="w-full py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold transition-colors">
-                ▶ 공복 시작하기
-              </button>
-            </div>
-          </div>
-        </div>
       </section>
 
       <!-- 4. 다음 투약 예정일 (상세 일정 · 권장 부위 · 예상 농도) -->
@@ -3463,6 +3439,21 @@
               <span class="inline-flex items-center gap-1.5 font-semibold text-slate-700"><input id="push-opt-daily" type="checkbox" onchange="savePushPrefsAndSync()" class="rounded text-indigo-600" />📝 일일 기록 리마인더</span>
               <input id="push-time-daily" type="time" value="21:00" onchange="savePushPrefsAndSync()" class="px-1.5 py-0.5 rounded border border-slate-200 text-[11px] font-bold" />
             </label>
+            <div class="pt-1.5 mt-1 border-t border-slate-200/70 space-y-1.5">
+              <div class="text-[10px] font-extrabold text-amber-800">⏱️ 공복 타이머 알림</div>
+              <label class="flex items-center justify-between gap-2">
+                <span class="inline-flex items-center gap-1.5 font-semibold text-slate-700"><input id="push-opt-fast-end" type="checkbox" checked onchange="savePushPrefsAndSync()" class="rounded text-amber-500" />공복 목표 달성 (100%)</span>
+                <span class="text-[10px] text-slate-400">종료 시</span>
+              </label>
+              <label class="flex items-center justify-between gap-2">
+                <span class="inline-flex items-center gap-1.5 font-semibold text-slate-700"><input id="push-opt-fast-1h" type="checkbox" onchange="savePushPrefsAndSync()" class="rounded text-amber-500" />공복 종료 1시간 전</span>
+                <span class="text-[10px] text-slate-400">선택</span>
+              </label>
+              <label class="flex items-center justify-between gap-2">
+                <span class="inline-flex items-center gap-1.5 font-semibold text-slate-700"><input id="push-opt-fast-stage" type="checkbox" onchange="savePushPrefsAndSync()" class="rounded text-amber-500" />대사 구간 진입 (12·16·24h)</span>
+                <span class="text-[10px] text-slate-400">선택</span>
+              </label>
+            </div>
           </div>
           <div class="flex flex-wrap items-center justify-between gap-2">
             <button type="button" onclick="sendTestPushNotification()" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-[11px] font-bold">🧪 테스트 알림 보내기</button>
@@ -4223,8 +4214,8 @@
   <!-- =========================================================================
        분리된 7개 자바스크립트 모듈 로드 (순서 유지 · 캐시 방지 버전 적용)
        ========================================================================= -->
-  <script src="./js/core.js?v=20261224g"></script>
-  <script src="./js/dashboard.js?v=20261224a"></script>
+  <script src="./js/core.js?v=20261224h"></script>
+  <script src="./js/dashboard.js?v=20261224b"></script>
   <script src="./js/injections.js?v=20261222b"></script>
   <script src="./js/stock.js?v=20261224a"></script>
   <script src="./js/simulator.js?v=20261221a"></script>
@@ -4232,7 +4223,7 @@
   <script src="./js/meals.js?v=20261224a"></script>
   <script src="./js/workouts.js?v=20261224a"></script>
   <script src="./js/demo.js?v=20261222b"></script>
-  <script type="module" src="./js/cloud.js?v=20261224b"></script>
+  <script type="module" src="./js/cloud.js?v=20261224c"></script>
   <script>
     if (typeof renderCurrentTab === 'function') renderCurrentTab();
     if (typeof renderSimAiOpinionBox === 'function') renderSimAiOpinionBox();
@@ -4390,6 +4381,29 @@
         <button type="button" onclick="closeCustomFoodModal()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold">취소</button>
         <button type="button" onclick="submitCustomFoodModal(true)" class="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-xs font-extrabold">저장 + 목록에 담기</button>
         <button type="button" onclick="submitCustomFoodModal(false)" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold">저장하고 선택</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 공복 대사 구간 자세히 보기 모달 -->
+  <div id="fasting-stage-modal" class="hidden fixed inset-0 z-[92] bg-slate-900/55 flex items-center justify-center p-4" onclick="if(event.target===this) closeFastingStageModal();">
+    <div class="w-full max-w-md rounded-2xl bg-white border border-slate-200 shadow-2xl p-5 space-y-4 max-h-[86vh] overflow-y-auto">
+      <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+        <div>
+          <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200/70">참고 생리학 구간</span>
+          <h3 class="text-base font-extrabold text-slate-900 mt-1">⏱️ 공복 시간별 대사 구간 안내</h3>
+        </div>
+        <button type="button" onclick="closeFastingStageModal()" class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500 font-bold text-sm">✕</button>
+      </div>
+      <div id="fasting-stage-modal-list" class="space-y-2.5"></div>
+      <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 text-[11px] text-slate-600 leading-relaxed space-y-1.5">
+        <p class="font-bold text-slate-700">안내 및 유의사항</p>
+        <p>위 구간은 일반적인 생리학 문헌을 바탕으로 정리한 <strong>참고 범위</strong>입니다. 실제 전환 시점은 식사 구성, 활동량, 수면, GLP-1/GIP 계열 투약 여부 등 개인 조건에 따라 크게 달라질 수 있으며 의학적 진단·처방 기준이 아닙니다.</p>
+        <p>마운자로 등 투약 중에는 무리한 장기 공복보다 <strong>수분·전해질·단백질</strong> 섭취를 우선해 주세요.</p>
+      </div>
+      <div class="flex items-center justify-between gap-2 pt-1">
+        <a href="./autophagy.html" class="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-xs font-extrabold transition-colors">📖 자가포식 가이드 자세히 →</a>
+        <button type="button" onclick="closeFastingStageModal()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold">닫기</button>
       </div>
     </div>
   </div>
