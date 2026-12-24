@@ -59,8 +59,10 @@
   <!-- Tesseract.js -->
   <script defer src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <style id="app-base-style">
-    @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css');
+    /* Pretendard loaded via <link> in head for faster LCP & lower CLS */
     :root {
       --accent-50: #eef2ff; --accent-100: #e0e7ff; --accent-200: #c7d2fe;
       --accent-500: #6366f1; --accent-600: #4f46e5; --accent-700: #4338ca;
@@ -826,7 +828,7 @@
 
       <!-- === TOSS HOME LAYOUT (Exact Clean Minimal Home) === -->
       <div id="toss-home-wrap" class="space-y-2.5">
-        <div id="toss-home-hero" class="rounded-[24px] px-5 py-4 sm:p-6" style="background:var(--mj-surface);">
+        <div id="toss-home-hero" class="rounded-[24px] px-5 py-4 sm:p-6 min-h-[168px] sm:min-h-[190px]" style="background:var(--mj-surface);">
           <div class="flex items-center justify-between gap-2">
             <div id="toss-hero-kicker" class="text-[14px] font-semibold" style="color:var(--mj-ink-sub);">다음 투약 일정을 불러오는 중...</div>
             <button type="button" id="home-push-chip-btn" onclick="openPushNotifSettings()" aria-label="푸시 알림 설정" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors shrink-0">🔕 알림</button>
@@ -4230,7 +4232,7 @@
   <script src="./js/meals.js?v=20261224a"></script>
   <script src="./js/workouts.js?v=20261224a"></script>
   <script src="./js/demo.js?v=20261222b"></script>
-  <script type="module" src="./js/cloud.js?v=20261224a"></script>
+  <script type="module" src="./js/cloud.js?v=20261224b"></script>
   <script>
     if (typeof renderCurrentTab === 'function') renderCurrentTab();
     if (typeof renderSimAiOpinionBox === 'function') renderSimAiOpinionBox();
