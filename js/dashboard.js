@@ -253,6 +253,91 @@ function applyCustomFastingGoal() {
   if (typeof showToast === 'function') showToast(`⏱️ 공복 목표를 ${Math.round(raw)}시간으로 설정했습니다.`);
 }
 
+const FASTING_SEC_KEY = 'mj_fasting_show_sec_v1';
+const FASTING_NO_PROMPT_KEY = 'mj_fasting_skip_start_modal_v1';
+let __mjFastingSecTimer = null;
+
+function isFastingShowSeconds() {
+  try { return localStorage.getItem(FASTING_SEC_KEY) === '1'; } catch (_) { return false; }
+}
+
+function setFastingShowSeconds(on) {
+  try { localStorage.setItem(FASTING_SEC_KEY, on ? '1' : '0'); } catch (_) {}
+  syncFastingSecondTicker();
+}
+
+function toggleFastingSeconds() {
+  const next = !isFastingShowSeconds();
+  setFastingShowSeconds(next);
+  renderDailyHabitWidget();
+  if (typeof showToast === 'function') showToast(next ? '⏱️ 초 단위 표시를 켰어요.' : '⏱️ 분 단위 표시로 바꿨어요.');
+}
+
+function syncFastingSecondTicker() {
+  if (__mjFastingSecTimer) {
+    clearInterval(__mjFastingSecTimer);
+    __mjFastingSecTimer = null;
+  }
+  const active = Boolean(state?.fasting?.active && state?.fasting?.startTs);
+  if (!active || !isFastingShowSeconds()) return;
+  __mjFastingSecTimer = setInterval(() => {
+    if (document.visibilityState !== 'visible') return;
+    if (state?.activeTab !== 'dashboard') return;
+    if (!state?.fasting?.active) { syncFastingSecondTicker(); return; }
+    renderDailyHabitWidget();
+  }, 1000);
+}
+
+function isPushCurrentlyEnabled() {
+  try {
+    if (typeof loadPushPrefs !== 'function' || !('Notification' in window)) return false;
+    return Notification.permission === 'granted' && Boolean(loadPushPrefs().enabled);
+  } catch (_) {
+    return false;
+  }
+}
+
+function startFastingNow() {
+  const f = state.fasting || { goalHours: 16 };
+  state.fasting = { active: true, startTs: Date.now(), goalHours: f.goalHours || 16 };
+  saveAll();
+  renderDailyHabitWidget();
+  syncFastingSecondTicker();
+  if (typeof savePushPrefsAndSync === 'function') savePushPrefsAndSync(true);
+  showToast(`⏱️ 공복 타이머를 시작했습니다 (목표 ${state.fasting.goalHours}시간).`);
+}
+
+function openFastingStartModal() {
+  const modal = document.getElementById('fasting-start-modal');
+  if (!modal) { startFastingNow(); return; }
+  const secChk = document.getElementById('fsm-opt-seconds');
+  if (secChk) secChk.checked = isFastingShowSeconds();
+  const pushChk = document.getElementById('fsm-opt-push');
+  if (pushChk) pushChk.checked = true;
+  const skipChk = document.getElementById('fsm-opt-dont-ask');
+  if (skipChk) skipChk.checked = false;
+  modal.classList.remove('hidden');
+}
+
+function closeFastingStartModal() {
+  document.getElementById('fasting-start-modal')?.classList.add('hidden');
+}
+
+async function confirmFastingStartModal() {
+  const wantPush = Boolean(document.getElementById('fsm-opt-push')?.checked);
+  const wantSec = Boolean(document.getElementById('fsm-opt-seconds')?.checked);
+  const dontAsk = Boolean(document.getElementById('fsm-opt-dont-ask')?.checked);
+  if (dontAsk) {
+    try { localStorage.setItem(FASTING_NO_PROMPT_KEY, '1'); } catch (_) {}
+  }
+  setFastingShowSeconds(wantSec);
+  closeFastingStartModal();
+  startFastingNow();
+  if (wantPush && !isPushCurrentlyEnabled() && typeof togglePushSubscription === 'function') {
+    await togglePushSubscription();
+  }
+}
+
 function toggleFastingTimer() {
   const f = state.fasting || { active: false, startTs: null, goalHours: 16 };
   if (f.active) {
@@ -262,15 +347,18 @@ function toggleFastingTimer() {
     state.dailyHabits[today] = { ...prevH, fastingHours: Math.max(prevH.fastingHours || 0, hrsNum) };
     state.fasting = { active: false, startTs: null, goalHours: f.goalHours || 16 };
     saveAll();
+    syncFastingSecondTicker();
     renderDailyHabitWidget();
     if (typeof savePushPrefsAndSync === 'function') savePushPrefsAndSync(true);
     showToast(`⏱️ 공복 종료! 총 ${hrsNum.toFixed(1)}시간 공복이 체성분 기록에 반영되었습니다.`);
   } else {
-    state.fasting = { active: true, startTs: Date.now(), goalHours: f.goalHours || 16 };
-    saveAll();
-    renderDailyHabitWidget();
-    if (typeof savePushPrefsAndSync === 'function') savePushPrefsAndSync(true);
-    showToast(`⏱️ 공복 타이머를 시작했습니다 (목표 ${state.fasting.goalHours}시간).`);
+    let skip = false;
+    try { skip = localStorage.getItem(FASTING_NO_PROMPT_KEY) === '1'; } catch (_) {}
+    if (!skip && !isPushCurrentlyEnabled()) {
+      openFastingStartModal();
+      return;
+    }
+    startFastingNow();
   }
 }
 
@@ -321,12 +409,20 @@ function renderDailyHabitWidget() {
     const stage = getFastingStage(elapsedH);
     const endDt = new Date(Number(f.startTs) + goalH * 3600000);
     const endStr = `${endDt.getMonth() + 1}/${endDt.getDate()} ${String(endDt.getHours()).padStart(2, '0')}:${String(endDt.getMinutes()).padStart(2, '0')}`;
-    if (elText) elText.textContent = `${Math.floor(totalMin / 60)}시간 ${String(totalMin % 60).padStart(2, '0')}분`;
+    const showSec = isFastingShowSeconds();
+    const totalSec = Math.floor(diffMs / 1000);
+    if (elText) {
+      elText.textContent = showSec
+        ? `${Math.floor(totalSec / 3600)}시간 ${String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0')}분 ${String(totalSec % 60).padStart(2, '0')}초`
+        : `${Math.floor(totalMin / 60)}시간 ${String(totalMin % 60).padStart(2, '0')}분`;
+    }
     if (pctText) pctText.textContent = pct >= 100 ? '달성!' : `${pct}%`;
     if (etaText) etaText.textContent = pct >= 100 ? `목표 ${goalH}시간 달성` : `종료 ${endStr}`;
     if (bar) {
       bar.style.width = `${pct}%`;
-      bar.className = `h-full rounded-full transition-all duration-300 ${pct >= 100 ? 'bg-emerald-500' : 'bg-amber-500'}`;
+      bar.style.background = pct >= 100
+        ? 'linear-gradient(90deg, rgba(16,185,129,0.28), rgba(52,211,153,0.22))'
+        : 'linear-gradient(90deg, rgba(245,158,11,0.28), rgba(251,191,36,0.22))';
     }
     if (stageBadge) stageBadge.textContent = `${stage.range} · ${stage.title}`;
     btn.textContent = '⏹ 종료';
@@ -337,7 +433,7 @@ function renderDailyHabitWidget() {
     if (pctText) pctText.textContent = `${goalH}시간`;
     if (bar) {
       bar.style.width = '0%';
-      bar.className = 'h-full bg-amber-500 rounded-full transition-all duration-300';
+      bar.style.background = 'linear-gradient(90deg, rgba(245,158,11,0.28), rgba(251,191,36,0.22))';
     }
     if (stageBadge) stageBadge.textContent = '0~4시간 · 소화 · 혈당 상승 참고 구간';
     btn.textContent = '▶ 시작';
@@ -2817,3 +2913,13 @@ function closeAiReportModal() {
     __mjBodyReportPlaceholder.parentNode.insertBefore(card, __mjBodyReportPlaceholder.nextSibling);
   }
 }
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => setTimeout(syncFastingSecondTicker, 200));
+} else {
+  setTimeout(syncFastingSecondTicker, 200);
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && state?.fasting?.active && isFastingShowSeconds()) {
+    renderDailyHabitWidget();
+  }
+});
