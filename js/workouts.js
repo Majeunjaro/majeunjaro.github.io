@@ -1248,16 +1248,43 @@ function applyHealthConnectPayload(data) {
     addedWorkouts++;
   });
 
-  // 2) 오늘 걸음 수 (하루 1개 요약 레코드로 갱신)
+  // 2) 오늘 걸음 수 (하루 1개 요약 레코드로 갱신 + 체중 기반 보수적 [추정] 활동 칼로리)
+  //    같은 날 별도 걷기/러닝 운동 세션이 있으면 중복 합산 방지(0 kcal 유지)
+  const estimateStepsActiveKcal = (steps) => {
+    const s = Math.max(0, Number(steps) || 0);
+    if (s <= 0) return 0;
+    const info = (typeof getLatestBodyMetricsForWorkout === 'function')
+      ? getLatestBodyMetricsForWorkout()
+      : { weight: 70 };
+    const w = Math.max(30, Math.min(250, Number(info?.weight) || 70));
+    return Math.max(1, Math.round(s * w * 0.0004));
+  };
+  const hasSeparateStepSession = (items, stepsExtId) => {
+    if (!Array.isArray(items)) return false;
+    return items.some(x => {
+      if (!x || x.externalId === stepsExtId) return false;
+      const nm = String(x.name || '').toLowerCase();
+      return /걷기|산책|러닝|달리기|조깅|트레드밀|러닝머신|등산|하이킹|walk|run|jog|hike/.test(nm)
+        && Number(x.calories || 0) > 0;
+    });
+  };
   const todaySteps = Math.max(0, Math.round(Number(data?.todaySteps) || 0));
   if (todaySteps > 0) {
     const stepsDate = /^\d{4}-\d{2}-\d{2}$/.test(String(data?.todayStepsDate || '')) ? data.todayStepsDate : today;
     const stepsExtId = `hc_steps_${stepsDate}`;
     if (!Array.isArray(map[stepsDate])) map[stepsDate] = [];
+    const hasDupSession = hasSeparateStepSession(map[stepsDate], stepsExtId);
+    const estKcal = hasDupSession ? 0 : estimateStepsActiveKcal(todaySteps);
+    const stepMemo = hasDupSession
+      ? '삼성 헬스 걸음 수 자동 반영 (별도 걷기·러닝 기록과 중복 방지)'
+      : '삼성 헬스 걸음 수 자동 반영 · [추정] 활동 칼로리';
     const existingStep = map[stepsDate].find(x => x && x.externalId === stepsExtId);
     if (existingStep) {
-      if (existingStep.steps !== todaySteps) {
+      if (existingStep.steps !== todaySteps || existingStep.calories !== estKcal || existingStep.memo !== stepMemo) {
         existingStep.steps = todaySteps;
+        existingStep.calories = estKcal;
+        existingStep.caloriesEstimated = !hasDupSession && estKcal > 0;
+        existingStep.memo = stepMemo;
         updatedSteps = true;
       }
     } else {
@@ -1269,10 +1296,11 @@ function applyHealthConnectPayload(data) {
         name: '일일 걸음 수 (헬스 커넥트)',
         type: 'cardio',
         minutes: 0,
-        calories: 0,
+        calories: estKcal,
+        caloriesEstimated: !hasDupSession && estKcal > 0,
         steps: todaySteps,
         distanceKm: 0,
-        memo: '삼성 헬스 걸음 수 자동 반영'
+        memo: stepMemo
       });
       updatedSteps = true;
     }
