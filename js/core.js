@@ -874,7 +874,7 @@ function openPwaInstallModal() {
   if (isStandaloneMode()) {
     bodyEl.innerHTML = `<div class="rounded-xl bg-emerald-50 border border-emerald-200 p-3.5 text-emerald-900"><div class="font-extrabold mb-1">✅ 이미 웹앱으로 실행 중입니다</div><p class="text-[11px] leading-relaxed">홈 화면에 추가된 앱 모드로 편리하게 이용하고 계십니다.</p></div>`;
   } else if (isIosDevice()) {
-    bodyEl.innerHTML = `${kakaoBox}${iconPickerHtml}<div class="rounded-xl bg-indigo-50/80 border border-indigo-200 p-3.5"><div class="font-extrabold text-indigo-900">🍎 아이폰 · 아이패드 (Safari) 홈 화면 추가</div></div><ol class="space-y-2 text-xs"><li class="rounded-xl bg-slate-50 border p-3"><strong>1단계.</strong> 하단 <strong>공유 버튼(□↑)</strong> 누르기</li><li class="rounded-xl bg-slate-50 border p-3"><strong>2단계.</strong> <strong>[홈 화면에 추가]</strong> 선택</li><li class="rounded-xl bg-slate-50 border p-3"><strong>3단계.</strong> 오른쪽 위 <strong>[추가]</strong> 누르기</li></ol>`;
+    bodyEl.innerHTML = `${kakaoBox}${iconPickerHtml}<div class="rounded-xl bg-indigo-50/80 border border-indigo-200 p-3.5 space-y-1"><div class="font-extrabold text-indigo-900">🍎 아이폰 · 아이패드 (Safari) 홈 화면 추가</div><p class="text-[11px] font-semibold text-indigo-700">이 창 안의 글자는 버튼이 아니에요. 화면 맨 아래 Safari 메뉴의 <strong>공유(□↑)</strong> 아이콘을 직접 눌러주세요.</p></div><ol class="relative border-l-2 border-indigo-200 ml-3 pl-4 space-y-3 py-1 text-xs text-slate-700 pointer-events-none select-none"><li class="relative"><span class="absolute -left-[25px] top-0.5 w-4 h-4 rounded-full bg-indigo-600 text-white text-[10px] font-extrabold flex items-center justify-center">1</span>화면 맨 아래 Safari 바의 <strong>공유 아이콘(□↑)</strong> 탭</li><li class="relative"><span class="absolute -left-[25px] top-0.5 w-4 h-4 rounded-full bg-indigo-600 text-white text-[10px] font-extrabold flex items-center justify-center">2</span>메뉴를 살짝 내려 <strong>홈 화면에 추가</strong> 탭</li><li class="relative"><span class="absolute -left-[25px] top-0.5 w-4 h-4 rounded-full bg-indigo-600 text-white text-[10px] font-extrabold flex items-center justify-center">3</span>오른쪽 위 <strong>추가</strong> 탭하면 설치 완료</li></ol><div class="text-center text-[11px] font-bold text-indigo-600 pt-1">↓ Safari 하단 바의 공유(□↑) 아이콘을 눌러주세요</div>`;
   } else {
     bodyEl.innerHTML = `${kakaoBox}${iconPickerHtml}<div class="rounded-xl bg-indigo-50/80 border border-indigo-200 p-3.5"><div class="font-extrabold text-indigo-900">📱 안드로이드 · PC 설치 방법</div></div><div class="space-y-2"><div class="rounded-xl bg-slate-50 border p-3"><div class="font-extrabold mb-1">• 안드로이드 (크롬·삼성인터넷)</div><p class="text-[11px] text-slate-600">우측 상단 <strong>메뉴(⋮ 또는 ≡) → [앱 설치]</strong> 또는 <strong>[홈 화면에 추가]</strong> 선택</p></div><div class="rounded-xl bg-slate-50 border p-3"><div class="font-extrabold mb-1">• PC (Chrome·Edge)</div><p class="text-[11px] text-slate-600">주소창 오른쪽 끝 <strong>설치 아이콘(🖥️↓)</strong> 클릭</p></div></div>`;
   }
@@ -1521,11 +1521,18 @@ function toggleUiFold(panelId, labelId, openTxt = '접기 ▴', closeTxt = '펼�
 
 function openBodyWithProfile() {
   switchTab('body');
+  if (typeof switchBodySubtab === 'function') switchBodySubtab('records');
   const bodyEl = document.getElementById('profile-card-body');
   const btn = document.getElementById('profile-toggle-btn');
   if (bodyEl) bodyEl.classList.remove('hidden');
   if (btn) btn.textContent = '접기 ▴';
   window.__mjProfileUserToggled = true;
+  setTimeout(() => {
+    const target = bodyEl?.closest('section, div.rounded-2xl') || bodyEl;
+    target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const firstInput = bodyEl?.querySelector('input:not([type="hidden"]), select');
+    if (firstInput && typeof firstInput.focus === 'function') firstInput.focus({ preventScroll: true });
+  }, 100);
 }
 
 function openStockWithAdd() {
