@@ -219,7 +219,7 @@ function getFastingStage(elapsedHours) {
 }
 
 function setFastingGoal(hours) {
-  const clamped = Math.max(1, Math.min(72, Math.round(Number(hours) || 16)));
+  const clamped = Math.max(1, Math.min(999, Math.round(Number(hours) || 16)));
   state.fasting = { ...(state.fasting || {}), goalHours: clamped };
   saveAll();
   renderDailyHabitWidget();
@@ -229,9 +229,34 @@ function setFastingGoal(hours) {
 let __mjFastingEditingGoal = false;
 
 function toggleFastingGoalPicker() {
-  if (!state?.fasting?.active) return;
+  const customRow = document.getElementById('fasting-custom-row');
+  const customInp = document.getElementById('fasting-custom-input');
+  const curGoal = Math.max(1, Math.min(999, Number(state?.fasting?.goalHours || 16)));
+  const isCustom = !FASTING_PRESET_HOURS.includes(curGoal);
+
+  if (!state?.fasting?.active) {
+    // 대기 중 배지 탭: 커스텀 입력창 바로 토글 (onchange 안 먹는 버그 방지)
+    if (customRow) {
+      const opening = customRow.classList.contains('hidden');
+      customRow.classList.toggle('hidden', !opening);
+      if (opening && customInp) {
+        customInp.value = String(curGoal);
+        customInp.focus();
+      }
+    }
+    return;
+  }
   __mjFastingEditingGoal = !__mjFastingEditingGoal;
   renderDailyHabitWidget();
+  if (__mjFastingEditingGoal && isCustom && customRow) {
+    customRow.classList.remove('hidden');
+    if (customInp) {
+      customInp.value = String(curGoal);
+      customInp.focus();
+    }
+  } else if (!__mjFastingEditingGoal && customRow) {
+    customRow.classList.add('hidden');
+  }
 }
 
 function onFastingGoalSelectChange(val) {
@@ -253,8 +278,8 @@ function onFastingGoalSelectChange(val) {
 function applyCustomFastingGoal() {
   const customInp = document.getElementById('fasting-custom-input');
   const raw = Number(customInp?.value || 0);
-  if (!Number.isFinite(raw) || raw < 1 || raw > 72) {
-    if (typeof showToast === 'function') showToast('1~72시간 사이로 입력해 주세요.', 'error');
+  if (!Number.isFinite(raw) || raw < 1 || raw > 999) {
+    if (typeof showToast === 'function') showToast('1~999시간 사이로 입력해 주세요.', 'error');
     return;
   }
   __mjFastingEditingGoal = false;
@@ -396,7 +421,7 @@ function renderDailyHabitWidget() {
 
   // Standalone fasting timer card
   const f = state.fasting || { active: false, startTs: null, goalHours: 16 };
-  const goalH = Math.max(1, Math.min(72, Number(f.goalHours || 16)));
+  const goalH = Math.max(1, Math.min(999, Number(f.goalHours || 16)));
   const sel = document.getElementById('fasting-goal-select');
   if (sel) {
     sel.value = FASTING_PRESET_HOURS.includes(goalH) ? String(goalH) : 'custom';
@@ -465,7 +490,7 @@ function openFastingStageModal() {
   const f = state.fasting || {};
   const elapsedH = (f.active && f.startTs) ? Math.max(0, (Date.now() - f.startTs) / 3600000) : -1;
   const curStageId = elapsedH >= 0 ? getFastingStage(elapsedH).id : null;
-  const goalH = Math.max(1, Math.min(72, Number(f.goalHours || 16)));
+  const goalH = Math.max(1, Math.min(999, Number(f.goalHours || 16)));
   const etaBanner = (f.active && f.startTs) ? (() => {
     const endDt = new Date(Number(f.startTs) + goalH * 3600000);
     const endStr = `${endDt.getMonth() + 1}/${endDt.getDate()} ${String(endDt.getHours()).padStart(2, '0')}:${String(endDt.getMinutes()).padStart(2, '0')}`;

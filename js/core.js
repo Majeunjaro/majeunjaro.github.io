@@ -1899,7 +1899,7 @@ function collectPushScheduleSnapshot() {
   const stockPens = Object.values(byDose).reduce((s, v) => s + Math.max(0, Number(v) || 0), 0);
   const themeColor = THEME_PRESETS[state?.theme?.color] ? state.theme.color : 'lavender';
   const f = state?.fasting || {};
-  const fastingGoalHours = Math.max(1, Math.min(72, Number(f.goalHours || 16)));
+  const fastingGoalHours = Math.max(1, Math.min(999, Number(f.goalHours || 16)));
   const fastingActive = Boolean(f.active && f.startTs);
   const fastingStartTs = fastingActive ? Number(f.startTs) : null;
   const fastingEndTs = fastingActive ? (fastingStartTs + fastingGoalHours * 3600000) : null;
