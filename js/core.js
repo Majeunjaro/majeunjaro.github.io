@@ -1776,6 +1776,13 @@ function refreshPushModalUi() {
     badge.textContent = active ? '켜짐' : '꺼짐';
     badge.className = `px-1.5 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}`;
   }
+  const homeChip = document.getElementById('home-push-chip-btn');
+  if (homeChip) {
+    homeChip.textContent = active ? '🔔 알림 ON' : '🔕 알림';
+    homeChip.className = active
+      ? 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition-colors shrink-0'
+      : 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors shrink-0';
+  }
   if (masterBtn) {
     masterBtn.textContent = active ? '알림 끄기' : '알림 켜기';
     masterBtn.className = active

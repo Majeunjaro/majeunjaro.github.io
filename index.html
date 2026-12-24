@@ -827,7 +827,10 @@
       <!-- === TOSS HOME LAYOUT (Exact Clean Minimal Home) === -->
       <div id="toss-home-wrap" class="space-y-2.5">
         <div id="toss-home-hero" class="rounded-[24px] px-5 py-4 sm:p-6" style="background:var(--mj-surface);">
-          <div id="toss-hero-kicker" class="text-[14px] font-semibold" style="color:var(--mj-ink-sub);">다음 투약 일정을 불러오는 중...</div>
+          <div class="flex items-center justify-between gap-2">
+            <div id="toss-hero-kicker" class="text-[14px] font-semibold" style="color:var(--mj-ink-sub);">다음 투약 일정을 불러오는 중...</div>
+            <button type="button" id="home-push-chip-btn" onclick="openPushNotifSettings()" aria-label="푸시 알림 설정" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors shrink-0">🔕 알림</button>
+          </div>
           <div id="toss-hero-title" class="text-[32px] sm:text-[36px] font-extrabold tracking-tight mt-1 tabular-nums leading-tight" style="color:var(--mj-ink);">-</div>
           <div id="toss-hero-sub" class="text-[14px] font-bold mt-1.5 tabular-nums" style="color:var(--mj-accent);">예상 체내 농도 -</div>
           <button type="button" onclick="switchTab('injections')" class="mt-3.5 w-full py-3 rounded-[16px] text-[15px] font-bold text-white transition-opacity hover:opacity-90" style="background:var(--mj-accent);">
@@ -1157,6 +1160,9 @@
             </div>
             <button type="button" onclick="downloadNextShotIcs()" class="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold transition-colors">
               📅 다음 주사일 캘린더 알람 등록 (.ics)
+            </button>
+            <button type="button" onclick="openPushNotifSettings()" class="mt-1.5 w-full py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-bold transition-colors">
+              🔔 푸시 알림 설정
             </button>
           </div>
         </div>
@@ -4215,7 +4221,7 @@
   <!-- =========================================================================
        분리된 7개 자바스크립트 모듈 로드 (순서 유지 · 캐시 방지 버전 적용)
        ========================================================================= -->
-  <script src="./js/core.js?v=20261224d"></script>
+  <script src="./js/core.js?v=20261224e"></script>
   <script src="./js/dashboard.js?v=20261224a"></script>
   <script src="./js/injections.js?v=20261222b"></script>
   <script src="./js/stock.js?v=20261224a"></script>
