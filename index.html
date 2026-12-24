@@ -639,7 +639,7 @@
 <body class="bg-slate-50 text-slate-900 min-h-screen pb-28 md:pb-12">
 
   <!-- 상단 네비게이션 헤더 -->
-  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80">
+  <header class="sticky top-0 z-30 bg-white/95 border-b border-slate-200/80">
     <div data-pc-width-container class="max-w-6xl mx-auto px-2.5 sm:px-6 h-16 flex items-center justify-between gap-1.5 sm:gap-2 transition-all">
       <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
         <div id="header-logo-bg" class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center shadow-sm shrink-0 transition-colors" style="background:#111827;">
@@ -723,7 +723,7 @@
     <div id="site-notice-banner" class="hidden"></div>
 
     <!-- 체험 모드 안내 배너 (가상 데이터 사용 중일 때만 표시) -->
-    <div id="demo-mode-banner" style="display:none" class="hidden sticky top-16 z-20 rounded-2xl border border-indigo-200 bg-indigo-50/95 backdrop-blur-md px-3.5 py-2.5 shadow-sm text-xs space-y-2">
+    <div id="demo-mode-banner" style="display:none" class="hidden sticky top-16 z-20 rounded-2xl border border-indigo-200 bg-indigo-50 px-3.5 py-2.5 shadow-sm text-xs space-y-2">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2 font-bold text-indigo-900">
           <span class="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[10px]">체험 중</span>
@@ -3069,7 +3069,7 @@
   </main>
 
   <!-- 모바일 하단 탭 네비게이션 (3개 핵심 통합) -->
-  <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/80 px-4 pt-2 grid grid-cols-4 gap-1" style="padding-bottom: max(0.5rem, env(safe-area-inset-bottom));">
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 border-t border-slate-200/80 px-4 pt-2 grid grid-cols-4 gap-1" style="padding-bottom: max(0.5rem, env(safe-area-inset-bottom));">
     <button type="button" data-nav="dashboard" data-tab="dashboard" onclick="switchTab('dashboard')" class="mobile-tab flex flex-col items-center justify-center min-h-[54px] py-1.5 px-2 gap-1 rounded-xl text-[11px] font-semibold leading-tight transition-all active:scale-95">
       <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l9-9 9 9M5 10v10a1 1 0 001 1h3a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1h3a1 1 0 001-1V10"/></svg>
       <span class="whitespace-nowrap">홈</span>
