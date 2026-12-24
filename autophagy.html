@@ -238,14 +238,69 @@
     </section>
   </main>
 
-  <footer class="py-6 text-center text-[11px] text-slate-500">
-    <div class="max-w-4xl mx-auto px-4 flex flex-wrap items-center justify-center gap-3">
-      <a href="./about.html" class="hover:underline">소개</a>
-      <a href="./guide.html" class="hover:underline">가이드</a>
-      <a href="./privacy.html" class="hover:underline">개인정보처리방침</a>
-      <a href="./terms.html" class="hover:underline">이용약관</a>
-      <span>© 마즌자로</span>
-    </div>
-  </footer>
+<footer class="pt-4 pb-2 border-t border-slate-200/80 text-center space-y-2">
+      <p class="text-[11px] text-slate-400 leading-relaxed max-w-2xl mx-auto break-keep">
+        마즌자로는 티르제파타이드 평균 반감기(약 5일) 기반의 참고용 개인 기록 도구이며, 의학적 진단·처방·투약 지시를 대체하지 않습니다.<br class="hidden sm:inline" />
+        <span class="whitespace-nowrap">용량</span> 및 주기 변경은 반드시 담당 의료진과 상의하세요.
+      </p>
+      <div class="flex items-center justify-center gap-3 text-[11px] font-semibold text-slate-500 flex-wrap">
+        <button type="button" onclick="handlePwaInstallClick()" class="hover:text-indigo-600 underline underline-offset-2">📲 앱으로 설치하기</button>
+        <span class="text-slate-300">·</span>
+        <a href="./guide.html" class="hover:text-indigo-600 underline underline-offset-2">약동학·비교 가이드</a>
+        <span class="text-slate-300">·</span>
+        <a href="./dosing.html" class="hover:text-indigo-600 underline underline-offset-2">용량별 가이드</a>
+        <span class="text-slate-300">·</span>
+        <a href="./side-effects.html" class="hover:text-indigo-600 underline underline-offset-2">부작용 대처법</a>
+        <span class="text-slate-300">·</span>
+        <a href="./kwikpen.html" class="hover:text-indigo-600 underline underline-offset-2">퀵펜 가이드</a>
+        <span class="text-slate-300">·</span>
+        <a href="./diet-tips.html" class="hover:text-indigo-600 underline underline-offset-2">근손실·정체기</a>
+        <span class="text-slate-300">·</span>
+        <a href="./injection-guide.html" class="hover:text-indigo-600 underline underline-offset-2">주사 부위 가이드</a>
+        <span class="text-slate-300">·</span>
+        <a href="./storage-travel.html" class="hover:text-indigo-600 underline underline-offset-2">보관·여행</a>
+        <span class="text-slate-300">·</span>
+        <a href="./stopping-maintenance.html" class="hover:text-indigo-600 underline underline-offset-2">중단·유지기</a>
+        <span class="text-slate-300">·</span>
+        <a href="./cost-insurance.html" class="hover:text-indigo-600 underline underline-offset-2">비용 계산</a>
+        <span class="text-slate-300">·</span>
+        <a href="./glossary.html" class="hover:text-indigo-600 underline underline-offset-2">용어 사전</a>
+        <span class="text-slate-300">·</span>
+        <a href="./faq.html" class="hover:text-indigo-600 underline underline-offset-2">FAQ</a>
+        <span class="text-slate-300">·</span>
+        <a href="./about.html" class="hover:text-indigo-600 underline underline-offset-2">서비스 소개 · 면책조항</a>
+        <span class="text-slate-300">·</span>
+        <a href="./mounjaro-vs-wegovy.html" class="hover:text-indigo-600 underline underline-offset-2">마운자로 vs 위고비</a>
+      <span class="text-slate-300">·</span>
+      <a href="./missed-dose.html" class="hover:text-indigo-600 underline underline-offset-2">투약 누락·변경</a>
+      <span class="text-slate-300">·</span>
+      <a href="./plateau-guide.html" class="hover:text-indigo-600 underline underline-offset-2">정체기 대처</a>
+      <span class="text-slate-300">·</span>
+      <a href="./muscle-loss-guide.html" class="hover:text-indigo-600 underline underline-offset-2">근손실 방지</a>
+      <span class="text-slate-300">·</span>
+      <a href="./autophagy.html" class="text-indigo-600 font-bold underline underline-offset-2">공복·자가포식</a>
+      <span class="text-slate-300">·</span>
+      <a href="./terms.html" class="hover:text-indigo-600 underline underline-offset-2">이용약관·면책</a>
+      <span class="text-slate-300">·</span>
+      <a href="./contact.html" class="hover:text-indigo-600 underline underline-offset-2">문의하기</a>
+      <span class="text-slate-300">·</span>
+      <a href="./privacy.html" class="hover:text-indigo-600 underline underline-offset-2">개인정보처리방침</a>
+        <span class="text-slate-300">·</span>
+        <button type="button" onclick="openOnboardingModal()" class="hover:text-indigo-600 underline underline-offset-2">빠른 시작</button>
+        <span class="text-slate-300">·</span>
+        <button type="button" onclick="openFeedbackModal()" class="hover:text-indigo-600 underline underline-offset-2">✉️ 문의 · 개선의견 보내기</button>
+        <span class="text-slate-300">·</span>
+        <button type="button" onclick="openAuthModal()" class="hover:text-indigo-600 underline underline-offset-2">클라우드 동기화 / 계정</button>
+        <span class="text-slate-300">·</span>
+        <button type="button" onclick="openDemoModal()" class="hover:text-indigo-600 underline underline-offset-2">체험 모드</button>
+        <span class="text-slate-300">·</span>
+        <button type="button" onclick="openChangelogModal()" class="hover:text-indigo-600 underline underline-offset-2">업데이트 내역</button>
+        <span class="text-slate-300">·</span>
+        <a href="./admin.html" class="hover:text-indigo-600 underline underline-offset-2">관리자</a>
+      </div>
+      <p class="pt-1 text-[11px] text-slate-400">
+        © 2026 마즌자로 (majeunjaro.github.io). All rights reserved. 무단 복제 및 재배포 금지.
+      </p>
+    </footer>
 </body>
 </html>
