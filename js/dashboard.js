@@ -226,6 +226,14 @@ function setFastingGoal(hours) {
   if (typeof savePushPrefsAndSync === 'function') savePushPrefsAndSync(true);
 }
 
+let __mjFastingEditingGoal = false;
+
+function toggleFastingGoalPicker() {
+  if (!state?.fasting?.active) return;
+  __mjFastingEditingGoal = !__mjFastingEditingGoal;
+  renderDailyHabitWidget();
+}
+
 function onFastingGoalSelectChange(val) {
   const customRow = document.getElementById('fasting-custom-row');
   const customInp = document.getElementById('fasting-custom-input');
@@ -238,6 +246,7 @@ function onFastingGoalSelectChange(val) {
     return;
   }
   if (customRow) customRow.classList.add('hidden');
+  __mjFastingEditingGoal = false;
   setFastingGoal(Number(val) || 16);
 }
 
@@ -248,6 +257,7 @@ function applyCustomFastingGoal() {
     if (typeof showToast === 'function') showToast('1~72시간 사이로 입력해 주세요.', 'error');
     return;
   }
+  __mjFastingEditingGoal = false;
   setFastingGoal(Math.round(raw));
   document.getElementById('fasting-custom-row')?.classList.add('hidden');
   if (typeof showToast === 'function') showToast(`⏱️ 공복 목표를 ${Math.round(raw)}시간으로 설정했습니다.`);
@@ -391,8 +401,9 @@ function renderDailyHabitWidget() {
   if (sel) {
     sel.value = FASTING_PRESET_HOURS.includes(goalH) ? String(goalH) : 'custom';
   }
+  const idleTitle = document.getElementById('fasting-idle-title');
   const elText = document.getElementById('fasting-elapsed-text');
-  const pctText = document.getElementById('fasting-pct-text');
+  const goalPill = document.getElementById('fasting-goal-pill');
   const etaText = document.getElementById('fasting-eta-text');
   const bar = document.getElementById('fasting-progress-bar');
   const stageBadge = document.getElementById('fasting-stage-badge');
@@ -401,6 +412,9 @@ function renderDailyHabitWidget() {
   if (!btn) return;
 
   if (f.active && f.startTs) {
+    if (idleTitle) idleTitle.classList.add('hidden');
+    if (elText) elText.classList.remove('hidden');
+    if (sel) sel.classList.toggle('hidden', !__mjFastingEditingGoal);
     if (activePanel) activePanel.classList.remove('hidden');
     const diffMs = Math.max(0, Date.now() - f.startTs);
     const elapsedH = diffMs / 3600000;
@@ -416,8 +430,8 @@ function renderDailyHabitWidget() {
         ? `${Math.floor(totalSec / 3600)}시간 ${String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0')}분 ${String(totalSec % 60).padStart(2, '0')}초`
         : `${Math.floor(totalMin / 60)}시간 ${String(totalMin % 60).padStart(2, '0')}분`;
     }
-    if (pctText) pctText.textContent = pct >= 100 ? '달성!' : `${pct}%`;
-    if (etaText) etaText.textContent = pct >= 100 ? `목표 ${goalH}시간 달성` : `종료 ${endStr}`;
+    if (goalPill) goalPill.textContent = pct >= 100 ? `${goalH}시간 · 달성` : `${goalH}시간 · ${pct}%`;
+    if (etaText) etaText.textContent = pct >= 100 ? '목표 달성' : `~${endStr}`;
     if (bar) {
       bar.style.width = `${pct}%`;
       bar.style.background = pct >= 100
@@ -425,19 +439,22 @@ function renderDailyHabitWidget() {
         : 'linear-gradient(90deg, rgba(245,158,11,0.28), rgba(251,191,36,0.22))';
     }
     if (stageBadge) stageBadge.textContent = `${stage.range} · ${stage.title}`;
-    btn.textContent = '⏹ 종료';
-    btn.className = 'min-h-[34px] px-3 py-1 rounded-xl bg-rose-600 hover:bg-rose-700 active:scale-95 text-white text-[12px] font-extrabold whitespace-nowrap transition-all';
+    btn.textContent = '종료';
+    btn.className = 'min-h-[34px] px-3.5 py-1 rounded-xl bg-amber-100 hover:bg-amber-200 border border-amber-200/90 active:scale-95 text-amber-950 text-[12px] font-extrabold whitespace-nowrap transition-all';
   } else {
+    __mjFastingEditingGoal = false;
+    if (idleTitle) idleTitle.classList.remove('hidden');
+    if (elText) elText.classList.add('hidden');
+    if (sel) sel.classList.remove('hidden');
     if (activePanel) activePanel.classList.add('hidden');
-    if (elText) elText.textContent = '0시간 00분';
-    if (pctText) pctText.textContent = `${goalH}시간`;
+    if (goalPill) goalPill.textContent = `${goalH}시간`;
     if (bar) {
       bar.style.width = '0%';
       bar.style.background = 'linear-gradient(90deg, rgba(245,158,11,0.28), rgba(251,191,36,0.22))';
     }
     if (stageBadge) stageBadge.textContent = '0~4시간 · 소화 · 혈당 상승 참고 구간';
-    btn.textContent = '▶ 시작';
-    btn.className = 'min-h-[34px] px-3 py-1 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-white text-[12px] font-extrabold whitespace-nowrap transition-all';
+    btn.textContent = '시작';
+    btn.className = 'min-h-[34px] px-3.5 py-1 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-white text-[12px] font-extrabold whitespace-nowrap transition-all';
   }
 }
 
@@ -448,7 +465,13 @@ function openFastingStageModal() {
   const f = state.fasting || {};
   const elapsedH = (f.active && f.startTs) ? Math.max(0, (Date.now() - f.startTs) / 3600000) : -1;
   const curStageId = elapsedH >= 0 ? getFastingStage(elapsedH).id : null;
-  listEl.innerHTML = FASTING_STAGES.map(s => {
+  const goalH = Math.max(1, Math.min(72, Number(f.goalHours || 16)));
+  const etaBanner = (f.active && f.startTs) ? (() => {
+    const endDt = new Date(Number(f.startTs) + goalH * 3600000);
+    const endStr = `${endDt.getMonth() + 1}/${endDt.getDate()} ${String(endDt.getHours()).padStart(2, '0')}:${String(endDt.getMinutes()).padStart(2, '0')}`;
+    return `<div class="rounded-xl bg-amber-50/80 border border-amber-200 px-3 py-2 text-[11px] font-bold text-amber-900 flex items-center justify-between"><span>목표 ${goalH}시간 공복 진행 중</span><span class="tabular-nums">종료 예정 ${endStr}</span></div>`;
+  })() : '';
+  listEl.innerHTML = etaBanner + FASTING_STAGES.map(s => {
     const isCur = s.id === curStageId;
     return `
       <div class="rounded-xl p-3 border transition-colors ${isCur ? 'bg-amber-50 border-amber-400 ring-1 ring-amber-300' : 'bg-slate-50/70 border-slate-200'}">

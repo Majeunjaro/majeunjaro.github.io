@@ -871,13 +871,14 @@
         </div>
       </div>
 
-      <!-- 독립 공복 타이머 카드 (대기 중 1줄 · 시작 시 자동 펼침) -->
+      <!-- 독립 공복 타이머 카드 (대기 1줄 · 진행 2줄 초슬림형) -->
       <div data-dash-block="fasting" id="toss-fasting-card" class="rounded-[18px] px-3.5 py-2 space-y-2 border border-amber-100/90" style="background:var(--mj-surface);">
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-1.5 min-w-0">
             <span class="text-base leading-none shrink-0">⏱️</span>
-            <span class="text-[12px] font-extrabold whitespace-nowrap" style="color:var(--mj-ink);">공복 타이머</span>
-            <span id="fasting-pct-text" class="text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200/70 px-1.5 py-0.5 rounded-full whitespace-nowrap tabular-nums">16시간</span>
+            <span id="fasting-idle-title" class="text-[12px] font-extrabold whitespace-nowrap" style="color:var(--mj-ink);">공복 타이머</span>
+            <button type="button" id="fasting-elapsed-text" onclick="toggleFastingSeconds()" title="탭하여 초 단위 표시 전환" class="hidden text-[15px] sm:text-[16px] font-extrabold tracking-tight tabular-nums leading-none whitespace-nowrap hover:opacity-75 transition-opacity" style="color:var(--mj-ink);">0시간 00분</button>
+            <button type="button" id="fasting-goal-pill" onclick="toggleFastingGoalPicker()" title="탭하여 목표 시간 변경" class="text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200/70 px-1.5 py-0.5 rounded-full whitespace-nowrap tabular-nums hover:bg-amber-100 transition-colors">16시간</button>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
             <select id="fasting-goal-select" onchange="onFastingGoalSelectChange(this.value)" aria-label="공복 목표 시간" class="min-h-[34px] px-1.5 py-1 rounded-xl border border-amber-200 bg-amber-50/60 text-[11px] font-bold text-amber-900 focus:outline-none focus:ring-2 focus:ring-amber-400">
@@ -889,8 +890,8 @@
               <option value="48">48시간</option>
               <option value="custom">직접 설정</option>
             </select>
-            <button id="fasting-toggle-btn" type="button" onclick="toggleFastingTimer()" class="min-h-[34px] px-3 py-1 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-white text-[12px] font-extrabold whitespace-nowrap transition-all">
-              ▶ 시작
+            <button id="fasting-toggle-btn" type="button" onclick="toggleFastingTimer()" class="min-h-[34px] px-3.5 py-1 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-white text-[12px] font-extrabold whitespace-nowrap transition-all">
+              시작
             </button>
           </div>
         </div>
@@ -901,15 +902,14 @@
           <button type="button" onclick="applyCustomFastingGoal()" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-extrabold">적용</button>
         </div>
 
-        <div id="fasting-active-panel" class="hidden space-y-1.5 pt-1.5 border-t border-amber-100/80">
-          <div class="flex items-baseline justify-between gap-2">
-            <button type="button" id="fasting-elapsed-text" onclick="toggleFastingSeconds()" title="탭하여 초 단위 표시 전환" class="text-[18px] font-extrabold tracking-tight tabular-nums leading-none text-left hover:opacity-75 transition-opacity" style="color:var(--mj-ink);">0시간 00분</button>
-            <span id="fasting-eta-text" class="text-[11px] font-semibold text-slate-500 tabular-nums"></span>
-          </div>
+        <div id="fasting-active-panel" class="hidden">
           <div class="relative overflow-hidden flex items-center justify-between gap-2 rounded-xl bg-amber-50/55 border border-amber-200/75 px-2.5 py-1.5">
             <div id="fasting-progress-bar" class="absolute inset-y-0 left-0 pointer-events-none transition-all duration-300" style="width:0%;background:linear-gradient(90deg, rgba(245,158,11,0.28), rgba(251,191,36,0.22));"></div>
             <span id="fasting-stage-badge" class="relative z-10 text-[11px] font-bold text-amber-950 truncate min-w-0">0~4시간 · 소화 · 혈당 상승 참고 구간</span>
-            <button type="button" onclick="openFastingStageModal()" class="relative z-10 text-[10px] font-extrabold text-amber-900 bg-white/95 hover:bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md shrink-0 transition-colors">자세히</button>
+            <div class="relative z-10 flex items-center gap-1.5 shrink-0">
+              <span id="fasting-eta-text" class="hidden sm:inline text-[10px] font-semibold text-amber-800/80 tabular-nums whitespace-nowrap"></span>
+              <button type="button" onclick="openFastingStageModal()" class="text-[10px] font-extrabold text-amber-900 bg-white/95 hover:bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md whitespace-nowrap transition-colors">자세히</button>
+            </div>
           </div>
         </div>
       </div>
@@ -4216,7 +4216,7 @@
        분리된 7개 자바스크립트 모듈 로드 (순서 유지 · 캐시 방지 버전 적용)
        ========================================================================= -->
   <script src="./js/core.js?v=20261224h"></script>
-  <script src="./js/dashboard.js?v=20261224e"></script>
+  <script src="./js/dashboard.js?v=20261224f"></script>
   <script src="./js/injections.js?v=20261222b"></script>
   <script src="./js/stock.js?v=20261224a"></script>
   <script src="./js/simulator.js?v=20261221a"></script>
