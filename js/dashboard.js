@@ -206,11 +206,11 @@ function adjustProtein(deltaG) {
 
 const FASTING_PRESET_HOURS = [16, 18, 23, 24, 36, 48];
 const FASTING_STAGES = [
-  { id: 'digest', min: 0, max: 4, range: '0~4h', title: '소화 · 혈당 상승 참고 구간', desc: '식사 후 탄수화물과 영양이 소화·흡수되며 혈당과 인슐린이 올라가는 시기입니다.' },
-  { id: 'settle', min: 4, max: 12, range: '4~12h', title: '혈당 · 인슐린 안정 참고 구간', desc: '소화가 마무리되며 혈당과 인슐린 수치가 서서히 내려와 안정되는 시기입니다.' },
-  { id: 'fat', min: 12, max: 16, range: '12~16h', title: '지방 연소 시작 참고 구간', desc: '저장된 글리코겐 사용이 줄고 지방산을 에너지로 쓰기 시작하는 참고 구간입니다.' },
-  { id: 'visceral', min: 16, max: 24, range: '16~24h', title: '내장지방 · 간 지방 대사 참고 구간', desc: '지방 대사 비중이 커지는 시기이며 수분·전해질 보충이 특히 중요해집니다.' },
-  { id: 'autophagy', min: 24, max: Infinity, range: '24h+', title: '세포 정리(자가포식) 참고 구간', desc: '일반 생리학 문헌에서 오래된 세포 구성 성분의 재활용 활동이 주목되는 참고 구간입니다.' },
+  { id: 'digest', min: 0, max: 4, range: '0~4시간', title: '소화 · 혈당 상승 참고 구간', desc: '식사 후 탄수화물과 영양이 소화·흡수되며 혈당과 인슐린이 올라가는 시기입니다.' },
+  { id: 'settle', min: 4, max: 12, range: '4~12시간', title: '혈당 · 인슐린 안정 참고 구간', desc: '소화가 마무리되며 혈당과 인슐린 수치가 서서히 내려와 안정되는 시기입니다.' },
+  { id: 'fat', min: 12, max: 16, range: '12~16시간', title: '지방 연소 시작 참고 구간', desc: '저장된 글리코겐 사용이 줄고 지방산을 에너지로 쓰기 시작하는 참고 구간입니다.' },
+  { id: 'visceral', min: 16, max: 24, range: '16~24시간', title: '내장지방 · 간 지방 대사 참고 구간', desc: '지방 대사 비중이 커지는 시기이며 수분·전해질 보충이 특히 중요해집니다.' },
+  { id: 'autophagy', min: 24, max: Infinity, range: '24시간+', title: '세포 정리(자가포식) 참고 구간', desc: '일반 생리학 문헌에서 오래된 세포 구성 성분의 재활용 활동이 주목되는 참고 구간입니다.' },
 ];
 
 function getFastingStage(elapsedHours) {
@@ -308,10 +308,12 @@ function renderDailyHabitWidget() {
   const etaText = document.getElementById('fasting-eta-text');
   const bar = document.getElementById('fasting-progress-bar');
   const stageBadge = document.getElementById('fasting-stage-badge');
+  const activePanel = document.getElementById('fasting-active-panel');
   const btn = document.getElementById('fasting-toggle-btn');
-  if (!elText || !btn) return;
+  if (!btn) return;
 
   if (f.active && f.startTs) {
+    if (activePanel) activePanel.classList.remove('hidden');
     const diffMs = Math.max(0, Date.now() - f.startTs);
     const elapsedH = diffMs / 3600000;
     const totalMin = Math.floor(diffMs / 60000);
@@ -319,27 +321,27 @@ function renderDailyHabitWidget() {
     const stage = getFastingStage(elapsedH);
     const endDt = new Date(Number(f.startTs) + goalH * 3600000);
     const endStr = `${endDt.getMonth() + 1}/${endDt.getDate()} ${String(endDt.getHours()).padStart(2, '0')}:${String(endDt.getMinutes()).padStart(2, '0')}`;
-    elText.textContent = `${Math.floor(totalMin / 60)}시간 ${String(totalMin % 60).padStart(2, '0')}분`;
-    if (pctText) pctText.textContent = pct >= 100 ? '🎉 목표 달성!' : `${pct}% · ${goalH}h`;
-    if (etaText) etaText.textContent = pct >= 100 ? `목표 ${goalH}시간 달성` : `종료 예정 ${endStr}`;
+    if (elText) elText.textContent = `${Math.floor(totalMin / 60)}시간 ${String(totalMin % 60).padStart(2, '0')}분`;
+    if (pctText) pctText.textContent = pct >= 100 ? '달성!' : `${pct}%`;
+    if (etaText) etaText.textContent = pct >= 100 ? `목표 ${goalH}시간 달성` : `종료 ${endStr}`;
     if (bar) {
       bar.style.width = `${pct}%`;
       bar.className = `h-full rounded-full transition-all duration-300 ${pct >= 100 ? 'bg-emerald-500' : 'bg-amber-500'}`;
     }
     if (stageBadge) stageBadge.textContent = `${stage.range} · ${stage.title}`;
-    btn.textContent = '⏹ 공복 종료하기';
-    btn.className = 'w-full py-2.5 rounded-[14px] bg-rose-600 hover:bg-rose-700 text-white text-[14px] font-extrabold transition-colors';
+    btn.textContent = '⏹ 종료';
+    btn.className = 'min-h-[34px] px-3 py-1 rounded-xl bg-rose-600 hover:bg-rose-700 active:scale-95 text-white text-[12px] font-extrabold whitespace-nowrap transition-all';
   } else {
-    elText.textContent = '대기 중';
-    if (pctText) pctText.textContent = `목표 ${goalH}h`;
-    if (etaText) etaText.textContent = '목표 시간을 선택하고 시작해 보세요';
+    if (activePanel) activePanel.classList.add('hidden');
+    if (elText) elText.textContent = '0시간 00분';
+    if (pctText) pctText.textContent = `${goalH}시간`;
     if (bar) {
       bar.style.width = '0%';
       bar.className = 'h-full bg-amber-500 rounded-full transition-all duration-300';
     }
-    if (stageBadge) stageBadge.textContent = '0~4h · 소화 · 혈당 상승 참고 구간';
-    btn.textContent = '▶ 공복 시작하기';
-    btn.className = 'w-full py-2.5 rounded-[14px] bg-amber-500 hover:bg-amber-600 text-white text-[14px] font-extrabold transition-colors';
+    if (stageBadge) stageBadge.textContent = '0~4시간 · 소화 · 혈당 상승 참고 구간';
+    btn.textContent = '▶ 시작';
+    btn.className = 'min-h-[34px] px-3 py-1 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-white text-[12px] font-extrabold whitespace-nowrap transition-all';
   }
 }
 
