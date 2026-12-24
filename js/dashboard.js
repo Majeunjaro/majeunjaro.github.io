@@ -435,12 +435,12 @@ function renderDailyHabitWidget() {
     if (bar) {
       bar.style.width = `${pct}%`;
       bar.style.background = pct >= 100
-        ? 'linear-gradient(90deg, rgba(16,185,129,0.28), rgba(52,211,153,0.22))'
-        : 'linear-gradient(90deg, rgba(245,158,11,0.28), rgba(251,191,36,0.22))';
+        ? 'linear-gradient(90deg, rgba(16,185,129,0.18), rgba(52,211,153,0.12))'
+        : 'linear-gradient(90deg, rgba(245,158,11,0.18), rgba(251,191,36,0.12))';
     }
     if (stageBadge) stageBadge.textContent = `${stage.range} · ${stage.title}`;
     btn.textContent = '종료';
-    btn.className = 'min-h-[34px] px-3.5 py-1 rounded-xl bg-amber-100 hover:bg-amber-200 border border-amber-200/90 active:scale-95 text-amber-950 text-[12px] font-extrabold whitespace-nowrap transition-all';
+    btn.className = 'min-h-[34px] px-3.5 py-1 rounded-xl bg-amber-50 hover:bg-amber-100 border border-slate-200/90 active:scale-95 text-amber-950 text-[12px] font-extrabold whitespace-nowrap transition-all';
   } else {
     __mjFastingEditingGoal = false;
     if (idleTitle) idleTitle.classList.remove('hidden');
@@ -450,7 +450,7 @@ function renderDailyHabitWidget() {
     if (goalPill) goalPill.textContent = `${goalH}시간`;
     if (bar) {
       bar.style.width = '0%';
-      bar.style.background = 'linear-gradient(90deg, rgba(245,158,11,0.28), rgba(251,191,36,0.22))';
+      bar.style.background = 'linear-gradient(90deg, rgba(245,158,11,0.18), rgba(251,191,36,0.12))';
     }
     if (stageBadge) stageBadge.textContent = '0~4시간 · 소화 · 혈당 상승 참고 구간';
     btn.textContent = '시작';
