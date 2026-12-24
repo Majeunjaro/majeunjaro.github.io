@@ -1220,15 +1220,18 @@ function openQuickRecordTarget(type) {
   }
 }
 
-function switchTab(tabId) {
+function switchTab(tabId, opts) {
   if (tabId === 'meds') tabId = state.lastMedsTab || 'injections';
   if (tabId === 'health') tabId = state.lastHealthTab || 'body';
+  const prevTab = state.activeTab;
   state.activeTab = tabId;
   if (tabId === 'injections') {
     const injTimeEl = document.getElementById('inj-time');
     if (injTimeEl) injTimeEl.value = getRoundedNowTimeStr(5);
   }
-  if (typeof window.mjArmBackGuard === 'function') window.mjArmBackGuard();
+  if (!(opts && opts.fromHistory) && typeof window.mjPushTabHistory === 'function') {
+    window.mjPushTabHistory(tabId, prevTab);
+  }
   const group = getNavGroupForTab(tabId);
   if (group === 'meds') state.lastMedsTab = tabId;
   if (group === 'health') state.lastHealthTab = tabId;
@@ -1656,25 +1659,50 @@ window.addEventListener('DOMContentLoaded', () => { if (typeof applyDashToolbarD
 (function initMjBackToExit() {
   if (typeof window === 'undefined' || !window.history || !window.history.pushState) return;
   let lastBackTs = 0;
+  let lastEventTs = 0;
   let armed = false;
+  let allowExit = false;
 
   const isAnyModalOpen = () => {
     const modals = document.querySelectorAll('[id$="-modal"]:not(.hidden)');
     return modals.length > 0 ? modals[modals.length - 1] : null;
   };
 
-  const armGuard = () => {
-    if (armed) return;
+  const pushRealHash = (hashStr, stateObj) => {
     try {
-      window.history.pushState({ mjGuard: true }, '');
+      const target = hashStr.startsWith('#') ? hashStr : `#${hashStr}`;
+      if (window.location.hash !== target) {
+        window.history.pushState(stateObj || { mjTab: hashStr }, '', target);
+      } else if (!armed) {
+        window.history.pushState(stateObj || { mjGuard: true }, '', target);
+      }
       armed = true;
     } catch (_) {}
   };
 
-  window.mjArmBackGuard = armGuard;
+  const armGuard = () => {
+    if (armed) return;
+    const curTab = (typeof state !== 'undefined' && state.activeTab) ? state.activeTab : 'dashboard';
+    pushRealHash(curTab === 'dashboard' ? 'home' : curTab, { mjGuard: true, mjTab: curTab });
+  };
 
-  // Chrome/삼성 인터넷 History Manipulation Intervention 회피:
-  // 반드시 사용자 제스처(터치/클릭/키 입력) 시점에 히스토리 엔트리를 추가합니다.
+  window.mjArmBackGuard = armGuard;
+  window.mjPushTabHistory = (tabId, prevTab) => {
+    try {
+      const targetHash = `#${tabId}`;
+      if (prevTab && prevTab !== tabId && window.location.hash === targetHash) return;
+      if (tabId === 'dashboard') {
+        if (window.location.hash !== '#dashboard' && window.location.hash !== '#home') {
+          window.history.pushState({ mjTab: 'dashboard' }, '', '#dashboard');
+        }
+      } else if (window.location.hash !== targetHash) {
+        window.history.pushState({ mjTab: tabId }, '', targetHash);
+      }
+      armed = true;
+    } catch (_) {}
+  };
+
+  // 사용자 제스처 시점에 실제 해시 기반 가드 활성화
   const onFirstGesture = () => {
     armGuard();
   };
@@ -1683,14 +1711,14 @@ window.addEventListener('DOMContentLoaded', () => { if (typeof applyDashToolbarD
   document.addEventListener('click', onFirstGesture, { capture: true, passive: true });
   document.addEventListener('keydown', onFirstGesture, { capture: true, passive: true });
 
-  // 모달이 열릴 때도 자동으로 가드 활성화
+  // 모달이 열릴 때도 실제 해시(#modal)를 한 번 push해 뒤로가기로 닫히게 처리
   window.addEventListener('DOMContentLoaded', () => {
     if (typeof MutationObserver === 'function') {
       const obs = new MutationObserver((mutations) => {
         for (const m of mutations) {
           const el = m.target;
           if (el && el.id && el.id.endsWith('-modal') && !el.classList.contains('hidden')) {
-            armGuard();
+            pushRealHash('modal', { mjModal: el.id });
             break;
           }
         }
@@ -1701,22 +1729,36 @@ window.addEventListener('DOMContentLoaded', () => { if (typeof applyDashToolbarD
     }
   });
 
-  window.addEventListener('popstate', () => {
+  const handleBackNavigation = () => {
+    if (allowExit) return;
+    const now = Date.now();
+    if (now - lastEventTs < 120) return;
+    lastEventTs = now;
     armed = false;
+
     const openModal = isAnyModalOpen();
     if (openModal) {
       openModal.classList.add('hidden');
-      armGuard();
+      const curTab = (typeof state !== 'undefined' && state.activeTab) ? state.activeTab : 'dashboard';
+      try {
+        window.history.replaceState({ mjTab: curTab }, '', `#${curTab === 'dashboard' ? 'home' : curTab}`);
+      } catch (_) {}
+      armed = true;
       return;
     }
+
     const activeTab = (typeof state !== 'undefined' && state.activeTab) ? state.activeTab : 'dashboard';
     if (activeTab !== 'dashboard' && typeof switchTab === 'function') {
-      switchTab('dashboard');
-      armGuard();
+      switchTab('dashboard', { fromHistory: true });
+      try {
+        window.history.replaceState({ mjTab: 'dashboard' }, '', '#dashboard');
+      } catch (_) {}
+      armed = true;
       return;
     }
-    const now = Date.now();
+
     if (now - lastBackTs < 2000) {
+      allowExit = true;
       window.history.back();
       return;
     }
@@ -1724,8 +1766,14 @@ window.addEventListener('DOMContentLoaded', () => { if (typeof applyDashToolbarD
     if (typeof showToast === 'function') {
       showToast('한 번 더 누르면 종료됩니다');
     }
-    armGuard();
-  });
+    try {
+      window.history.pushState({ mjGuard: true, mjTab: 'dashboard' }, '', '#home');
+      armed = true;
+    } catch (_) {}
+  };
+
+  window.addEventListener('popstate', handleBackNavigation);
+  window.addEventListener('hashchange', handleBackNavigation);
 })();
 
 
