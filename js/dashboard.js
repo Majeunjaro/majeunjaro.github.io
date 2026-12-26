@@ -1235,9 +1235,7 @@ function buildClinicReportData(rangeDays) {
     : allBody.map(b => ({ ...b, effBodyFat: b.bodyFat, effMuscle: b.muscle, effBmr: b.bmr }));
   let filteredBody;
   if (isSinceInj && cutoffDate) {
-    const onOrAfter = analyzedAllBody.filter(b => b.date >= cutoffDate && b.date <= endDate);
-    const beforeClose = analyzedAllBody.filter(b => b.date < cutoffDate);
-    filteredBody = beforeClose.length > 0 ? [beforeClose[beforeClose.length - 1], ...onOrAfter] : onOrAfter;
+    filteredBody = analyzedAllBody.filter(b => b.date >= cutoffDate && b.date <= endDate);
   } else {
     filteredBody = analyzedAllBody.filter(b => (!cutoffDate || b.date >= cutoffDate) && (!endDate || b.date <= endDate));
   }
@@ -2650,10 +2648,7 @@ function renderTossHomeSummary() {
   if (hsRange === 'since_inj') {
     if (sortedInj.length > 0 && bLogs.length > 0) {
       const firstInjDate = sortedInj[0].date;
-      const onOrAfter = bLogs.filter(b => b.date >= firstInjDate);
-      const beforeClose = bLogs.filter(b => b.date < firstInjDate);
-      const baseCandidate = beforeClose.length > 0 ? beforeClose[beforeClose.length - 1] : null;
-      scopedLogs = baseCandidate ? [baseCandidate, ...onOrAfter] : onOrAfter;
+      scopedLogs = bLogs.filter(b => b.date >= firstInjDate);
       rangePrefix = '첫 투약 후';
     } else {
       scopedLogs = bLogs;

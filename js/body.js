@@ -562,9 +562,7 @@ async function runBodyAiOpinion() {
     const sInj = typeof getSortedInjections === 'function' ? getSortedInjections() : [];
     if (sInj.length > 0) {
       const fDate = sInj[0].date;
-      const onOrAfter = allSortedBody.filter(b => b.date >= fDate);
-      const beforeClose = allSortedBody.filter(b => b.date < fDate);
-      const filtered = beforeClose.length > 0 ? [beforeClose[beforeClose.length - 1], ...onOrAfter] : onOrAfter;
+      const filtered = allSortedBody.filter(b => b.date >= fDate);
       if (filtered.length >= 2) {
         sortedBody = filtered;
         rangeLabel = '첫 투약 후';
@@ -1081,9 +1079,7 @@ function filterBodyLogsByReportRange(list) {
     const sInj = typeof getSortedInjections === 'function' ? getSortedInjections() : [];
     if (sInj.length > 0) {
       const firstInjDate = sInj[0].date;
-      const onOrAfter = list.filter(b => b.date >= firstInjDate);
-      const beforeClose = list.filter(b => b.date < firstInjDate);
-      const res = beforeClose.length > 0 ? [beforeClose[beforeClose.length - 1], ...onOrAfter] : onOrAfter;
+      const res = list.filter(b => b.date >= firstInjDate);
       return res.length >= 2 ? res : list.slice(-2);
     }
     return list;

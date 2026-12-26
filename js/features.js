@@ -393,9 +393,7 @@ function renderCostTracker(skipInputRebuild = false) {
   let lossPrefix = '누적';
   if (sInj.length > 0 && bLogs.length > 0) {
     const firstInjDate = sInj[0].date;
-    const onOrAfter = bLogs.filter(b => b.date >= firstInjDate);
-    const beforeClose = bLogs.filter(b => b.date < firstInjDate);
-    const candidate = beforeClose.length > 0 ? [beforeClose[beforeClose.length - 1], ...onOrAfter] : onOrAfter;
+    const candidate = bLogs.filter(b => b.date >= firstInjDate);
     if (candidate.length >= 2) {
       scopedBLogs = candidate;
       lossPrefix = '첫 투약 후';
