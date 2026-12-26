@@ -609,7 +609,7 @@ async function runBodyAiOpinion() {
         fatDelta != null && musDelta != null
           ? `• 지방 vs 근육: 체지방 ${fatDelta > 0 ? '+' : ''}${fatDelta}kg, 골격근 ${musDelta > 0 ? '+' : ''}${musDelta}kg으로 ${Math.abs(musDelta) <= 0.6 ? '근육 보존이 매우 양호합니다.' : '근력 운동과 단백질 섭취 보강이 좋아요.'}`
           : '• 지방 vs 근육: 감량 속도가 무리 없는 구간에 있어 체지방 위주 감량을 기대하기 좋아요.',
-        '• 체크포인트: 수분 섭취(1.5~2L)와 끼니당 단백질 20~30g을 유지하면 피로감과 근손실 방어에 유리합니다.',
+        '• 체크포인트: 체중만 보기보다 주간 평균 체중과 체지방·골격근 변화 비율을 함께 비교하면 감량 흐름을 더 정확히 볼 수 있습니다.',
         '• 이번 주 행동: 주 2~3회 30분 이상 근력·경사 걷기를 배치해 체중보다 허리둘레·컨디션 변화를 함께 체크해 보세요.'
       ];
     } else if (Math.abs(wDelta) < 0.8) {
@@ -618,13 +618,13 @@ async function runBodyAiOpinion() {
         musDelta != null
           ? `• 근육 보존: 골격근 변화(${musDelta > 0 ? '+' : ''}${musDelta}kg)가 크지 않아 기초대사량 방어 흐름이 좋아요.`
           : '• 체크포인트: 유지기에는 식욕 마지노선과 수분·나트륨 변동에 따른 일시적 체중 흔들림을 구분해 보세요.',
-        '• 이번 주 행동: 투약 간격을 급격히 바꾸기보다 단백질·수면 리듬을 고정한 채 주간 평균 체중 추세를 확인해 보세요.'
+        '• 이번 주 행동: 투약 간격을 급격히 바꾸기보다 측정 시간과 컨디션 리듬을 일정하게 맞춘 채 주간 평균 체중 추세를 확인해 보세요.'
       ];
     } else {
       sampleLines = [
         `• 초기·변동 구간: ${rangeLabel} 동안 ${first.weight}kg → ${latest.weight}kg (${wDelta > 0 ? '+' : ''}${wDelta}kg) 변동이 감지되었습니다.`,
         '• 체크포인트: 단기간의 체중 상승은 체지방보다 수분·나트륨·변비 등 일시적 요인일 가능성이 높아요.',
-        '• 이번 주 행동: 3~4일 간격으로 같은 시간(아침 공복)에 체중을 재고 수분 1.8L 이상과 식단 기록을 함께 남겨 보세요.'
+        '• 이번 주 행동: 3~4일 간격으로 같은 시간(아침 공복)에 체중을 재며 단기 변동인지 추세인지 함께 확인해 보세요.'
       ];
     }
 
@@ -653,24 +653,39 @@ async function runBodyAiOpinion() {
     const analyzed = analyzeBodyLogsWithAnomalyFilter(sortedBody);
     const first = sortedBody[0];
     const latest = sortedBody[sortedBody.length - 1];
-    const recent = analyzed.slice(-15).map(b => {
-      const h = getHabitForDate(b.date);
-      return `${b.date}: 체중 ${b.weight}kg${b.effBodyFat != null ? `, 체지방 ${b.effBodyFat}kg` : ''}${b.effMuscle != null ? `, 골격근 ${b.effMuscle}kg` : ''}${b.effBmr != null ? `, BMR ${b.effBmr}` : ''}${h.water ? `, 수분 ${h.water}mL` : ''}${h.protein ? `, 단백질 ${h.protein}g` : ''}`;
-    }).join('\n');
+    const fmtD = v => `${v > 0 ? '+' : ''}${v.toFixed(1)}`;
+    const wDelta = Number((latest.weight - first.weight).toFixed(1));
+    const vF = analyzed.filter(b => b.effBodyFat != null);
+    const fLine = vF.length >= 2
+      ? `체지방 ${vF[0].effBodyFat}kg -> ${vF[vF.length - 1].effBodyFat}kg (${fmtD(vF[vF.length - 1].effBodyFat - vF[0].effBodyFat)}kg)`
+      : null;
+    const vM = analyzed.filter(b => b.effMuscle != null);
+    const mLine = vM.length >= 2
+      ? `골격근 ${vM[0].effMuscle}kg -> ${vM[vM.length - 1].effMuscle}kg (${fmtD(vM[vM.length - 1].effMuscle - vM[0].effMuscle)}kg)`
+      : null;
+    const daySpan = Math.max(1, Math.round(diffDays(latest.date, first.date)) + (rangeSel === 'all' ? 0 : 1));
+    const sInjInfo = typeof getSortedInjections === 'function' ? getSortedInjections() : [];
+    const injSummary = `${state.regimen?.dose || '-'}mg / ${state.regimen?.interval || '-'}일 간격 / 누적 ${sInjInfo.length}회`;
+    const recentSlice = analyzed.slice(-15);
+    const recent = recentSlice.map(b =>
+      `${b.date}: 체중 ${b.weight}kg${b.effBodyFat != null ? `, 체지방 ${b.effBodyFat}kg` : ''}${b.effMuscle != null ? `, 골격근 ${b.effMuscle}kg` : ''}${b.effBmr != null ? `, BMR ${b.effBmr}` : ''}`
+    ).join('\n');
 
     const prompt = [
       '당신은 마운자로(터제파타이드) 사용자의 체성분 데이터를 객관적이고 현실적으로 분석하는 코치입니다.',
       '과도한 칭찬보다 숫자 기반의 팩트와 실전 조언을 한국어로 4~5줄 이내로 간결하게 작성하세요. (마크다운 기호 ** 나 # 없이 깔끔한 줄바꿈과 • 불릿만 사용)',
+      '전체 기간 변화 수치는 반드시 [기간 변화 - 전체 기간 확정값]의 숫자를 그대로 사용하세요.',
       '',
-      `[분석 기간] ${rangeLabel}`,
+      `[분석 기간] ${rangeLabel} (${first.date} ~ ${latest.date}, ${daySpan}일)`,
+      `[현재 투약 정보] ${injSummary}`,
       `[프로필] 성별: ${state.profile.gender === 'female' ? '여성' : '남성'}, 키: ${state.profile.height || '미입력'}cm, 목표체중: ${state.goalWeight || '미입력'}kg`,
-      `[기간 변화] 시작(${first.date}) ${first.weight}kg -> 최신(${latest.date}) ${latest.weight}kg (변화 ${(latest.weight - first.weight).toFixed(1)}kg)`,
-      `[기간 내 기록(최대 15건)]\n${recent}`,
+      `[기간 변화 - 전체 기간 확정값] 체중 ${first.weight}kg -> ${latest.weight}kg (${fmtD(wDelta)}kg)${fLine ? ` / ${fLine}` : ''}${mLine ? ` / ${mLine}` : ''}`,
+      `[최근 ${recentSlice.length}건 참고용 (전체 시작일과 다를 수 있음)]\n${recent}`,
       '',
       '다음 3가지를 짧게 짚어주세요:',
       '1) 해당 기간 감량 흐름 및 지방 vs 근육 보존 평가',
-      '2) 정체/반등 또는 수분·단백질 측면의 체크포인트',
-      '3) 이번 주 실천할 구체적 행동 1~2가지 (의료 처방 지시 금지)'
+      '2) 정체·반등 구간 또는 체지방 대비 근육 보존 흐름에서의 체크포인트 (수분·단백질 섭취 지시 제외)',
+      '3) 이번 주 실천할 구체적 행동 1~2가지 (수분·단백질 섭취 지시 및 의료 처방 지시 금지)'
     ].join('\n');
 
     const { text, modelName } = await callGeminiAPI({
@@ -728,6 +743,7 @@ async function runSimAiOpinion() {
 
     const appetiteEntries = Object.entries(state.appetiteLogs || {})
       .filter(([, sc]) => sc >= 1 && sc <= 5)
+      .sort((a, b) => a[0].localeCompare(b[0]))
       .slice(-10)
       .map(([d, sc]) => `${d}(${sc}점, 농도 ${calcConcOnDate(sortedInj, d, true)}mg)`)
       .join(', ') || '기록 없음';
