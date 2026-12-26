@@ -621,12 +621,26 @@ function computePenRoadmap(sortedInj) {
   const stages = [];
 
   if (state.roadmapPreset === 'ai_custom' && Array.isArray(state.aiCustomRoadmapStages) && state.aiCustomRoadmapStages.length > 0) {
+    const remainingByDose = new Map(ownedDoses.map(x => [Number(x.dose), Number(x.count)]));
     state.aiCustomRoadmapStages.forEach((st, i) => {
       const dose = Number(st.dose);
+      const avail = remainingByDose.get(dose) || 0;
+      if (avail <= 0) return;
       const interval = Math.max(3.5, Math.min(21, Number(st.interval) || 7));
-      const count = Math.max(1, Math.round(Number(st.count) || 1));
+      const rawCount = Math.max(1, Math.round(Number(st.count) || 1));
+      const count = Math.min(rawCount, avail);
+      remainingByDose.set(dose, avail - count);
       const title = String(st.title || `${dose}mg AI 맞춤 ${i + 1}단계`).trim();
       stages.push({ title, dose, interval, count, isAiCustom: true });
+    });
+    remainingByDose.forEach((leftCnt, dose) => {
+      if (leftCnt <= 0) return;
+      const lastSame = [...stages].reverse().find(s => Number(s.dose) === Number(dose));
+      if (lastSame) {
+        lastSame.count += leftCnt;
+      } else {
+        stages.push({ title: `${dose}mg 추가 보유 (7일 주기)`, dose, interval: 7, count: leftCnt, isAiCustom: true });
+      }
     });
   } else if (state.roadmapPreset === 'manual') {
     ownedDoses.forEach((item, idx) => {
