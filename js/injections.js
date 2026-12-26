@@ -204,11 +204,34 @@ function renderInjectionCalendar(sortedInj) {
 // 누적 투약 기록 삭제 · 렌더링 · 저장 폼 바인딩
 // =========================================================================
 function deleteInjection(id) {
-  openConfirm('투약 기록 삭제', '선택한 투약 기록을 삭제할까요? 체내 농도 계산에서 즉시 제외됩니다.', () => {
+  const target = state.injections.find(i => i.id === id);
+  const hasDeducted = Boolean(target?.deductedStock);
+  const msg = hasDeducted
+    ? '선택한 투약 기록을 삭제할까요? 체내 농도 계산에서 제외되며, 자동 차감됐던 펜 재고도 함께 복구됩니다.'
+    : '선택한 투약 기록을 삭제할까요? 체내 농도 계산에서 즉시 제외됩니다.';
+  openConfirm('투약 기록 삭제', msg, () => {
+    let restoreNote = '';
+    if (target?.deductedStock) {
+      const ds = target.deductedStock;
+      if (ds.type === 'prefilled' && Array.isArray(ds.items) && state.penStock?.byDose) {
+        ds.items.forEach(({ dose, qty }) => {
+          const k = String(dose);
+          state.penStock.byDose[k] = Math.min(999, Number(state.penStock.byDose[k] || 0) + Number(qty || 0));
+        });
+        restoreNote = ' (차감된 재고 복구됨)';
+      } else if (ds.type === 'kwikpen' && state.kwikpen?.activePen && Number(state.kwikpen.activePen.penDose) === Number(ds.penDose)) {
+        const ap = state.kwikpen.activePen;
+        ap.usedMg = Math.max(0, Number((Number(ap.usedMg || 0) - Number(ds.usedDoseMg || 0)).toFixed(2)));
+        ap.shotsCount = Math.max(0, Number(ap.shotsCount || 0) - 1);
+        restoreNote = ' (퀵펜 잔여량 복구됨)';
+      }
+    }
     state.injections = state.injections.filter(i => i.id !== id);
     saveAll();
     renderInjections();
-    showToast('투약 기록이 삭제되었습니다.');
+    if (typeof renderStock === 'function') renderStock();
+    if (typeof renderDashboard === 'function') renderDashboard();
+    showToast(`투약 기록이 삭제되었습니다.${restoreNote}`);
   });
 }
 
@@ -317,7 +340,7 @@ function bindInjectionForm() {
       const kpTargetDose = Number(document.getElementById('inj-kp-target-dose').value || state.kwikpen.targetDose);
       const m = calcKwikpenMetrics(kpPenDose, kpTargetDose, state.kwikpen.interval, state.kwikpen.includeGoldenDose);
       dose = m.actualDeliveredMg;
-      extraFields = { penType: 'kwikpen', kwikpenDose: kpPenDose, clicks: m.clicksRounded };
+      extraFields = { penType: 'kwikpen', kwikpenDose: kpPenDose, clicks: m.clicksRounded, deductedStock: { type: 'kwikpen', penDose: kpPenDose, usedDoseMg: dose } };
       state.kwikpen.penDose = kpPenDose;
       state.kwikpen.targetDose = kpTargetDose;
       stockMsg = deductFromKwikpen(kpPenDose, dose, date);
@@ -326,13 +349,16 @@ function bindInjectionForm() {
       const byDose = state.penStock.byDose;
       if (Number(byDose[key] || 0) > 0) {
         byDose[key] = Number(byDose[key]) - 1;
+        extraFields.deductedStock = { type: 'prefilled', items: [{ dose: key, qty: 1 }] };
         stockMsg = ` (${dose}mg 펜 ${byDose[key]}개 남음)`;
       } else if (dose === 10 && Number(byDose['5'] || 0) >= 2) {
         byDose['5'] = Number(byDose['5']) - 2;
+        extraFields.deductedStock = { type: 'prefilled', items: [{ dose: '5', qty: 2 }] };
         stockMsg = ` (5mg 펜 2개 차감 · ${byDose['5']}개 남음)`;
       } else if (dose === 7.5 && Number(byDose['5'] || 0) >= 1 && Number(byDose['2.5'] || 0) >= 1) {
         byDose['5'] = Number(byDose['5']) - 1;
         byDose['2.5'] = Number(byDose['2.5']) - 1;
+        extraFields.deductedStock = { type: 'prefilled', items: [{ dose: '5', qty: 1 }, { dose: '2.5', qty: 1 }] };
         stockMsg = ` (5mg+2.5mg 각 1개 차감)`;
       }
     }

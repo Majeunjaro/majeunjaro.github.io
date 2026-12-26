@@ -33,6 +33,7 @@ const appId = typeof __app_id !== 'undefined' ? __app_id : 'majeunjaro-web';
 
 let fbApp = null, auth = null, db = null, currentUser = null, unsubDoc = null, unsubAuth = null;
 let pushTimer = null, lastSyncAt = null, syncStatusText = '로컬 저장 모드', isRemoteUpdating = false, configSource = 'none';
+let initialCloudSyncDone = false;
 let visitTrackedOnce = false;
 
 function getActiveFirebaseConfig() {
@@ -515,8 +516,8 @@ async function writeAnonActivitySnapshot(incrementAi = false) {
       ? Object.values(data.mealLogs).reduce((s, arr) => s + (Array.isArray(arr) ? arr.length : 0), 0) : 0;
     const workoutCount = data.workoutLogs && typeof data.workoutLogs === 'object'
       ? Object.values(data.workoutLogs).reduce((s, arr) => s + (Array.isArray(arr) ? arr.length : 0), 0) : 0;
-    const photoCount = Array.isArray(data.bodyLogs)
-      ? data.bodyLogs.filter(b => b && (b.photoDataUrl || b.photoUrl)).length : 0;
+    const rawBodyLogs = Array.isArray(window.state?.bodyLogs) ? window.state.bodyLogs : (Array.isArray(data.bodyLogs) ? data.bodyLogs : []);
+    const photoCount = rawBodyLogs.filter(b => b && (b.photo || b.photoDataUrl || b.photoUrl)).length;
     const totalRecords = injCount + bodyCount + mealCount + workoutCount;
     const hasApiKey = getLocalHasApiKey();
     // 필터: 실제 기록 1건 이상 또는 개인 API 키 등록 익명 사용자만 집계
@@ -564,8 +565,8 @@ async function writeSyncActivitySnapshot(user, payload = null, incrementSync = f
       ? Object.values(data.mealLogs).reduce((s, arr) => s + (Array.isArray(arr) ? arr.length : 0), 0) : 0;
     const workoutCount = data.workoutLogs && typeof data.workoutLogs === 'object'
       ? Object.values(data.workoutLogs).reduce((s, arr) => s + (Array.isArray(arr) ? arr.length : 0), 0) : 0;
-    const photoCount = Array.isArray(data.bodyLogs)
-      ? data.bodyLogs.filter(b => b && (b.photoDataUrl || b.photoUrl)).length : 0;
+    const rawBodyLogs = Array.isArray(window.state?.bodyLogs) ? window.state.bodyLogs : (Array.isArray(data.bodyLogs) ? data.bodyLogs : []);
+    const photoCount = rawBodyLogs.filter(b => b && (b.photo || b.photoDataUrl || b.photoUrl)).length;
     const totalRecords = injCount + bodyCount + mealCount + workoutCount;
     const now = new Date();
     const localToday = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
@@ -605,8 +606,9 @@ async function writeSyncActivitySnapshot(user, payload = null, incrementSync = f
   } catch (_) {}
 }
 
-async function pushToCloud(showMessage = false) {
+async function pushToCloud(showMessage = false, force = false) {
   if (!db || !currentUser || typeof window.exportStatePayload !== 'function') return;
+  if (!force && !showMessage && !initialCloudSyncDone) return;
   try {
     syncStatusText = '동기화 중...';
     updateAuthUI();
@@ -647,19 +649,29 @@ async function pullFromCloud(showMessage = false) {
 
 function attachUserCloudSync(user) {
   detachDocListener();
+  initialCloudSyncDone = false;
   if (!db || !user) return;
   // 로그인 직후 기록이 0건인 사용자(카카오/Google 신규 로그인 포함)도 어드민 활동 목록에 1회 기록
   writeSyncActivitySnapshot(user, null, false);
   unsubDoc = onSnapshot(getUserDocRef(user.uid), (snap) => {
+    const firstLoad = !initialCloudSyncDone;
+    initialCloudSyncDone = true;
     if (snap.exists() && typeof window.applyCloudPayload === 'function') {
+      const remoteData = snap.data();
+      const remoteUpdatedAt = Number(remoteData?.updatedAt || 0);
+      const localSaveAt = Number(window.__mjLastLocalSaveAt || 0);
+      if (!firstLoad && pushTimer && localSaveAt > 0 && remoteUpdatedAt > 0 && remoteUpdatedAt < localSaveAt) {
+        return;
+      }
       isRemoteUpdating = true;
-      window.applyCloudPayload(snap.data(), false);
+      window.applyCloudPayload(remoteData, false);
       isRemoteUpdating = false;
       lastSyncAt = Date.now();
       syncStatusText = '클라우드 자동 동기화 완료';
       updateAuthUI();
     }
   }, () => {
+    initialCloudSyncDone = true;
     syncStatusText = '실시간 동기화 대기';
     updateAuthUI();
   });
@@ -822,8 +834,12 @@ window.CloudSync = {
       return;
     }
     if (configSource !== 'env' && currentUser.isAnonymous) return;
+    if (!initialCloudSyncDone) return;
     clearTimeout(pushTimer);
-    pushTimer = setTimeout(() => pushToCloud(false), 3500);
+    pushTimer = setTimeout(() => {
+      pushTimer = null;
+      pushToCloud(false);
+    }, 3500);
   },
   async signInWithGoogle() {
     if (!auth) return;
@@ -905,15 +921,32 @@ window.CloudSync = {
   },
   async signOutUser() {
     if (!auth) return;
-    detachDocListener();
-    try { localStorage.removeItem(KAKAO_USER_STORAGE); } catch (_) {}
-    await signOut(auth);
-    currentUser = null;
-    if (typeof window.applyCloudPayload === 'function') window.applyCloudPayload(null, true);
-    updateAuthUI();
-    if (typeof window.closeAuthModal === 'function') window.closeAuthModal();
+    const localPhotoCount = Array.isArray(window.state?.bodyLogs)
+      ? window.state.bodyLogs.filter(b => b && b.photo).length
+      : 0;
+    const doSignOut = async () => {
+      clearTimeout(pushTimer);
+      pushTimer = null;
+      initialCloudSyncDone = false;
+      detachDocListener();
+      try { localStorage.removeItem(KAKAO_USER_STORAGE); } catch (_) {}
+      await signOut(auth);
+      currentUser = null;
+      if (typeof window.applyCloudPayload === 'function') window.applyCloudPayload(null, true);
+      updateAuthUI();
+      if (typeof window.closeAuthModal === 'function') window.closeAuthModal();
+    };
+    if (localPhotoCount > 0 && typeof window.openConfirm === 'function') {
+      window.openConfirm(
+        '첨부 사진 삭제 안내',
+        `기기에만 보관된 체성분 첨부 사진 ${localPhotoCount}장이 있습니다. 로그아웃하면 이 기기의 사진도 함께 지워집니다. 계속 로그아웃할까요? (필요하면 먼저 백업해 주세요)`,
+        () => { doSignOut(); }
+      );
+      return;
+    }
+    await doSignOut();
   },
-  pushNow(m) { pushToCloud(m); },
+  pushNow(m, force = false) { pushToCloud(m, force); },
   pullNow(m) { pullFromCloud(m); },
   refreshSyncActivity() { if (currentUser && !currentUser.isAnonymous) writeSyncActivitySnapshot(currentUser, null, false, false); else writeAnonActivitySnapshot(false); },
   recordUserAiUsage() {

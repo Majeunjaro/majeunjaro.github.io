@@ -222,11 +222,18 @@ async function submitStandalonePurchase() {
   }
   const syncStock = Boolean(document.getElementById('pur-sync-stock')?.checked);
   let shId = null;
-  if (syncStock && typeof state !== 'undefined' && state.penStock?.byDose) {
+  if (syncStock && typeof state !== 'undefined') {
     const useDate = date || (typeof getTodayStr === 'function' ? getTodayStr() : new Date().toISOString().slice(0, 10));
     shId = `sh-${Date.now()}`;
     const k = String(dose);
-    state.penStock.byDose[k] = Math.min(999, Number(state.penStock.byDose[k] || 0) + qty);
+    if (penType === 'kwikpen') {
+      if (typeof normalizeKwikpen === 'function') state.kwikpen = normalizeKwikpen(state.kwikpen);
+      if (state.kwikpen?.stock) {
+        state.kwikpen.stock[k] = Math.min(999, Number(state.kwikpen.stock[k] || 0) + qty);
+      }
+    } else if (state.penStock?.byDose) {
+      state.penStock.byDose[k] = Math.min(999, Number(state.penStock.byDose[k] || 0) + qty);
+    }
     if (!Array.isArray(state.stockHistory)) state.stockHistory = [];
     state.stockHistory.unshift({ id: shId, date: useDate, dose, qty, penType });
     state.stockHistory.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || String(b.id || '').localeCompare(String(a.id || '')));
@@ -252,9 +259,16 @@ function deleteCostPurchase(id) {
     if (target.stockHistoryId && typeof state !== 'undefined' && Array.isArray(state.stockHistory)) {
       const shItem = state.stockHistory.find(h => h.id === target.stockHistoryId);
       if (shItem) {
-        if (deductStock && state.penStock?.byDose) {
+        if (deductStock) {
           const k = String(shItem.dose);
-          state.penStock.byDose[k] = Math.max(0, Number(state.penStock.byDose[k] || 0) - Number(shItem.qty || 0));
+          if (shItem.penType === 'kwikpen') {
+            if (typeof normalizeKwikpen === 'function') state.kwikpen = normalizeKwikpen(state.kwikpen);
+            if (state.kwikpen?.stock) {
+              state.kwikpen.stock[k] = Math.max(0, Number(state.kwikpen.stock[k] || 0) - Number(shItem.qty || 0));
+            }
+          } else if (state.penStock?.byDose) {
+            state.penStock.byDose[k] = Math.max(0, Number(state.penStock.byDose[k] || 0) - Number(shItem.qty || 0));
+          }
         }
         state.stockHistory = state.stockHistory.filter(h => h.id !== target.stockHistoryId);
       }
@@ -291,9 +305,19 @@ function removePurchaseByStockId(stockHistoryId) {
   }
 }
 
-function getLatestUnitPriceForDose(cfg, dose) {
-  const found = (cfg.purchases || []).find(p => Number(p.dose) === Number(dose) && p.qty > 0 && p.krwTotal > 0);
-  if (found) return found.krwTotal / found.qty;
+function getLatestUnitPriceForDose(cfg, dose, penType = 'prefilled') {
+  const sameType = (cfg.purchases || []).find(p => Number(p.dose) === Number(dose) && (p.penType || 'prefilled') === penType && p.qty > 0 && p.krwTotal > 0);
+  if (sameType) return sameType.krwTotal / sameType.qty;
+  const anyMatch = (cfg.purchases || []).find(p => Number(p.dose) === Number(dose) && p.qty > 0 && p.krwTotal > 0);
+  if (anyMatch) {
+    const rawUnit = anyMatch.krwTotal / anyMatch.qty;
+    if (penType === 'prefilled' && anyMatch.penType === 'kwikpen') return rawUnit / 4;
+    return rawUnit;
+  }
+  if (penType === 'kwikpen') {
+    const kpRaw = Math.max(0, Number(cfg.kwikpenPrices?.[String(Number(dose))] || 0));
+    if (kpRaw > 0) return kpRaw;
+  }
   return getPerPenPrice(cfg, dose);
 }
 
@@ -366,9 +390,11 @@ function renderCostTracker(skipInputRebuild = false) {
       const d = Number(inj.dose || 0);
       if (!d) return;
       let unitCost = 0;
-      if (inj.penType === 'kwikpen' && Number(inj.kpPenDose || 0) > 0) {
-        const kpPrice = getPerPenPrice(cfg, inj.kpPenDose);
-        unitCost = kpPrice > 0 ? (kpPrice / Number(inj.kpPenDose)) * d : 0;
+      const kpDose = Number(inj.kwikpenDose || inj.kpPenDose || 0);
+      if (inj.penType === 'kwikpen' && kpDose > 0) {
+        const kpPenPrice = Math.max(0, Number(cfg.kwikpenPrices?.[String(kpDose)] || 0)) || (getPerPenPrice(cfg, kpDose) * 4);
+        const totalPenMg = kpDose * 4;
+        unitCost = (kpPenPrice > 0 && totalPenMg > 0) ? (kpPenPrice / totalPenMg) * d : 0;
       } else {
         unitCost = getPerPenPrice(cfg, d);
       }

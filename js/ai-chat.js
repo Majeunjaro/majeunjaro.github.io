@@ -107,7 +107,10 @@ function buildCompactUserContext() {
       bList.forEach(b => {
         const parts = [`체중 ${b.weight}kg`];
         if (b.muscle) parts.push(`골격근 ${b.muscle}kg`);
-        if (b.bodyFat) parts.push(`체지방 ${b.bodyFat}%`);
+        if (b.bodyFat) {
+          const bfPct = Number(b.weight) > 0 ? ` (체지방률 약 ${((Number(b.bodyFat) / Number(b.weight)) * 100).toFixed(1)}%)` : '';
+          parts.push(`체지방량 ${b.bodyFat}kg${bfPct}`);
+        }
         if (b.bmr) parts.push(`기초대사량 ${b.bmr}kcal`);
         lines.push(`- ${b.date}: ${parts.join(', ')}`);
       });

@@ -220,7 +220,11 @@ function computeKwikpenRoadmap(sortedInj, startTsOverride = null) {
     };
   });
 
-  return { stages: builtStages, schedule, totalPens: schedule.length, isKwikpen: true };
+  const totalMg = Number(schedule.reduce((s, ev) => s + Number(ev.dose || 0), 0).toFixed(1));
+  const totalDays = builtStages.reduce((s, st) => s + Number(st.days || 0), 0);
+  const endDate = builtStages.length > 0 ? builtStages[builtStages.length - 1].endDate : getTodayStr();
+  const summaryLabel = builtStages.map(st => `${st.penDose}mg퀵펜→${st.dose}mg×${st.count}`).join(' + ');
+  return { stages: builtStages, schedule, totalPens: schedule.length, totalMg, totalDays, endDate, summaryLabel, isKwikpen: true };
 }
 
 function computeCombinedRoadmap(sortedInj) {
@@ -249,7 +253,11 @@ function computeCombinedRoadmap(sortedInj) {
       stageTitle: `[퀵펜] ${ev.stageTitle}`
     }))
   ];
-  return { stages: combinedStages, schedule: combinedSchedule, totalPens: combinedSchedule.length, isCombined: true };
+  const totalMg = Number((Number(rmPf.totalMg || 0) + Number(rmKp.totalMg || 0)).toFixed(1));
+  const totalDays = Number(rmPf.totalDays || 0) + Number(rmKp.totalDays || 0);
+  const endDate = rmKp.endDate || rmPf.endDate || getTodayStr();
+  const summaryLabel = [rmPf.summaryLabel, rmKp.summaryLabel].filter(Boolean).join(' + ');
+  return { stages: combinedStages, schedule: combinedSchedule, totalPens: combinedSchedule.length, totalMg, totalDays, endDate, summaryLabel, isCombined: true };
 }
 
 
@@ -501,6 +509,7 @@ function setStockSubTab(sub) {
 
 function setRoadmapPreset(preset) {
   state.roadmapPreset = preset;
+  saveAll();
   if (state.activeTab === 'simulator' && typeof renderSimulator === 'function') renderSimulator();
   else renderStock();
 }
@@ -746,8 +755,8 @@ function computePenRoadmap(sortedInj) {
     const firstIdx = schedule.length;
     const numberedTitle = `${sIdx + 1}단계 · ${st.title.replace(/^\d+단계\s*·\s*/, '')}`;
     for (let i = 0; i < st.count; i++) {
-      if (shotIndex === 0 && firstSchedTs && !isNaN(firstSchedTs)) {
-        cursorTs = firstSchedTs;
+      if (shotIndex === 0) {
+        cursorTs = (firstSchedTs && !isNaN(firstSchedTs)) ? firstSchedTs : baseTs;
       } else {
         cursorTs += st.interval * 86400000;
       }
@@ -816,12 +825,14 @@ function calcKwikpenMetrics(penDose, targetDose, interval, includeGolden) {
   const actualDeliveredMg = Number(((clicksRounded / 60) * penDose).toFixed(2));
   const shotsPerPen = clicksRounded > 0 ? Math.floor(totalClicksInPen / clicksRounded) : 0;
   const daysPerPen = Math.round(shotsPerPen * interval);
+  const activeSpanDays = shotsPerPen > 1 ? Math.round((shotsPerPen - 1) * interval) : 0;
   return {
     clicksExact: Number(clicksExact.toFixed(1)),
     clicksRounded,
     actualDeliveredMg,
     shotsPerPen,
     daysPerPen,
+    activeSpanDays,
     weeksPerPen: Number((daysPerPen / 7).toFixed(1)),
     fullTurns: Math.floor(clicksRounded / 60),
     remClicks: clicksRounded % 60,
@@ -905,7 +916,8 @@ function updateActiveKwikpenDate(newDate) {
 function deductFromKwikpen(penDose, usedDoseMg, shotDate) {
   const kp = state.kwikpen;
   let msg = '';
-  if (!kp.activePen || Number(kp.activePen.penDose) !== Number(penDose)) {
+  const prevRem = kp.activePen ? Math.max(0, Number((kp.activePen.totalMg - kp.activePen.usedMg).toFixed(2))) : 0;
+  if (!kp.activePen || Number(kp.activePen.penDose) !== Number(penDose) || prevRem <= 0.1) {
     msg += openNewKwikpen(penDose, shotDate, true);
   }
   const ap = kp.activePen;
@@ -1098,8 +1110,8 @@ function renderKwikpenPanel() {
     </div>`;
 
   const warnBox = document.getElementById('kp-warning-box');
-  if (m.daysPerPen > 30) {
-    warnBox.innerHTML = `⚠️ <strong>개봉 후 30일 초과 안내:</strong> ${kp.penDose}mg 퀵펜을 ${kp.targetDose}mg(${kp.interval}일 주기)으로 나눠 맞으면 1펜 사용 기간이 약 <strong>${m.daysPerPen}일</strong>로, 공식 개봉 후 사용기한(30일)을 넘깁니다. <strong>냉장 보관(2~8°C)</strong> 및 <strong>매회 새 바늘 교체</strong>를 지켜주세요.`;
+  if (m.activeSpanDays > 30) {
+    warnBox.innerHTML = `⚠️ <strong>개봉 후 30일 초과 안내:</strong> ${kp.penDose}mg 퀵펜을 ${kp.targetDose}mg(${kp.interval}일 주기)으로 나눠 맞으면 첫 주사~마지막 주사 간격이 약 <strong>${m.activeSpanDays}일</strong>로, 공식 개봉 후 사용기한(30일)을 넘깁니다. <strong>냉장 보관(2~8°C)</strong> 및 <strong>매회 새 바늘 교체</strong>를 지켜주세요.`;
     warnBox.classList.remove('hidden');
   } else if (m.clicksRounded > 60) {
     warnBox.innerHTML = `💡 <strong>분할 주사 안내:</strong> 퀵펜 다이얼은 1회 최대 60클릭까지 돌아갑니다. 60클릭을 먼저 주사한 뒤 새 바늘로 갈아 끼워 나머지 <strong>${m.remClicks}클릭</strong>을 서로 다른 부위에 추가 주사하세요.`;
@@ -1132,14 +1144,14 @@ function renderKwikpenPanel() {
     const rm = calcKwikpenMetrics(kp.penDose, td, 7, kp.includeGoldenDose);
     const isSelected = kp.targetDose === td;
     const clickStr = rm.clicksRounded > 60 ? `60+${rm.clicksRounded - 60}클릭` : `${rm.clicksRounded}클릭`;
-    const note = td === kp.penDose ? '정량 1회 (표준)' : rm.clicksRounded > 60 ? '2회 분할 주사' : rm.daysPerPen > 30 ? '30일 초과 · 냉장 필수' : '30일 이내 사용';
+    const note = td === kp.penDose ? '정량 1회 (표준)' : rm.clicksRounded > 60 ? '2회 분할 주사' : rm.activeSpanDays > 30 ? '30일 초과 · 냉장 필수' : '30일 이내 사용';
     return `
       <tr onclick="setKwikpenTarget(${td})" class="cursor-pointer transition-colors ${isSelected ? 'bg-indigo-50/90 font-bold' : 'hover:bg-slate-50'}">
         <td class="px-3 py-2 font-extrabold text-slate-900">${td} mg</td>
         <td class="px-3 py-2 font-extrabold text-indigo-700">${clickStr}</td>
         <td class="px-3 py-2 text-slate-700">${rm.shotsPerPen}회</td>
         <td class="px-3 py-2 text-slate-700">${rm.daysPerPen}일 (${rm.weeksPerPen}주)</td>
-        <td class="px-3 py-2 text-[11px] ${rm.daysPerPen > 30 ? 'text-amber-700 font-semibold' : 'text-slate-500'}">${note}</td>
+        <td class="px-3 py-2 text-[11px] ${rm.activeSpanDays > 30 ? 'text-amber-700 font-semibold' : 'text-slate-500'}">${note}</td>
       </tr>`;
   }).join('');
 

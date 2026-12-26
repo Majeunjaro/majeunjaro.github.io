@@ -292,7 +292,8 @@ function renderSimulator(disableAnim = false) {
     const sumEl = document.getElementById('sim-roadmap-summary');
 
     if (!rm || rm.schedule.length === 0) {
-      sumEl.innerHTML = `<div class="rounded-xl bg-slate-50 border border-slate-200 p-4 text-center text-xs text-slate-500">등록된 프리필드 펜 재고가 없습니다. [재고·로드맵] 탭에서 재고를 먼저 입력해 주세요.</div>`;
+      const emptyLabel = rmSrc === 'kwikpen' ? '퀵펜' : rmSrc === 'both' ? '보유 펜' : '프리필드 펜';
+      sumEl.innerHTML = `<div class="rounded-xl bg-slate-50 border border-slate-200 p-4 text-center text-xs text-slate-500">등록된 ${emptyLabel} 재고가 없습니다. [재고·로드맵] 탭에서 재고를 먼저 입력해 주세요.</div>`;
       renderSimScheduleTable([], '보유 펜 재고를 입력하면 회차별 예상 농도가 표시됩니다.');
       if (charts.sim) { charts.sim.destroy(); charts.sim = null; }
       return;
@@ -322,7 +323,11 @@ function renderSimulator(disableAnim = false) {
         note: `${ev.stageTitle} · ${ev.interval}일 주기`
       };
     });
-    renderSimScheduleTable(rmTableRows, `내 재고 로드맵 (${rm.summaryLabel}) 기준 전체 ${rmTableRows.length}회 예상 농도입니다.`);
+    const rmSummaryLabel = rm.summaryLabel || (rm.isKwikpen ? '퀵펜 로드맵' : '내 재고 로드맵');
+    const rmTotalMg = rm.totalMg ?? Number(rm.schedule.reduce((acc, ev) => acc + Number(ev.dose || 0), 0).toFixed(1));
+    const rmEndDate = rm.endDate || formatDateStr(new Date(rm.schedule[rm.schedule.length - 1].ts));
+    const rmTotalDays = rm.totalDays ?? (rm.stages || []).reduce((acc, st) => acc + Number(st.days || 0), 0);
+    renderSimScheduleTable(rmTableRows, `내 재고 로드맵 (${rmSummaryLabel}) 기준 전체 ${rmTableRows.length}회 예상 농도입니다.`);
 
     const eventsB = [...basePastEvents];
     let planBEndTs = roadmapEndTs;
@@ -369,8 +374,8 @@ function renderSimulator(disableAnim = false) {
     document.getElementById('sim-chart-title').textContent = `내 재고 로드맵 (${totalSimDays}일) 예상 체내 농도 곡선`;
     sumEl.innerHTML = `
       <div class="text-xs font-bold text-indigo-800 bg-indigo-50/80 border border-indigo-100 p-3 rounded-xl space-y-1">
-        <div>보유 재고: <strong>${rm.summaryLabel}</strong> (총 ${rm.totalPens}개 · ${rm.totalMg}mg)</div>
-        <div>완주 예정일: <strong class="text-indigo-700">${rm.endDate}</strong> (총 ${rm.totalDays}일)</div>
+        <div>보유 재고: <strong>${escapeHtml(rmSummaryLabel)}</strong> (총 ${rm.totalPens}회 · ${rmTotalMg}mg)</div>
+        <div>완주 예정일: <strong class="text-indigo-700">${rmEndDate}</strong> (총 ${rmTotalDays}일)</div>
       </div>`;
 
     const totalPts = allDates.length;

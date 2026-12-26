@@ -356,6 +356,7 @@ const state = {
 };
 
 const charts = { timeline: null, sim: null, body: null, fullscreenBody: null };
+window.state = state;
 
 // =========================================================================
 // 저장 · 백업 · 클라우드 직렬화
@@ -388,6 +389,7 @@ function exportStatePayload(includePhotos = false) {
 }
 
 function applyCloudPayload(d, resetIfEmpty = false) {
+  const localPhotoById = new Map((state.bodyLogs || []).filter(b => b.id && b.photo).map(b => [b.id, b.photo]));
   const localPhotoByDate = new Map((state.bodyLogs || []).filter(b => b.photo).map(b => [b.date, b.photo]));
   if (!d || typeof d !== 'object') {
     if (resetIfEmpty) {
@@ -418,7 +420,7 @@ function applyCloudPayload(d, resetIfEmpty = false) {
   }
   if (d.regimen) state.regimen = d.regimen;
   if (Array.isArray(d.injections)) state.injections = d.injections;
-  if (Array.isArray(d.bodyLogs)) state.bodyLogs = d.bodyLogs.map(b => ({ ...b, photo: b.photo || localPhotoByDate.get(b.date) || null }));
+  if (Array.isArray(d.bodyLogs)) state.bodyLogs = d.bodyLogs.map(b => ({ ...b, photo: b.photo || (b.id ? localPhotoById.get(b.id) : null) || localPhotoByDate.get(b.date) || null }));
   if (d.goalWeight !== undefined) state.goalWeight = d.goalWeight;
   if (d.profile) state.profile = normalizeProfile(d.profile);
   if (d.penStock) state.penStock = normalizePenStock(d.penStock, (d.regimen || state.regimen).dose);
@@ -469,7 +471,10 @@ function saveAll(skipCloudSync = false) {
   } catch (e) {
     showToast('저장 공간이 부족합니다. 오래된 사진을 정리해 주세요.', 'error');
   }
-  if (!skipCloudSync && !window.__MJ_DEMO_MODE__ && window.CloudSync?.schedulePush) window.CloudSync.schedulePush();
+  if (!skipCloudSync && !window.__MJ_DEMO_MODE__) {
+    window.__mjLastLocalSaveAt = Date.now();
+    if (window.CloudSync?.schedulePush) window.CloudSync.schedulePush();
+  }
 }
 
 // =========================================================================
@@ -501,6 +506,9 @@ function openResetConfirm() {
   openConfirm('전체 기록 초기화', '저장된 모든 투약 기록과 체중·체성분 기록을 삭제하고 깨끗한 첫 상태로 초기화할까요?', () => {
     applyCloudPayload(null, true);
     state.inspectDate = getTodayStr();
+    if (!window.__MJ_DEMO_MODE__ && window.CloudSync?.pushNow) {
+      window.CloudSync.pushNow(false, true);
+    }
     showToast('모든 기록이 초기화되었습니다.');
   });
 }
@@ -957,10 +965,10 @@ function getTotalPenStats() {
 function getPenRunoutInfo(sortedInj) {
   const stats = getTotalPenStats();
   if (stats.totalCount <= 0 || stats.totalMg <= 0) return null;
-  const dose = Number(state.regimen.dose || 5), interval = Number(state.regimen.interval || 5);
-  const equivalentShots = stats.totalMg / dose;
+  const interval = Number(state.regimen.interval || 5);
+  const equivalentShots = stats.totalCount;
   const baseTs = sortedInj.length > 0 ? getInjTimestamp(sortedInj[sortedInj.length - 1]) : parseDateStr(getTodayStr()).getTime();
-  return { ...stats, equivalentShots: Number(equivalentShots.toFixed(1)), totalDays: Math.round(equivalentShots * interval), runoutDate: formatDateStr(new Date(baseTs + equivalentShots * interval * 86400000)) };
+  return { ...stats, equivalentShots, totalDays: Math.round(equivalentShots * interval), runoutDate: formatDateStr(new Date(baseTs + equivalentShots * interval * 86400000)) };
 }
 function getSteadyMetrics(dose, interval) {
   const peak = dose / (1 - Math.pow(0.5, interval / HALF_LIFE_DAYS));
@@ -1157,7 +1165,11 @@ function confirmDownloadIcs() {
       const sn = Number(icsContext.range.split(':')[1]);
       if (sn && !exported.includes(sn)) exported.push(sn);
     } else if (icsContext.range === 'all') {
-      const rmAll = typeof computePenRoadmap === 'function' ? computePenRoadmap(getSortedInjections()) : null;
+      const rmAll = icsContext.mode === 'kwikpen_roadmap' && typeof computeKwikpenRoadmap === 'function'
+        ? computeKwikpenRoadmap(getSortedInjections())
+        : icsContext.mode === 'both_roadmap' && typeof computeCombinedRoadmap === 'function'
+          ? computeCombinedRoadmap(getSortedInjections())
+          : (typeof computePenRoadmap === 'function' ? computePenRoadmap(getSortedInjections()) : null);
       (rmAll?.stages || []).forEach(st => { if (!exported.includes(Number(st.stageNum))) exported.push(Number(st.stageNum)); });
     }
     state.icsExportedStages = exported;

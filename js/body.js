@@ -290,14 +290,27 @@ async function callGeminiAPI(payload, options = {}) {
       throw err;
     }
 
-    const res = await fetch(MJ_AI_PROXY_URL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${idToken}`
-      },
-      body: JSON.stringify({ payload, modelName: FREE_GEMINI_MODELS[0], ...(options?.purpose ? { purpose: options.purpose } : {}) })
-    });
+    const proxyCtrl = typeof AbortController === 'function' ? new AbortController() : null;
+    const proxyTimeout = proxyCtrl ? setTimeout(() => proxyCtrl.abort(), 25000) : null;
+    let res;
+    try {
+      res = await fetch(MJ_AI_PROXY_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${idToken}`
+        },
+        body: JSON.stringify({ payload, modelName: FREE_GEMINI_MODELS[0], ...(options?.purpose ? { purpose: options.purpose } : {}) }),
+        ...(proxyCtrl ? { signal: proxyCtrl.signal } : {})
+      });
+    } catch (fetchErr) {
+      if (fetchErr?.name === 'AbortError') {
+        throw new Error('무료 AI 서버 응답 시간이 초과되었습니다 (25초). 잠시 후 다시 시도해 주세요.');
+      }
+      throw fetchErr;
+    } finally {
+      if (proxyTimeout) clearTimeout(proxyTimeout);
+    }
 
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
