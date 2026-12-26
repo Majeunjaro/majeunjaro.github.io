@@ -1261,13 +1261,9 @@ function renderReportCardCanvas() {
   let analyzed = allAnalyzed;
   if (isSinceInj) {
     const onOrAfterBody = allSortedBody.filter(b => b.date >= firstInjDate);
-    const beforeBody = allSortedBody.filter(b => b.date < firstInjDate);
-    const scopedB = beforeBody.length > 0 ? [beforeBody[beforeBody.length - 1], ...onOrAfterBody] : onOrAfterBody;
-    if (scopedB.length >= 2) {
-      sortedBody = scopedB;
-      const onOrAfterAn = allAnalyzed.filter(b => b.date >= firstInjDate);
-      const beforeAn = allAnalyzed.filter(b => b.date < firstInjDate);
-      analyzed = beforeAn.length > 0 ? [beforeAn[beforeAn.length - 1], ...onOrAfterAn] : onOrAfterAn;
+    if (onOrAfterBody.length >= 2) {
+      sortedBody = onOrAfterBody;
+      analyzed = allAnalyzed.filter(b => b.date >= firstInjDate);
     }
   }
 

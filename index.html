@@ -3550,7 +3550,7 @@
             <button type="button" onclick="showHealthGuideStep(4)" class="py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-extrabold transition-colors">설치했어요! 다음 →</button>
           </div>
           <div class="text-center pt-1">
-            <button type="button" onclick="closeHealthGuideModal(); if(typeof toggleUiFold==='function') toggleUiFold('workout-input-fold-body','workout-input-toggle-label','입력 폼 접기 ▴','＋ 운동 기록 추가 (캡처 AI · 직접 등록) ▾',true); setTimeout(()=>document.getElementById('workout-input-fold-body')?.scrollIntoView({behavior:'smooth',block:'start'}),120);" class="text-[11px] font-bold text-slate-500 hover:text-indigo-700 underline underline-offset-2">앱 설치가 부담스러우면? 📸 삼성 헬스 캡처 AI로 바로 입력하기</button>
+            <button type="button" onclick="closeHealthGuideModal(); if(typeof openQuickRecordTarget==='function') openQuickRecordTarget('workouts');" class="text-[11px] font-bold text-slate-500 hover:text-indigo-700 underline underline-offset-2">앱 설치가 부담스러우면? 📸 삼성 헬스 캡처 AI로 바로 입력하기</button>
           </div>
         </div>
 
@@ -4319,7 +4319,7 @@
   <script src="./js/injections.js?v=20261226b"></script>
   <script src="./js/stock.js?v=20261226b"></script>
   <script src="./js/simulator.js?v=20261226b"></script>
-  <script src="./js/body.js?v=20261226c"></script>
+  <script src="./js/body.js?v=20261227b"></script>
   <script src="./js/meals.js?v=20261226b"></script>
   <script src="./js/workouts.js?v=20261227a"></script>
   <script src="./js/demo.js?v=20261226b"></script>
