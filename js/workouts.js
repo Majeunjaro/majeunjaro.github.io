@@ -1698,6 +1698,7 @@ async function pullHealthConnectData(silent = false) {
     if (weightMsg) parts.push(weightMsg);
     const summary = parts.length > 0 ? parts.join(' · ') : '이미 모두 최신 상태입니다';
     updateHealthConnectCardUI(json?.code || undefined, `동기화 완료 (${stamp}) — ${summary}`);
+    try { window.CloudSync?.trackEvent?.('health_sync_ok'); } catch (_) {}
     if (!silent) showToast(`헬스 커넥트: ${summary}`);
   } catch (err) {
     if (!silent) {
