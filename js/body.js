@@ -305,8 +305,10 @@ async function callGeminiAPI(payload, options = {}) {
       });
     } catch (fetchErr) {
       if (fetchErr?.name === 'AbortError') {
+        try { window.CloudSync?.trackEvent?.('ai_err_timeout'); } catch (_) {}
         throw new Error('무료 AI 서버 응답 시간이 초과되었습니다 (25초). 잠시 후 다시 시도해 주세요.');
       }
+      try { window.CloudSync?.trackEvent?.('ai_err_other'); } catch (_) {}
       throw fetchErr;
     } finally {
       if (proxyTimeout) clearTimeout(proxyTimeout);
@@ -316,6 +318,11 @@ async function callGeminiAPI(payload, options = {}) {
     if (!res.ok) {
       if (data?.error === 'DAILY_LIMIT_EXCEEDED' || (res.status === 429 && typeof data?.remaining === 'number')) {
         setFreeAiQuotaState(0, data?.limit ?? getFreeAiDailyLimit());
+        try { window.CloudSync?.trackEvent?.('ai_err_limit'); } catch (_) {}
+      } else if (res.status === 503) {
+        try { window.CloudSync?.trackEvent?.('ai_err_503'); } catch (_) {}
+      } else {
+        try { window.CloudSync?.trackEvent?.('ai_err_other'); } catch (_) {}
       }
       const err = new Error(data?.message || `AI 프록시 오류 (HTTP ${res.status})`);
       err.status = res.status;
@@ -414,6 +421,12 @@ async function callGeminiAPI(payload, options = {}) {
       if (timeoutId) clearTimeout(timeoutId);
     }
   }
+  try {
+    if (lastErr?.name === 'AbortError' || String(lastErr?.message || '').includes('시간 초과')) window.CloudSync?.trackEvent?.('ai_err_timeout');
+    else if (lastErr?.status === 429) window.CloudSync?.trackEvent?.('ai_err_limit');
+    else if (lastErr?.status === 503) window.CloudSync?.trackEvent?.('ai_err_503');
+    else window.CloudSync?.trackEvent?.('ai_err_other');
+  } catch (_) {}
   throw lastErr || new Error('사용 가능한 AI 모델을 찾지 못했습니다.');
 }
 

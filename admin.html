@@ -339,14 +339,22 @@
       </div>
 
       <!-- 전역 기간 필터 -->
-      <div data-admin-tab="stats" class="flex flex-wrap items-center justify-between gap-3">
-        <div class="inline-flex bg-slate-900 border border-slate-800 p-1 rounded-xl text-xs font-bold">
-          <button type="button" data-range="1" onclick="setGlobalRange(1)" class="global-range-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-white">오늘</button>
-          <button type="button" data-range="7" onclick="setGlobalRange(7)" class="global-range-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-white">7일</button>
-          <button type="button" data-range="14" onclick="setGlobalRange(14)" class="global-range-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-white">14일</button>
-          <button type="button" data-range="30" onclick="setGlobalRange(30)" class="global-range-btn px-3 py-1.5 rounded-lg bg-indigo-600 text-white">30일</button>
-          <button type="button" data-range="90" onclick="setGlobalRange(90)" class="global-range-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-white">90일</button>
-          <button type="button" data-range="all" onclick="setGlobalRange('all')" class="global-range-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-white">전체</button>
+      <div data-admin-tab="stats" class="flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex bg-slate-900 border border-slate-800 p-1 rounded-xl text-xs font-bold">
+            <button type="button" data-range="1" onclick="setGlobalRange(1)" class="global-range-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-white">오늘</button>
+            <button type="button" data-range="7" onclick="setGlobalRange(7)" class="global-range-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-white">7일</button>
+            <button type="button" data-range="14" onclick="setGlobalRange(14)" class="global-range-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-white">14일</button>
+            <button type="button" data-range="30" onclick="setGlobalRange(30)" class="global-range-btn px-3 py-1.5 rounded-lg bg-indigo-600 text-white">30일</button>
+            <button type="button" data-range="90" onclick="setGlobalRange(90)" class="global-range-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-white">90일</button>
+            <button type="button" data-range="all" onclick="setGlobalRange('all')" class="global-range-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-white">전체</button>
+          </div>
+          <div class="inline-flex flex-wrap items-center gap-1.5 bg-slate-900 border border-slate-800 px-2.5 py-1 rounded-xl text-xs">
+            <input id="custom-range-start" type="date" aria-label="시작일" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[11px] font-bold text-slate-200" />
+            <span class="text-slate-500 font-bold">~</span>
+            <input id="custom-range-end" type="date" aria-label="종료일" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[11px] font-bold text-slate-200" />
+            <button type="button" data-range="custom" onclick="applyCustomGlobalRange()" class="global-range-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-indigo-600 text-slate-200 hover:text-white font-bold">적용</button>
+          </div>
         </div>
         <button type="button" onclick="exportAnalyticsCsv()" class="md:hidden px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-emerald-300 text-xs font-bold">
           ⬇ 통계 CSV 다운로드
@@ -385,6 +393,31 @@
           <div class="text-[11px] font-bold text-slate-400">누적 총 UV</div>
           <div id="kpi-total-uv" class="text-2xl sm:text-3xl font-black text-amber-400 mt-1">-</div>
           <div id="kpi-new-ratio" class="text-[11px] text-slate-400 mt-1">신규 -% · 재방문 -%</div>
+        </div>
+      </section>
+
+      <!-- 1.5 전환 퍼널 · 재방문/활성 · AI 오류 · 기능 선호도 -->
+      <section id="sec-insights" data-admin-tab="stats" data-admin-label="퍼널 · AI 오류 · 선호도" class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-base font-extrabold text-white">🧭 전환 퍼널 (<span class="range-label">최근 30일</span>)</h2>
+            <span id="insight-wau-badge" class="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] font-extrabold">7일 활성 -명</span>
+          </div>
+          <div id="insight-funnel-list" class="space-y-2 text-xs"></div>
+          <div id="insight-retention-row" class="pt-2 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400"></div>
+        </div>
+        <div class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-base font-extrabold text-white">⚠️ AI 오류 · 실패 집계 (<span class="range-label">최근 30일</span>)</h2>
+              <span id="insight-ai-err-rate" class="px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 text-[11px] font-extrabold">오류율 -%</span>
+            </div>
+            <div id="insight-ai-err-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs"></div>
+          </div>
+          <div class="space-y-2 pt-3 border-t border-slate-800">
+            <h3 class="text-sm font-extrabold text-white">📊 기능 선호도 비율 (동기화 사용자 기준)</h3>
+            <div id="insight-pref-list" class="space-y-2 text-xs"></div>
+          </div>
         </div>
       </section>
 
@@ -887,7 +920,9 @@
     let changelogItems = [];
     let noticeItems = [];
     let syncDocs = [];
-    let globalRange = 30; // 7 | 30 | 90 | 'all'
+    let globalRange = 30; // 1 | 7 | 14 | 30 | 90 | 'all' | 'custom'
+    let customStart = '';
+    let customEnd = '';
     let chartDays = 14;
     let fbFilter = 'all';
     let visitorsChart = null;
@@ -990,6 +1025,34 @@
       showToast('로그아웃되었습니다.');
     };
 
+    window.applyCustomGlobalRange = function () {
+      const s = String(document.getElementById('custom-range-start')?.value || '').trim();
+      const e = String(document.getElementById('custom-range-end')?.value || '').trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || !/^\d{4}-\d{2}-\d{2}$/.test(e)) {
+        showToast('시작일과 종료일을 모두 선택해 주세요.', true);
+        return;
+      }
+      if (s > e) {
+        customStart = e;
+        customEnd = s;
+        document.getElementById('custom-range-start').value = e;
+        document.getElementById('custom-range-end').value = s;
+      } else {
+        customStart = s;
+        customEnd = e;
+      }
+      globalRange = 'custom';
+      document.querySelectorAll('.global-range-btn').forEach(btn => {
+        const active = btn.dataset.range === 'custom';
+        btn.className = `global-range-btn px-2.5 py-1 rounded-lg ${active ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'}`;
+      });
+      const label = `${customStart.slice(5)} ~ ${customEnd.slice(5)}`;
+      document.querySelectorAll('.range-label').forEach(el => { el.textContent = label; });
+      renderAnalyticsUI();
+      renderSyncActivityUI();
+      if (typeof window.loadPushStatsAdmin === 'function') window.loadPushStatsAdmin();
+    };
+
     window.setGlobalRange = function (r) {
       globalRange = r === 'all' ? 'all' : Number(r);
       document.querySelectorAll('.global-range-btn').forEach(btn => {
@@ -1075,8 +1138,26 @@
       }
     };
 
+    function getDateSpanDays(startStr, endStr) {
+      const s = new Date(`${startStr}T12:00:00`).getTime();
+      const e = new Date(`${endStr}T12:00:00`).getTime();
+      return Math.max(1, Math.round((e - s) / 86400000) + 1);
+    }
+
+    function shiftDateStr(dateStr, deltaDays) {
+      const dt = new Date(`${dateStr}T12:00:00`);
+      dt.setDate(dt.getDate() + deltaDays);
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    }
+
     function getFilteredDocs(range) {
       if (range === 'all') return dailyDocs;
+      if (range === 'custom' && customStart && customEnd) {
+        return dailyDocs.filter(r => {
+          const d = String(r.date || r.id || '');
+          return d >= customStart && d <= customEnd;
+        });
+      }
       const set = new Set();
       for (let i = 0; i < range; i++) set.add(getDateStrOffset(-i));
       return dailyDocs.filter(r => set.has(r.date || r.id));
@@ -1089,7 +1170,15 @@
 
       const activeDocs = getFilteredDocs(globalRange);
       let prevUv = 0, prevPv = 0;
-      if (globalRange !== 'all') {
+      if (globalRange === 'custom' && customStart && customEnd) {
+        const span = getDateSpanDays(customStart, customEnd);
+        for (let i = 1; i <= span; i++) {
+          const rec = mapByDate.get(shiftDateStr(customStart, -i));
+          if (!rec) continue;
+          prevUv += Number(rec.uv || 0);
+          prevPv += Number(rec.pv || 0);
+        }
+      } else if (globalRange !== 'all') {
         for (let i = globalRange; i < globalRange * 2; i++) {
           const rec = mapByDate.get(getDateStrOffset(-i));
           if (!rec) continue;
@@ -1152,15 +1241,21 @@
       });
       const newPct = (totalNew + totalRet) > 0 ? Math.round((totalNew / (totalNew + totalRet)) * 100) : 0;
       const retPct = (totalNew + totalRet) > 0 ? (100 - newPct) : 0;
-      const avgDays = globalRange === 'all' ? Math.max(1, dailyDocs.length) : globalRange;
+      const avgDays = globalRange === 'all'
+        ? Math.max(1, dailyDocs.length)
+        : (globalRange === 'custom' && customStart && customEnd ? getDateSpanDays(customStart, customEnd) : globalRange);
 
       document.getElementById('kpi-today-uv').textContent = `${Number(todayDoc.uv || 0).toLocaleString()}명`;
       document.getElementById('kpi-today-pv').textContent = `조회수 ${Number(todayDoc.pv || 0).toLocaleString()}회`;
       document.getElementById('kpi-yest-uv').textContent = `${Number(yestDoc.uv || 0).toLocaleString()}명`;
       document.getElementById('kpi-yest-pv').textContent = `조회수 ${Number(yestDoc.pv || 0).toLocaleString()}회`;
 
-      const pLabel = globalRange === 'all' ? '전체 UV' : (globalRange === 1 ? '오늘 UV' : `최근 ${globalRange}일 UV`);
-      const pPvLabel = globalRange === 'all' ? '전체 PV' : (globalRange === 1 ? '오늘 PV' : `최근 ${globalRange}일 PV`);
+      const pLabel = globalRange === 'all'
+        ? '전체 UV'
+        : (globalRange === 'custom' ? `${customStart.slice(5)}~${customEnd.slice(5)} UV` : (globalRange === 1 ? '오늘 UV' : `최근 ${globalRange}일 UV`));
+      const pPvLabel = globalRange === 'all'
+        ? '전체 PV'
+        : (globalRange === 'custom' ? `${customStart.slice(5)}~${customEnd.slice(5)} PV` : (globalRange === 1 ? '오늘 PV' : `최근 ${globalRange}일 PV`));
       document.getElementById('kpi-period-uv-label').textContent = pLabel;
       document.getElementById('kpi-period-pv-label').textContent = pPvLabel;
       document.getElementById('kpi-period-uv').textContent = `${periodUv.toLocaleString()}명`;
@@ -1188,17 +1283,24 @@
 
       // 1) Daily trend chart
       const labels = [], newArr = [], retArr = [], pvArr = [];
-      for (let i = chartDays - 1; i >= 0; i--) {
-        const ds = getDateStrOffset(-i);
+      const chartDates = [];
+      if (globalRange === 'custom' && customStart && customEnd) {
+        const span = Math.min(180, getDateSpanDays(customStart, customEnd));
+        for (let i = 0; i < span; i++) chartDates.push(shiftDateStr(customStart, i));
+      } else {
+        for (let i = chartDays - 1; i >= 0; i--) chartDates.push(getDateStrOffset(-i));
+      }
+      const todayKeyStr = getDateStrOffset(0);
+      chartDates.forEach(ds => {
         const rec = mapByDate.get(ds) || {};
-        labels.push(i === 0 ? `${shortDate(ds)}(오늘)` : shortDate(ds));
+        labels.push(ds === todayKeyStr ? `${shortDate(ds)}(오늘)` : shortDate(ds));
         const nU = Number(rec.newUv || 0);
         const rU = Number(rec.retUv || 0);
         const fallbackU = Number(rec.uv || 0);
         newArr.push((nU + rU) > 0 ? nU : fallbackU);
         retArr.push(rU);
         pvArr.push(Number(rec.pv || 0));
-      }
+      });
 
       if (visitorsChart) visitorsChart.destroy();
       visitorsChart = new Chart(document.getElementById('visitors-chart'), {
@@ -1413,6 +1515,85 @@
             <span class="w-10 text-right text-slate-400">${v}</span>
           </div>`).join('')
         : `<div class="text-[11px] text-slate-500">아직 수집된 체험 프리셋 기록이 없습니다.</div>`;
+
+      // 11) Insights: Funnel, Retention/WAU, AI Errors, Feature Preferences
+      let periodNewUv = 0, periodRetUv = 0;
+      activeDocs.forEach(r => { periodNewUv += Number(r.newUv || 0); periodRetUv += Number(r.retUv || 0); });
+      const pNewPct = (periodNewUv + periodRetUv) > 0 ? Math.round((periodNewUv / (periodNewUv + periodRetUv)) * 100) : 0;
+      const pRetPct = (periodNewUv + periodRetUv) > 0 ? (100 - pNewPct) : 0;
+
+      const sevenDaysAgoMs = Date.now() - 7 * 86400000;
+      const wauCount = syncDocs.filter(u => Number(u.lastSyncMs || 0) >= sevenDaysAgoMs && Number(u.totalRecords || 0) > 0).length;
+      const wauBadge = document.getElementById('insight-wau-badge');
+      if (wauBadge) wauBadge.textContent = `7일 기록 활성 ${wauCount.toLocaleString()}명`;
+
+      const demoCnt = Number(eventCounts.demo_enter || 0);
+      const recordAddCnt = Number(eventCounts.injection_add || 0) + Number(eventCounts.body_add || 0) + Number(eventCounts.meal_add || 0) + Number(eventCounts.workout_add || 0);
+      const loggedInUsers = syncDocs.filter(u => u.provider && u.provider !== '익명').length;
+      const funnelSteps = [
+        { label: '방문 (UV)', val: periodUv, color: 'bg-indigo-500' },
+        { label: '체험 모드 진입', val: demoCnt, color: 'bg-sky-500' },
+        { label: '기록 추가 (합계)', val: recordAddCnt, color: 'bg-emerald-500' },
+        { label: '로그인 연동 회원', val: loggedInUsers, color: 'bg-violet-500' },
+        { label: 'PWA 앱 실행 (UV)', val: devCounts.pwa, color: 'bg-amber-500' }
+      ];
+      const funnelBase = Math.max(1, periodUv);
+      const funnelEl = document.getElementById('insight-funnel-list');
+      if (funnelEl) {
+        funnelEl.innerHTML = funnelSteps.map((st, idx) => {
+          const pct = idx === 0 ? 100 : Math.min(100, Math.round((st.val / funnelBase) * 100));
+          return `<div class="space-y-1">
+            <div class="flex items-center justify-between font-bold"><span class="text-slate-200">${st.label}</span><span class="text-slate-300 tabular-nums">${st.val.toLocaleString()} <span class="text-slate-500 font-semibold">(${idx === 0 ? '기준' : `${pct}%`})</span></span></div>
+            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden"><div class="h-full ${st.color} rounded-full" style="width:${pct}%"></div></div>
+          </div>`;
+        }).join('');
+      }
+      const retRow = document.getElementById('insight-retention-row');
+      if (retRow) {
+        retRow.innerHTML = `<span>기간 신규 <strong class="text-indigo-300">${periodNewUv.toLocaleString()}명 (${pNewPct}%)</strong> · 재방문 <strong class="text-emerald-300">${periodRetUv.toLocaleString()}명 (${pRetPct}%)</strong></span><span>전체 동기화 ${syncDocs.length.toLocaleString()}명</span>`;
+      }
+
+      const aiErrTimeout = Number(eventCounts.ai_err_timeout || 0);
+      const aiErr503 = Number(eventCounts.ai_err_503 || 0);
+      const aiErrLimit = Number(eventCounts.ai_err_limit || 0);
+      const aiErrOther = Number(eventCounts.ai_err_other || 0);
+      const aiErrTotal = aiErrTimeout + aiErr503 + aiErrLimit + aiErrOther;
+      const aiOkTotal = Number(eventCounts.free_ai_proxy || 0) + Number(eventCounts.own_key_ai || 0);
+      const aiErrRate = (aiOkTotal + aiErrTotal) > 0 ? ((aiErrTotal / (aiOkTotal + aiErrTotal)) * 100).toFixed(1) : '0.0';
+      const errRateEl = document.getElementById('insight-ai-err-rate');
+      if (errRateEl) errRateEl.textContent = `오류율 ${aiErrRate}% (${aiErrTotal}/${aiOkTotal + aiErrTotal})`;
+      const errGrid = document.getElementById('insight-ai-err-grid');
+      if (errGrid) {
+        errGrid.innerHTML = [
+          { label: '시간초과', val: aiErrTimeout, cls: 'text-amber-300' },
+          { label: '503 혼잡', val: aiErr503, cls: 'text-orange-300' },
+          { label: '한도(429)', val: aiErrLimit, cls: 'text-rose-300' },
+          { label: '기타 오류', val: aiErrOther, cls: 'text-slate-300' }
+        ].map(e => `<div class="rounded-xl bg-slate-950 border border-slate-800 p-2.5"><div class="text-[10px] font-bold text-slate-400">${e.label}</div><div class="text-lg font-black ${e.cls} mt-0.5 tabular-nums">${e.val.toLocaleString()}</div></div>`).join('');
+      }
+
+      const prefEl = document.getElementById('insight-pref-list');
+      if (prefEl) {
+        const pfUsers = syncDocs.filter(u => u.penMode === 'prefilled').length;
+        const kpUsers = syncDocs.filter(u => u.penMode === 'kwikpen').length;
+        const bothUsers = syncDocs.filter(u => u.penMode === 'both').length;
+        const penTotal = pfUsers + kpUsers + bothUsers;
+        const ownKeyUsers = syncDocs.filter(u => u.hasApiKey).length;
+        const freeAiUsers = Math.max(0, syncDocs.length - ownKeyUsers);
+        const hcUsers = syncDocs.filter(u => u.hasHealthSync).length;
+        const barRow = (label, cnt, base, cls, sub) => {
+          const pct = base > 0 ? Math.round((cnt / base) * 100) : 0;
+          return `<div class="flex items-center gap-2"><span class="w-24 font-bold text-slate-300 shrink-0">${label}</span><div class="flex-1 h-2 bg-slate-800 rounded-full overflow-hidden"><div class="h-full ${cls} rounded-full" style="width:${pct}%"></div></div><span class="w-20 text-right font-bold text-slate-400 tabular-nums shrink-0">${cnt}명 (${pct}%)${sub ? '' : ''}</span></div>`;
+        };
+        prefEl.innerHTML = [
+          barRow('프리필드만', pfUsers, Math.max(1, penTotal), 'bg-indigo-500'),
+          barRow('퀵펜만', kpUsers, Math.max(1, penTotal), 'bg-amber-500'),
+          barRow('병행 사용', bothUsers, Math.max(1, penTotal), 'bg-emerald-500'),
+          barRow('개인 API 키', ownKeyUsers, Math.max(1, syncDocs.length), 'bg-violet-500'),
+          barRow('무료 AI(기본)', freeAiUsers, Math.max(1, syncDocs.length), 'bg-sky-500'),
+          barRow('헬스 연동', hcUsers, Math.max(1, syncDocs.length), 'bg-rose-500')
+        ].join('') + (penTotal === 0 ? `<div class="text-[10px] text-slate-500 pt-1">* 펜 방식·헬스 연동 비율은 업데이트 이후 동기화된 사용자부터 집계됩니다.</div>` : '');
+      }
     }
 
     // CSV Export helpers

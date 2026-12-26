@@ -518,6 +518,11 @@ async function writeAnonActivitySnapshot(incrementAi = false) {
       ? Object.values(data.workoutLogs).reduce((s, arr) => s + (Array.isArray(arr) ? arr.length : 0), 0) : 0;
     const rawBodyLogs = Array.isArray(window.state?.bodyLogs) ? window.state.bodyLogs : (Array.isArray(data.bodyLogs) ? data.bodyLogs : []);
     const photoCount = rawBodyLogs.filter(b => b && (b.photo || b.photoDataUrl || b.photoUrl)).length;
+    const pfTotal = data.penStock?.byDose ? Object.values(data.penStock.byDose).reduce((s, v) => s + (Number(v) || 0), 0) : 0;
+    const kpTotal = (data.kwikpen?.stock ? Object.values(data.kwikpen.stock).reduce((s, v) => s + (Number(v) || 0), 0) : 0) + (data.kwikpen?.activePen ? 1 : 0);
+    const penMode = (pfTotal > 0 && kpTotal > 0) ? 'both' : (kpTotal > 0 ? 'kwikpen' : (pfTotal > 0 ? 'prefilled' : 'none'));
+    let hasHealthSync = false;
+    try { hasHealthSync = Boolean(localStorage.getItem('mj_hc_last_pull_v1') || localStorage.getItem('mj_hc_sync_code_v1')); } catch (_) {}
     const totalRecords = injCount + bodyCount + mealCount + workoutCount;
     const hasApiKey = getLocalHasApiKey();
     // 필터: 실제 기록 1건 이상 또는 개인 API 키 등록 익명 사용자만 집계
@@ -533,6 +538,8 @@ async function writeAnonActivitySnapshot(incrementAi = false) {
       mealCount,
       workoutCount,
       photoCount,
+      penMode,
+      hasHealthSync,
       totalRecords,
       hasApiKey,
       lastSyncMs: Date.now(),
@@ -567,6 +574,11 @@ async function writeSyncActivitySnapshot(user, payload = null, incrementSync = f
       ? Object.values(data.workoutLogs).reduce((s, arr) => s + (Array.isArray(arr) ? arr.length : 0), 0) : 0;
     const rawBodyLogs = Array.isArray(window.state?.bodyLogs) ? window.state.bodyLogs : (Array.isArray(data.bodyLogs) ? data.bodyLogs : []);
     const photoCount = rawBodyLogs.filter(b => b && (b.photo || b.photoDataUrl || b.photoUrl)).length;
+    const pfTotal = data.penStock?.byDose ? Object.values(data.penStock.byDose).reduce((s, v) => s + (Number(v) || 0), 0) : 0;
+    const kpTotal = (data.kwikpen?.stock ? Object.values(data.kwikpen.stock).reduce((s, v) => s + (Number(v) || 0), 0) : 0) + (data.kwikpen?.activePen ? 1 : 0);
+    const penMode = (pfTotal > 0 && kpTotal > 0) ? 'both' : (kpTotal > 0 ? 'kwikpen' : (pfTotal > 0 ? 'prefilled' : 'none'));
+    let hasHealthSync = false;
+    try { hasHealthSync = Boolean(localStorage.getItem('mj_hc_last_pull_v1') || localStorage.getItem('mj_hc_sync_code_v1')); } catch (_) {}
     const totalRecords = injCount + bodyCount + mealCount + workoutCount;
     const now = new Date();
     const localToday = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
@@ -579,6 +591,8 @@ async function writeSyncActivitySnapshot(user, payload = null, incrementSync = f
       mealCount,
       workoutCount,
       photoCount,
+      penMode,
+      hasHealthSync,
       totalRecords,
       hasApiKey: getLocalHasApiKey(),
       ...(typeof window.getPushActivitySnapshot === 'function' ? window.getPushActivitySnapshot() : {}),
