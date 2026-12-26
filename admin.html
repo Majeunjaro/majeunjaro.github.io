@@ -13,10 +13,11 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
     body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
     }
   </style>
   <style>
@@ -2214,7 +2215,7 @@
           : it.source === 'manual'
             ? '<span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-bold">직접등록</span>'
             : '<span class="px-1.5 py-0.5 rounded bg-violet-500/20 text-violet-300 text-[10px] font-bold">AI</span>';
-        const safeId = String(it.id || '').replace(/'/g, "\\'");
+        const safeIdAttr = escapeHtml(String(it.id || ''));
         const safeName = escapeHtml(String(it.name || ''));
         const creator = escapeHtml(String(it.createdByLabel || '익명'));
         return `<div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-950 border border-slate-800 px-3.5 py-2.5">
@@ -2228,7 +2229,7 @@
               기준 ${Number(it.grams || 100)}g · 단 ${Number(it.protein || 0)}g · 탄 ${Number(it.carbs || 0)}g · 지 ${Number(it.fat || 0)}g · 등록자 <span class="text-slate-200 font-semibold">${creator}</span> · ${fmtDate(it.updatedAt)}
             </div>
           </div>
-          <button type="button" onclick="deleteSharedFood('${safeId}')" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/30 text-rose-300 text-[11px] font-bold shrink-0">삭제</button>
+          <button type="button" data-id="${safeIdAttr}" onclick="deleteSharedFood(this.dataset.id)" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/30 text-rose-300 text-[11px] font-bold shrink-0">삭제</button>
         </div>`;
       }).join('');
     };
