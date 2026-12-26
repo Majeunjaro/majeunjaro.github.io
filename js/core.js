@@ -727,7 +727,7 @@ async function submitFeedback(e) {
   else showToast('자동 전송에 실패해 기기에 저장했습니다. [메일 앱으로 직접 보내기]를 눌러주세요.', 'error');
 }
 
-function openAuthModal() { if (window.CloudSync?.renderModal) window.CloudSync.renderModal(); document.getElementById('auth-modal').classList.remove('hidden'); }
+function openAuthModal() { if (window.CloudSync?.renderModal) window.CloudSync.renderModal(); if (typeof renderProfileAchievements === 'function') renderProfileAchievements(); document.getElementById('auth-modal').classList.remove('hidden'); }
 function closeAuthModal() { document.getElementById('auth-modal').classList.add('hidden'); }
 function toggleCloudConfigForm() {
   const form = document.getElementById('cloud-cfg-form'), icon = document.getElementById('cloud-cfg-toggle-icon');
