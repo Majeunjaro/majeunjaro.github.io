@@ -632,11 +632,11 @@ function renderMealsSection() {
         <div class="absolute inset-x-0 bottom-0 transition-all duration-500 ease-out pointer-events-none ${bgCls}" style="height:${fillH}%;"></div>
         <div class="relative z-10">
           <div class="flex items-center justify-between gap-1">
-            <span class="text-[10px] sm:text-[11px] font-bold text-slate-600 truncate">${label}</span>
-            <span class="text-[9px] sm:text-[10px] font-extrabold tabular-nums ${isOver ? 'text-rose-600' : pctCls}">${pctRaw}%</span>
+            <span class="text-[11px] font-bold text-slate-600 whitespace-nowrap">${label}</span>
+            <span class="text-[10px] font-extrabold tabular-nums whitespace-nowrap ${isOver ? 'text-rose-600' : pctCls}">${pctRaw}%</span>
           </div>
-          <div class="text-base sm:text-lg font-extrabold text-slate-900 tabular-nums mt-0.5 leading-tight">${displayVal} <span class="text-[10px] font-medium text-slate-500">${unit}</span></div>
-          <div class="text-[9px] sm:text-[10px] font-semibold text-slate-500 tabular-nums mt-0.5">/ ${displayGoal}${unit}</div>
+          <div class="text-base sm:text-lg font-extrabold text-slate-900 tabular-nums mt-0.5 leading-tight whitespace-nowrap">${displayVal} <span class="text-[10px] font-medium text-slate-500 whitespace-nowrap">${unit}</span></div>
+          <div class="text-[10px] font-semibold text-slate-500 tabular-nums mt-0.5 whitespace-nowrap">/ ${displayGoal}${unit}</div>
         </div>
       </div>`;
   };
@@ -649,7 +649,7 @@ function renderMealsSection() {
   ].join('');
 
   if (meals.length === 0) {
-    listEl.innerHTML = `<div class="text-xs text-slate-400 text-center py-8 bg-slate-50/70 rounded-xl border border-dashed border-slate-200">등록된 식단이 없습니다. 사진을 올려 AI로 칼로리를 예측하거나 직접 입력해 보세요.</div>`;
+    listEl.innerHTML = `<div class="text-xs text-slate-400 text-center py-8 px-4 bg-slate-50/70 rounded-xl border border-dashed border-slate-200 leading-relaxed">등록된 식단이 없습니다. 사진을 올려 AI로 칼로리를 예측하거나 직접 입력해 보세요.</div>`;
     return;
   }
 

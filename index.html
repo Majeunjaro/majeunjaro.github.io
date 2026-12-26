@@ -7,7 +7,7 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#8b7ec8" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -385,7 +385,47 @@
       background-color: var(--mj-bg) !important;
       color: var(--mj-ink) !important;
       letter-spacing: -0.015em;
+      word-break: keep-all;
+      overflow-wrap: break-word;
       -webkit-font-smoothing: antialiased;
+    }
+
+    /* Hide install button when already running as installed standalone PWA */
+    @media (display-mode: standalone) {
+      #pwa-install-header-btn,
+      #pwa-install-toolbar-btn {
+        display: none !important;
+      }
+    }
+
+    /* Safe-area support for header */
+    header {
+      padding-top: env(safe-area-inset-top);
+    }
+
+    /* Dark mode contrast fixes for cost KPI cards & Android bridge link */
+    html.dark .text-sky-950 { color: #e0f2fe !important; }
+    html.dark .text-emerald-950 { color: #d1fae5 !important; }
+    html.dark .text-amber-950 { color: #fef3c7 !important; }
+    html.dark .text-violet-950 { color: #ede9fe !important; }
+    html.dark #hc-apk-link {
+      background-color: rgba(59, 130, 246, 0.16) !important;
+      border-color: rgba(96, 165, 250, 0.4) !important;
+      color: #93c5fd !important;
+    }
+    html.dark #hc-apk-link:hover {
+      background-color: rgba(59, 130, 246, 0.28) !important;
+    }
+
+    /* Keep narrow mobile date inputs & toolbars from clipping */
+    @media (max-width: 360px) {
+      input[type="date"] {
+        min-width: 0;
+        max-width: 100%;
+        padding-left: 0.45rem !important;
+        padding-right: 0.35rem !important;
+        font-size: 13px !important;
+      }
     }
 
     /* Header & mobile bottom bar */
@@ -400,15 +440,17 @@
       background: rgba(27, 27, 31, 0.90) !important;
     }
 
+    nav.lg\:hidden,
     nav.md\:hidden,
     .mobile-bottom-nav {
-      background: rgba(255, 255, 255, 0.96) !important;
+      background: #ffffff !important;
       border-top: 1px solid var(--mj-line) !important;
       box-shadow: none !important;
     }
+    html.dark nav.lg\:hidden,
     html.dark nav.md\:hidden,
     html.dark .mobile-bottom-nav {
-      background: rgba(27, 27, 31, 0.96) !important;
+      background: #1b1b1f !important;
     }
 
     /* Neutralize rainbow mj-tint-* pastel cards into crisp Toss surfaces */
@@ -636,7 +678,7 @@
     }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-900 min-h-screen pb-28 md:pb-12">
+<body class="bg-slate-50 text-slate-900 min-h-screen pb-28 lg:pb-12">
 
   <!-- 상단 네비게이션 헤더 -->
   <header class="sticky top-0 z-30 bg-white/95 border-b border-slate-200/80">
@@ -665,7 +707,7 @@
 
       <div id="header-toolbar-dock" class="hidden min-w-0 flex-1 items-center gap-1 overflow-x-auto px-1"></div>
 
-      <nav class="hidden md:flex items-center gap-1 bg-slate-100/90 border border-slate-200/70 p-1 rounded-xl shrink-0">
+      <nav class="hidden lg:flex items-center gap-1 bg-slate-100/90 border border-slate-200/70 p-1 rounded-xl shrink-0">
         <button data-nav="dashboard" data-tab="dashboard" onclick="switchTab('dashboard')" class="desktop-tab px-4 py-1.5 rounded-lg text-[13px] font-semibold whitespace-nowrap transition-all">홈</button>
         <button data-nav="meds" data-tab="injections" onclick="switchTab('meds')" class="desktop-tab px-4 py-1.5 rounded-lg text-[13px] font-semibold whitespace-nowrap transition-all">투약 · 계획</button>
         <button data-nav="body" data-tab="body" onclick="switchTab('body')" class="desktop-tab px-4 py-1.5 rounded-lg text-[13px] font-semibold whitespace-nowrap transition-all">체성분</button>
@@ -723,7 +765,7 @@
     <div id="site-notice-banner" class="hidden"></div>
 
     <!-- 체험 모드 안내 배너 (가상 데이터 사용 중일 때만 표시) -->
-    <div id="demo-mode-banner" style="display:none" class="hidden sticky top-16 z-20 rounded-2xl border border-indigo-200 bg-indigo-50 px-3.5 py-2.5 shadow-sm text-xs space-y-2">
+    <div id="demo-mode-banner" style="display:none" class="hidden rounded-2xl border border-indigo-200 bg-indigo-50 px-3.5 py-2.5 shadow-sm text-xs space-y-2">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2 font-bold text-indigo-900">
           <span class="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[10px]">체험 중</span>
@@ -808,7 +850,7 @@
       <div id="dash-quickstart-wrap" class="hidden"></div>
 
       <!-- 공지 배너 아래 유틸 툴바 (폭 · 가이드 · 앱 설치 · 홈 구성) -->
-      <div id="dash-toolbar-home-slot"><div id="dash-top-toolbar" class="flex flex-nowrap items-center justify-end gap-1 sm:gap-1.5 -mb-1 overflow-x-auto">
+      <div id="dash-toolbar-home-slot" class="min-w-0 max-w-full"><div id="dash-top-toolbar" class="flex flex-nowrap items-center justify-end gap-1 sm:gap-1.5 -mb-1 overflow-x-auto max-w-full min-w-0">
         <button id="dash-ai-quota-btn" type="button" onclick="openAuthModalWithApiKey()" class="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-[11px] font-extrabold text-indigo-700 whitespace-nowrap shrink-0 transition-colors" title="무료 AI 남은 횟수 / 개인 API 키 설정"><span>✨<span class="tb-label"> AI</span> 10/10</span></button>
         <button id="pc-width-toggle-btn" type="button" onclick="cyclePcWidthMode()" class="hidden lg:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[11px] font-bold text-slate-600 whitespace-nowrap shrink-0 transition-colors" title="PC 화면 가로 폭 전환">
           <span>↔<span class="tb-label"> 폭: 기본</span></span>
@@ -1509,7 +1551,7 @@
               <p id="stock-compact-summary-text" class="text-xs font-semibold text-indigo-700 mt-0.5">보유 재고를 불러오는 중...</p>
             </div>
             <div class="flex flex-wrap items-center gap-1.5">
-              <span id="stock-quick-total-badge" class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-700">총 0개 보유</span>
+              <span id="stock-quick-total-badge" class="text-xs font-semibold px-2.5 py-1 rounded-md bg-slate-100 text-slate-600 cursor-default">총 0개 보유</span>
               <button type="button" onclick="toggleUiFold('stock-add-body', 'stock-add-toggle-label', '접기 ▴', '＋ 재고 추가 ▾')" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold transition-colors">
                 <span id="stock-add-toggle-label">＋ 재고 추가 ▾</span>
               </button>
@@ -2810,7 +2852,7 @@
 
         <!-- 일별 요약 바 & 식단 리스트 -->
         </div>
-        <div id="meal-summary-bar" class="grid grid-cols-4 gap-2"></div>
+        <div id="meal-summary-bar" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
         <div id="meal-log-list" class="space-y-2 max-h-72 overflow-y-auto pr-1"></div>
       </div>
 
@@ -3046,7 +3088,7 @@
   </main>
 
   <!-- 모바일 하단 탭 네비게이션 (3개 핵심 통합) -->
-  <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 border-t border-slate-200/80 px-4 pt-2 grid grid-cols-4 gap-1" style="padding-bottom: max(0.5rem, env(safe-area-inset-bottom));">
+  <nav class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200/80 px-4 pt-2 grid grid-cols-4 gap-1" style="padding-bottom: max(0.5rem, env(safe-area-inset-bottom));">
     <button type="button" data-nav="dashboard" data-tab="dashboard" onclick="switchTab('dashboard')" class="mobile-tab flex flex-col items-center justify-center min-h-[54px] py-1.5 px-2 gap-1 rounded-xl text-[11px] font-semibold leading-tight transition-all active:scale-95">
       <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l9-9 9 9M5 10v10a1 1 0 001 1h3a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1h3a1 1 0 001-1V10"/></svg>
       <span class="whitespace-nowrap">홈</span>
@@ -3067,7 +3109,7 @@
 
   <!-- 테마 설정 모달 -->
   <div id="theme-modal" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeThemeModal()">
-    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4" onclick="event.stopPropagation()">
+    <div class="bg-white rounded-2xl max-w-sm w-full max-h-[calc(100dvh-2rem)] overflow-y-auto p-5 shadow-2xl space-y-4" onclick="event.stopPropagation()">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <div>
           <h4 class="font-bold text-slate-900 text-base">🎨 테마 & 화면 모드 설정</h4>
@@ -3085,7 +3127,7 @@
         </div>
         <div>
           <label class="block font-bold text-slate-600 mb-2">포인트 테마 색상</label>
-          <div id="theme-color-grid" class="grid grid-cols-4 gap-2"></div>
+          <div id="theme-color-grid" class="grid grid-cols-3 sm:grid-cols-4 gap-2"></div>
         </div>
       </div>
       <div class="pt-2 border-t border-slate-100 flex justify-end">
@@ -3772,16 +3814,16 @@
 
   <!-- 병원 진료용 요약 리포트 모달 (의사 선생님 보여주기 모드) -->
   <div id="clinic-report-modal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4" onclick="closeClinicReportModal()">
-    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl" onclick="event.stopPropagation()">
-      <div class="flex flex-wrap items-center justify-between gap-2 px-5 py-4 border-b border-slate-200 bg-slate-50">
-        <div>
-          <div class="flex items-center gap-2">
-            <span class="px-2 py-0.5 rounded-md bg-indigo-600 text-white text-[10px] font-extrabold">진료실 요약</span>
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[calc(100dvh-1.5rem)] flex flex-col overflow-hidden shadow-2xl" onclick="event.stopPropagation()">
+      <div class="flex flex-nowrap items-start justify-between gap-2 px-5 py-4 border-b border-slate-200 bg-slate-50">
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center flex-wrap gap-2">
+            <span class="px-2 py-0.5 rounded-md bg-indigo-600 text-white text-[10px] font-extrabold shrink-0">진료실 요약</span>
             <h4 class="font-extrabold text-slate-900 text-base">🩺 마운자로 투약 · 경과 요약 리포트</h4>
           </div>
           <p id="clinic-report-meta" class="text-[11px] text-slate-500 mt-0.5">의사 선생님께 바로 보여드릴 수 있도록 최근 경과를 한 화면에 정리했습니다.</p>
         </div>
-        <button type="button" onclick="closeClinicReportModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-200/70 font-bold">✕</button>
+        <button type="button" onclick="closeClinicReportModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-200/70 font-bold shrink-0">✕</button>
       </div>
 
       <div class="px-5 py-2.5 border-b border-slate-100 bg-white flex flex-col gap-2">
@@ -4243,13 +4285,13 @@
 
   <!-- 우측 하단 플로팅 AI 질문 원형 버튼 -->
   <button id="mj-ai-chat-fab" type="button" onclick="toggleAiChatPopup()" aria-label="AI에게 질문하기" title="AI 질문"
-    class="fixed bottom-[78px] right-3 md:bottom-6 md:right-5 z-40 w-11 h-11 md:w-12 md:h-12 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg shadow-indigo-500/30 flex items-center justify-center transition-transform active:scale-95">
+    class="fixed bottom-[78px] right-3 lg:bottom-6 lg:right-5 z-40 w-11 h-11 lg:w-12 lg:h-12 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg shadow-indigo-500/30 flex items-center justify-center transition-transform active:scale-95">
     <span class="text-lg leading-none">✨</span>
     <span class="ai-quota-pill absolute -top-1 -right-1 inline-flex items-center px-1.5 py-0.5 rounded-full bg-slate-900 text-white text-[9px] font-extrabold leading-none border border-white/80">10/10</span>
   </button>
 
   <!-- 우측 하단 플로팅 AI 질문 팝업 -->
-  <div id="mj-ai-chat-popup" class="hidden fixed bottom-[132px] left-3 right-3 sm:left-auto sm:w-[360px] md:bottom-20 md:right-5 z-50 bg-white rounded-2xl border border-slate-200 shadow-2xl flex flex-col max-h-[70vh] overflow-hidden">
+  <div id="mj-ai-chat-popup" class="hidden fixed bottom-[86px] left-3 right-3 sm:left-auto sm:w-[360px] lg:bottom-20 lg:right-5 z-50 bg-white rounded-2xl border border-slate-200 shadow-2xl flex flex-col max-h-[calc(100dvh-9rem)] overflow-hidden">
     <div class="flex items-center justify-between px-3.5 py-2.5 bg-indigo-600 text-white">
       <div>
         <div class="text-xs font-extrabold">✨ 마즌자로 AI 도우미</div>

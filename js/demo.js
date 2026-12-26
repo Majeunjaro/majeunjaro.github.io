@@ -350,7 +350,7 @@ function renderDemoBanner() {
     return;
   }
   const meta = DEMO_SCENARIOS.find(s => s.id === activeId);
-  if (label) label.textContent = meta ? `체험 중 · ${meta.title}` : '체험 모드 중';
+  if (label) label.textContent = meta ? `${meta.title} · 가상 데이터 둘러보기` : '가상 데이터로 둘러보는 중입니다';
   const bar = document.getElementById('demo-tour-bar');
   const hint = document.getElementById('demo-tour-hint');
   if (bar) {
@@ -381,6 +381,7 @@ function goDemoTourStep(tab) {
 function startDemoMode(scenarioId) {
   window.CloudSync?.trackEvent?.('demo_enter');
   if (scenarioId) window.CloudSync?.trackEvent?.('demo_' + String(scenarioId));
+  if (typeof showToast === 'function') showToast('⏳ 체험 데이터를 불러오는 중...');
   const payload = buildDemoPayload(scenarioId);
   if (!payload) return;
 

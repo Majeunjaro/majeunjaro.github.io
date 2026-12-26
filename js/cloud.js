@@ -319,7 +319,7 @@ function renderSiteNoticeItem() {
        </div>`
     : '';
 
-  banner.className = `fixed top-[68px] left-1/2 -translate-x-1/2 z-40 w-[calc(100%-1.5rem)] max-w-2xl rounded-2xl border px-3.5 py-2 shadow-lg flex items-center justify-between gap-2 text-[11px] sm:text-xs font-bold ${cls}`;
+  banner.className = `relative w-full max-w-2xl mx-auto rounded-2xl border px-3.5 py-2 shadow-sm flex items-center justify-between gap-2 text-[11px] sm:text-xs font-bold ${cls}`;
   banner.innerHTML = `
     <div class="leading-none whitespace-nowrap truncate flex-1 min-w-0">${safeEscape(item.text)}${linkHtml}</div>
     ${navHtml}

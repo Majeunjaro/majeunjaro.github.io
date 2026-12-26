@@ -20,14 +20,34 @@ function saveAiChatHistory(arr) {
 
 function toggleAiChatPopup(forceOpen) {
   const popup = document.getElementById('mj-ai-chat-popup');
+  const fab = document.getElementById('mj-ai-chat-fab');
   if (!popup) return;
   const open = typeof forceOpen === 'boolean' ? forceOpen : popup.classList.contains('hidden');
   popup.classList.toggle('hidden', !open);
+  if (fab) fab.classList.toggle('hidden', open);
   if (open) {
     renderAiChatMessages();
     setTimeout(() => document.getElementById('mj-ai-chat-input')?.focus(), 80);
   }
 }
+
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  const themeModal = document.getElementById('theme-modal');
+  if (themeModal && !themeModal.classList.contains('hidden') && typeof closeThemeModal === 'function') {
+    closeThemeModal();
+    return;
+  }
+  const clinicModal = document.getElementById('clinic-report-modal');
+  if (clinicModal && !clinicModal.classList.contains('hidden') && typeof closeClinicReportModal === 'function') {
+    closeClinicReportModal();
+    return;
+  }
+  const aiPopup = document.getElementById('mj-ai-chat-popup');
+  if (aiPopup && !aiPopup.classList.contains('hidden')) {
+    toggleAiChatPopup(false);
+  }
+});
 
 function clearAiChatHistory() {
   saveAiChatHistory([]);

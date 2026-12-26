@@ -1239,6 +1239,10 @@ function switchTab(tabId, opts) {
   document.querySelectorAll('.tab-panel').forEach(el => el.classList.add('hidden'));
   document.getElementById(`tab-${tabId}`)?.classList.remove('hidden');
   if (typeof applyDashToolbarDock === 'function') applyDashToolbarDock();
+  if (typeof window.__MJ_DEMO_MODE__ !== 'undefined' && window.__MJ_DEMO_MODE__ && typeof activeDemoTourTab !== 'undefined' && typeof renderDemoBanner === 'function') {
+    activeDemoTourTab = tabId;
+    renderDemoBanner();
+  }
   if (typeof window.refreshAllExtensionFeatures === 'function' && (tabId === 'cost' || tabId === 'body' || tabId === 'simulator')) { try { window.refreshAllExtensionFeatures(); } catch (_) {} }
 
   // 상단/하단 3개 통합 네비게이션 활성화
