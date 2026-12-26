@@ -2892,7 +2892,7 @@
               <button id="hc-pair-btn" type="button" onclick="issueHealthSyncCode()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition-colors">🔑 연동 코드 발급/보기</button>
               <button id="hc-copy-btn" type="button" onclick="copyHealthSyncCode()" class="hidden px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors">📋 복사</button>
               <a id="hc-apk-link" href="https://github.com/Majeunjaro/majeunjaro-health-bridge/releases/latest/download/majeunjaro-bridge.apk" onclick="openHealthGuideModal('android', 1)" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-700 text-xs font-bold transition-colors">⬇ 브릿지 앱(Android)</a>
-              <button type="button" onclick="openHealthGuideModal()" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-xs font-bold transition-colors">📖 설치·연동 가이드</button>
+              <button id="hc-guide-open-btn" type="button" onclick="openHealthGuideModal()" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-xs font-bold transition-colors">📖 설치·연동 가이드</button>
             </div>
           </div>
         </div>
@@ -3544,6 +3544,9 @@
             <button type="button" onclick="showHealthGuideStep(2)" class="py-2 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-[11px] font-bold transition-colors">⚠️ 설치 중 막혔어요</button>
             <button type="button" onclick="showHealthGuideStep(4)" class="py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-extrabold transition-colors">설치했어요! 다음 →</button>
           </div>
+          <div class="text-center pt-1">
+            <button type="button" onclick="closeHealthGuideModal(); if(typeof toggleUiFold==='function') toggleUiFold('workout-input-fold-body','workout-input-toggle-label','입력 폼 접기 ▴','＋ 운동 기록 추가 (캡처 AI · 직접 등록) ▾',true); setTimeout(()=>document.getElementById('workout-input-fold-body')?.scrollIntoView({behavior:'smooth',block:'start'}),120);" class="text-[11px] font-bold text-slate-500 hover:text-indigo-700 underline underline-offset-2">앱 설치가 부담스러우면? 📸 삼성 헬스 캡처 AI로 바로 입력하기</button>
+          </div>
         </div>
 
         <!-- Step 2: 출처를 알 수 없는 앱 -->
@@ -3558,6 +3561,10 @@
             <li><strong>“이 출처 허용”</strong> 스위치를 켭니다.</li>
             <li>뒤로 돌아가 <strong>설치</strong>를 다시 누릅니다.</li>
           </ol>
+          <div class="rounded-lg bg-white/90 border border-amber-200/80 p-2.5 text-[11px] text-amber-950 space-y-0.5">
+            <div class="font-extrabold">🛡️ 최신 갤럭시(One UI 6.1+)에서 아예 “차단됨”이 뜰 때</div>
+            <p class="text-slate-700">휴대폰 <strong>설정 → 보안 및 개인정보 보호 → 자동 차단(Auto Blocker)</strong>을 잠시 끄고 설치한 뒤 다시 켜 주세요.</p>
+          </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-amber-200/70">
             <button type="button" onclick="showHealthGuideStep(3)" class="py-2 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-800 text-[11px] font-bold transition-colors">그래도 설치 실패해요 →</button>
             <button type="button" onclick="showHealthGuideStep(4)" class="py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-extrabold transition-colors">설치됐어요! 다음 →</button>
@@ -3616,36 +3623,81 @@
 
       <!-- iPhone 가이드 -->
       <div id="hc-guide-panel-ios" class="hidden space-y-3 text-xs text-slate-700 leading-relaxed">
-        <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-2">
+        <!-- 방법 A: Apple 건강 내보내기 파일 바로 가져오기 (가장 쉬움) -->
+        <div class="rounded-xl bg-indigo-50/70 border border-indigo-200 p-3.5 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
-            <span class="font-extrabold text-slate-900">iPhone 기본 “단축어” 앱 연동 (베타)</span>
-            <span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-bold">앱 설치 불필요</span>
+            <span class="font-extrabold text-indigo-950">🍎 방법 1. Apple 건강 파일 한 번에 가져오기</span>
+            <span class="px-1.5 py-0.5 rounded bg-indigo-600 text-white text-[10px] font-extrabold shrink-0">가장 쉬움 · 추천</span>
           </div>
-          <p class="text-[11px] text-slate-600">Apple 건강(HealthKit)의 걸음 수·체중·체지방·기초대사량(BMR)을 마즌자로 서버로 보낼 수 있습니다.</p>
-          <div class="flex flex-wrap gap-1.5 pt-0.5">
-            <button type="button" onclick="copyHealthSyncUrl()" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-800 text-[11px] font-bold">📋 서버 URL 복사</button>
-            <button type="button" onclick="copyHealthSyncCode()" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-800 text-[11px] font-bold">🔑 연동 코드 복사</button>
-            <button type="button" onclick="copyHealthIosJsonSample()" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-800 text-[11px] font-bold">{ } JSON 예시 복사</button>
+          <p class="text-[11px] text-slate-600">복잡한 단축어 설정 없이 <strong>체중·체지방·기초대사량(최근 1년)·운동(최근 90일)·오늘 걸음 수</strong>를 브라우저에서 바로 읽어와 자동 반영합니다. (파일은 서버로 전송되지 않고 내 기기에서만 처리됩니다.)</p>
+          <ol class="list-decimal list-inside space-y-1 text-[11px] text-slate-700">
+            <li>아이폰 <strong>건강</strong> 앱 → 우측 상단 <strong>프로필 아이콘</strong> → 맨 아래 <strong>모든 건강 데이터 내보내기</strong> → <strong>파일에 저장</strong>.</li>
+            <li><strong>파일</strong> 앱에서 저장된 <code>내보내기.zip</code>을 한 번 탭해 압축을 풀면 <code>apple_health_export</code> 폴더 안에 <code>export.xml</code>이 생깁니다.</li>
+            <li>아래 버튼으로 <code>export.xml</code> *(또는 <code>내보내기.zip</code>)* 파일을 선택하면 끝!</li>
+          </ol>
+          <div class="flex flex-wrap items-center gap-2 pt-0.5">
+            <label for="apple-health-file-input" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold cursor-pointer shadow-xs transition-colors">
+              <span>📂 Apple 건강 파일 선택 (.xml / .zip)</span>
+            </label>
+            <input id="apple-health-file-input" type="file" accept=".xml,.zip,text/xml,application/xml,application/zip" onchange="handleAppleHealthFileUpload(this)" class="hidden" />
           </div>
+          <div id="apple-health-import-status" class="hidden rounded-lg bg-white/90 border border-indigo-200 px-3 py-2 text-[11px] font-bold text-indigo-900"></div>
         </div>
 
-        <div class="rounded-xl bg-emerald-50/60 border border-emerald-200/70 p-3 space-y-1.5">
-          <div class="font-extrabold text-emerald-900">단축어 만들기 (약 3분)</div>
-          <ol class="list-decimal list-inside space-y-1 text-[11px] text-slate-700">
-            <li><strong>단축어</strong> 앱 → 우측 상단 <strong>+</strong> (새 단축어).</li>
-            <li><strong>건강 샘플 찾기</strong> → 유형: <strong>걸음</strong>, 필터: <strong>시작일이 오늘</strong> → <strong>통계 계산(합계)</strong>.</li>
-            <li><strong>건강 샘플 찾기</strong> → 유형: <strong>체중</strong>, 정렬: <strong>시작일 최신순</strong>, <strong>제한 켜기(1개)</strong> → 값(kg)과 날짜(<code>yyyy-MM-dd</code>) 추출.</li>
-            <li><em>(선택)</em> <strong>체지방률</strong>·<strong>안정 시 에너지(BMR)</strong>도 최신 1개씩 추가.</li>
-            <li><strong>URL 내용 가져오기</strong> 추가 → URL 붙여넣기, 방법: <strong>POST</strong>, 헤더: <code>Content-Type: application/json</code>, 본문: <strong>JSON</strong>.</li>
-            <li>JSON 키: <code>syncToken</code>(내 연동 코드), <code>device</code>(<code>ios_shortcuts</code>), <code>todaySteps</code>, <code>latestWeightKg</code>, <code>latestWeightDate</code>, <code>latestBodyFatPct</code>, <code>latestBmrKcal</code>, <code>workouts</code>(빈 배열 <code>[]</code>).</li>
-            <li>하단 <strong>자동화 → + → 특정 시간</strong>(예: 매일 밤 11시) → <strong>즉시 실행</strong>으로 연결하면 매일 자동 전송됩니다.</li>
-          </ol>
+        <!-- 방법 B: iPhone 단축어 매일 자동 동기화 -->
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-extrabold text-slate-900">⚡ 방법 2. iPhone “단축어” 매일 자동 전송</span>
+            <span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-bold shrink-0">앱 설치 불필요</span>
+          </div>
+          <p class="text-[11px] text-slate-600">한 번만 만들어 두면 매일 밤 자동으로 걸음 수·체중·체지방·기초대사량(BMR)이 마즌자로에 전송됩니다.</p>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="copyHealthSyncUrl()" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-800 text-[11px] font-bold">📋 1. 서버 URL 복사</button>
+            <button type="button" onclick="copyHealthSyncCode()" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-800 text-[11px] font-bold">🔑 2. 내 연동 코드 복사</button>
+            <button type="button" onclick="copyHealthIosJsonSample()" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-800 text-[11px] font-bold">{ } 3. 내 코드 반영 JSON 복사</button>
+          </div>
+          <div class="rounded-xl bg-emerald-50/70 border border-emerald-200/80 p-3 space-y-2">
+            <div class="font-extrabold text-emerald-900">그대로 따라하기 (약 3분)</div>
+            <ol class="list-decimal list-inside space-y-1.5 text-[11px] text-slate-700">
+              <li>먼저 위에서 <strong>[🔑 연동 코드 발급/보기]</strong>로 코드를 발급받고 <strong>서버 URL</strong>을 복사해 둡니다.</li>
+              <li>아이폰 <strong>단축어</strong> 앱 → 우측 상단 <strong>+</strong> → 이름: <code>마즌자로 동기화</code>.</li>
+              <li><strong>동작 추가 → [건강 샘플 찾기]</strong> → 유형: <strong>걸음</strong>, 필터 추가: <strong>시작일이 오늘</strong> → 아래에 <strong>[통계 계산]</strong> 추가(작업: <strong>합계</strong>).</li>
+              <li><strong>[건강 샘플 찾기]</strong> 추가 → 유형: <strong>체중</strong>, 정렬 기준: <strong>시작일(최신순)</strong>, <strong>제한 켜기 → 1개</strong> → 아래에 <strong>[날짜 포맷]</strong> 추가(포맷: 사용자 지정 → <button type="button" onclick="copyQuickText('yyyy-MM-dd', '날짜 포맷')" class="underline font-bold text-indigo-700"><code>yyyy-MM-dd</code> 복사</button>).</li>
+              <li><em>(선택)</em> <strong>체지방률</strong>, <strong>안정 시 에너지(BMR)</strong>도 동일하게 최신 1개씩 <strong>[건강 샘플 찾기]</strong>로 추가.</li>
+              <li><strong>[URL 내용 가져오기]</strong> 추가 → URL에 복사한 서버 주소 붙여넣기 → 펼치기(▸) → 방법: <strong>POST</strong> → 헤더 추가: <button type="button" onclick="copyQuickText('Content-Type', '헤더 키')" class="underline font-bold text-indigo-700"><code>Content-Type</code></button> = <button type="button" onclick="copyQuickText('application/json', '헤더 값')" class="underline font-bold text-indigo-700"><code>application/json</code></button>.</li>
+              <li>요청 본문: <strong>JSON</strong> 선택 → 아래 표의 <strong>키 이름</strong>대로 항목을 추가합니다.</li>
+            </ol>
+            <div class="rounded-lg bg-white border border-emerald-200/80 p-2 overflow-x-auto">
+              <table class="w-full text-[10px] text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-200 text-slate-500">
+                    <th class="py-1 pr-2">JSON 키 (그대로 입력)</th>
+                    <th class="py-1 pr-2">유형</th>
+                    <th class="py-1">넣을 값</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-slate-700">
+                  <tr><td class="py-1 pr-2 font-mono font-bold">syncToken</td><td class="py-1 pr-2">텍스트</td><td class="py-1">내 연동 코드 (예: <code>MJ-XXXXXX</code>)</td></tr>
+                  <tr><td class="py-1 pr-2 font-mono font-bold">device</td><td class="py-1 pr-2">텍스트</td><td class="py-1"><button type="button" onclick="copyQuickText('ios_shortcuts', 'device 값')" class="underline font-bold text-indigo-700"><code>ios_shortcuts</code></button></td></tr>
+                  <tr><td class="py-1 pr-2 font-mono font-bold">todaySteps</td><td class="py-1 pr-2">숫자</td><td class="py-1">3번 <strong>통계 계산</strong> 결과</td></tr>
+                  <tr><td class="py-1 pr-2 font-mono font-bold">latestWeightKg</td><td class="py-1 pr-2">숫자</td><td class="py-1">4번 <strong>체중</strong> 샘플(값, kg)</td></tr>
+                  <tr><td class="py-1 pr-2 font-mono font-bold">latestWeightDate</td><td class="py-1 pr-2">텍스트</td><td class="py-1">4번 <strong>날짜 포맷</strong> 결과</td></tr>
+                  <tr><td class="py-1 pr-2 font-mono font-bold">latestBodyFatPct</td><td class="py-1 pr-2">숫자</td><td class="py-1"><em>(선택)</em> 체지방률(%)</td></tr>
+                  <tr><td class="py-1 pr-2 font-mono font-bold">latestBmrKcal</td><td class="py-1 pr-2">숫자</td><td class="py-1"><em>(선택)</em> 안정 시 에너지(kcal)</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="rounded-lg bg-white/90 border border-emerald-200 px-2.5 py-2 text-[11px] text-slate-700 space-y-1">
+              <div class="font-extrabold text-emerald-900">⏰ 매일 자동 실행 켜기</div>
+              <p>단축어 앱 하단 <strong>자동화 → + → 특정 시간</strong>(예: 매일 밤 23:00) → <strong>즉시 실행</strong> 선택 → 방금 만든 <strong>마즌자로 동기화</strong> 연결하면 매일 손 안 대고 자동 전송됩니다.</p>
+            </div>
+          </div>
         </div>
 
         <div class="rounded-xl bg-amber-50/80 border border-amber-200/80 p-3 space-y-1 text-[11px] text-slate-700">
-          <div class="font-extrabold text-amber-900">⚠️ 참고 사항</div>
-          <p>• 테스트용 베타 기능입니다. 실행 후 <strong>알림 보기</strong>에 <code>{"ok":true,...}</code>가 뜨면 성공입니다.</p>
-          <p>• 단축어 구조상 개별 운동 세션(<code>workouts</code>) 여러 건을 조립하는 건 복잡해서, 현재는 <strong>걸음·체중·인바디 위주</strong>로 사용하시는 걸 권장합니다.</p>
+          <div class="font-extrabold text-amber-900">💡 확인 및 팁</div>
+          <p>• 단축어 실행 후 <strong>[결과 보기]</strong>에 <code>{"ok":true,...}</code>가 뜨면 성공! 이후 마즌자로에서 <strong>[지금 가져오기]</strong>를 누르면 반영됩니다.</p>
+          <p>• 운동 기록까지 한꺼번에 가져오고 싶다면 위 <strong>방법 1 (Apple 건강 파일 가져오기)</strong>을 사용하시면 가장 정확합니다.</p>
         </div>
       </div>
 
@@ -4264,7 +4316,7 @@
   <script src="./js/simulator.js?v=20261226b"></script>
   <script src="./js/body.js?v=20261226c"></script>
   <script src="./js/meals.js?v=20261226b"></script>
-  <script src="./js/workouts.js?v=20261226b"></script>
+  <script src="./js/workouts.js?v=20261226d"></script>
   <script src="./js/demo.js?v=20261226b"></script>
   <script type="module" src="./js/cloud.js?v=20261226c"></script>
   <script>

@@ -1001,6 +1001,15 @@ async function copyHealthSyncUrl() {
   }
 }
 
+async function copyQuickText(text, label = '텍스트') {
+  try {
+    await navigator.clipboard.writeText(String(text || ''));
+    showToast(`${label} 복사 완료! (${text})`);
+  } catch (_) {
+    showToast(`${label}: ${text}`);
+  }
+}
+
 async function copyHealthIosJsonSample() {
   const code = localStorage.getItem(HC_CODE_CACHE_KEY) || 'MJ-XXXXXX';
   const sample = JSON.stringify({
@@ -1015,9 +1024,211 @@ async function copyHealthIosJsonSample() {
   }, null, 2);
   try {
     await navigator.clipboard.writeText(sample);
-    showToast('iPhone 단축어 JSON 예시 복사 완료!');
+    showToast(code === 'MJ-XXXXXX'
+      ? 'JSON 복사 완료! (연동 코드 발급 후 syncToken을 바꿔 넣어주세요)'
+      : `내 연동 코드(${code})가 반영된 JSON 복사 완료!`);
   } catch (_) {
     showToast('복사에 실패했습니다. 수동으로 입력해 주세요.', 'error');
+  }
+}
+
+// ===== Apple 건강 export.xml / 내보내기.zip 브라우저 스트리밍 파서 =====
+const APPLE_WORKOUT_LABELS = {
+  HKWorkoutActivityTypeWalking: '걷기',
+  HKWorkoutActivityTypeRunning: '달리기',
+  HKWorkoutActivityTypeCycling: '자전거',
+  HKWorkoutActivityTypeSwimming: '수영',
+  HKWorkoutActivityTypeHiking: '등산',
+  HKWorkoutActivityTypeTraditionalStrengthTraining: '근력 운동',
+  HKWorkoutActivityTypeFunctionalStrengthTraining: '근력 운동',
+  HKWorkoutActivityTypeCoreTraining: '코어 운동',
+  HKWorkoutActivityTypePilates: '필라테스',
+  HKWorkoutActivityTypeYoga: '요가',
+  HKWorkoutActivityTypeHighIntensityIntervalTraining: 'HIIT 인터벌',
+  HKWorkoutActivityTypeElliptical: '일립티컬',
+  HKWorkoutActivityTypeStairClimbing: '천국의 계단',
+  HKWorkoutActivityTypeRowing: '로잉',
+  HKWorkoutActivityTypeTennis: '테니스',
+  HKWorkoutActivityTypeBadminton: '배드민턴',
+  HKWorkoutActivityTypeGolf: '골프',
+  HKWorkoutActivityTypeDance: '댄스'
+};
+
+function parseXmlAttr(tag, name) {
+  const m = tag.match(new RegExp(`\\b${name}="([^"]*)"`));
+  return m ? m[1] : '';
+}
+
+async function extractXmlStreamFromZip(file) {
+  if (typeof DecompressionStream !== 'function') {
+    throw new Error('이 브라우저는 ZIP 자동 해제를 지원하지 않습니다. 파일 앱에서 내보내기.zip 압축을 푼 뒤 export.xml을 선택해 주세요.');
+  }
+  const buf = new Uint8Array(await file.arrayBuffer());
+  const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  let offset = 0;
+  while (offset + 30 <= buf.length) {
+    if (view.getUint32(offset, true) !== 0x04034b50) break;
+    const flags = view.getUint16(offset + 6, true);
+    const method = view.getUint16(offset + 8, true);
+    const compSize = view.getUint32(offset + 18, true);
+    const nameLen = view.getUint16(offset + 26, true);
+    const extraLen = view.getUint16(offset + 28, true);
+    const nameBytes = buf.subarray(offset + 30, offset + 30 + nameLen);
+    const entryName = new TextDecoder().decode(nameBytes);
+    const dataStart = offset + 30 + nameLen + extraLen;
+    if ((flags & 0x08) !== 0 || compSize === 0xffffffff) {
+      throw new Error('대용량 ZIP 파일입니다. 아이폰 파일 앱에서 내보내기.zip을 한 번 탭해 압축을 푼 뒤, 안의 export.xml 파일을 선택해 주세요.');
+    }
+    const dataEnd = dataStart + compSize;
+    if (entryName.toLowerCase().endsWith('export.xml')) {
+      const slice = buf.subarray(dataStart, dataEnd);
+      if (method === 0) {
+        return new Blob([slice]).stream();
+      }
+      if (method === 8) {
+        return new Blob([slice]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+      }
+      throw new Error('지원하지 않는 ZIP 압축 방식입니다. 압축 해제 후 export.xml을 선택해 주세요.');
+    }
+    offset = dataEnd;
+  }
+  throw new Error('ZIP 안에서 export.xml을 찾지 못했습니다. 압축을 푼 뒤 export.xml을 직접 선택해 주세요.');
+}
+
+async function parseAppleHealthExportStream(readableStream) {
+  const today = getTodayStr();
+  const cutoffBody = typeof addDays === 'function' ? addDays(today, -365) : '2020-01-01';
+  const cutoffWorkout = typeof addDays === 'function' ? addDays(today, -90) : '2020-01-01';
+
+  const weightByDate = new Map();
+  const fatPctByDate = new Map();
+  const leanByDate = new Map();
+  const bmrByDate = new Map();
+  let todayStepsSum = 0;
+  const workouts = [];
+
+  const reader = readableStream.getReader();
+  const decoder = new TextDecoder('utf-8');
+  let leftover = '';
+
+  const processLine = (line) => {
+    if (line.includes('<Record ')) {
+      const type = parseXmlAttr(line, 'type');
+      if (
+        type !== 'HKQuantityTypeIdentifierBodyMass' &&
+        type !== 'HKQuantityTypeIdentifierBodyFatPercentage' &&
+        type !== 'HKQuantityTypeIdentifierLeanBodyMass' &&
+        type !== 'HKQuantityTypeIdentifierBasalEnergyBurned' &&
+        type !== 'HKQuantityTypeIdentifierStepCount'
+      ) return;
+      const startDate = parseXmlAttr(line, 'startDate');
+      const dStr = startDate.slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dStr)) return;
+      const val = parseFloat(parseXmlAttr(line, 'value'));
+      if (!Number.isFinite(val) || val <= 0) return;
+      const unit = parseXmlAttr(line, 'unit').toLowerCase();
+
+      if (type === 'HKQuantityTypeIdentifierStepCount') {
+        if (dStr === today) todayStepsSum += val;
+        return;
+      }
+      if (dStr < cutoffBody) return;
+      if (type === 'HKQuantityTypeIdentifierBodyMass') {
+        const kg = unit.includes('lb') ? val * 0.45359237 : val;
+        if (kg >= 20 && kg <= 300) weightByDate.set(dStr, Number(kg.toFixed(1)));
+      } else if (type === 'HKQuantityTypeIdentifierBodyFatPercentage') {
+        const pct = val <= 1 ? val * 100 : val;
+        if (pct > 1 && pct < 80) fatPctByDate.set(dStr, Number(pct.toFixed(1)));
+      } else if (type === 'HKQuantityTypeIdentifierLeanBodyMass') {
+        const kg = unit.includes('lb') ? val * 0.45359237 : val;
+        if (kg >= 20 && kg <= 120) leanByDate.set(dStr, Number(kg.toFixed(1)));
+      } else if (type === 'HKQuantityTypeIdentifierBasalEnergyBurned') {
+        const kcal = unit.includes('kj') ? val / 4.184 : val;
+        bmrByDate.set(dStr, (bmrByDate.get(dStr) || 0) + kcal);
+      }
+    } else if (line.includes('<Workout ')) {
+      const startDate = parseXmlAttr(line, 'startDate');
+      const dStr = startDate.slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dStr) || dStr < cutoffWorkout) return;
+      const actType = parseXmlAttr(line, 'workoutActivityType');
+      const durRaw = parseFloat(parseXmlAttr(line, 'duration'));
+      const durUnit = parseXmlAttr(line, 'durationUnit').toLowerCase();
+      const durMin = Number.isFinite(durRaw) ? (durUnit.startsWith('s') ? durRaw / 60 : durUnit.startsWith('h') ? durRaw * 60 : durRaw) : 0;
+      const kcalRaw = parseFloat(parseXmlAttr(line, 'totalEnergyBurned'));
+      const kcalUnit = parseXmlAttr(line, 'totalEnergyBurnedUnit').toLowerCase();
+      const kcal = Number.isFinite(kcalRaw) ? (kcalUnit.includes('kj') ? kcalRaw / 4.184 : kcalRaw) : 0;
+      if (durMin < 1 && kcal < 1) return;
+      const label = APPLE_WORKOUT_LABELS[actType] || actType.replace(/^HKWorkoutActivityType/, '') || 'Apple 건강 운동';
+      workouts.push({
+        externalId: `ah_w_${startDate.replace(/[^0-9]/g, '').slice(0, 14)}_${actType.slice(-8)}`,
+        date: dStr,
+        name: label,
+        durationMin: Math.round(durMin),
+        calories: Math.round(kcal)
+      });
+    }
+  };
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    const chunk = leftover + decoder.decode(value, { stream: true });
+    const lines = chunk.split(/\r?\n/);
+    leftover = lines.pop() || '';
+    for (let i = 0; i < lines.length; i++) processLine(lines[i]);
+  }
+  if (leftover) processLine(leftover);
+
+  const weights = [];
+  weightByDate.forEach((weightKg, date) => {
+    const bmrSum = bmrByDate.get(date);
+    weights.push({
+      date,
+      weightKg,
+      bodyFatPct: fatPctByDate.get(date),
+      leanMassKg: leanByDate.get(date),
+      bmrKcal: (bmrSum && bmrSum >= 600 && bmrSum <= 4500) ? Math.round(bmrSum) : undefined
+    });
+  });
+
+  return {
+    device: 'apple_health_export',
+    todaySteps: Math.round(todayStepsSum),
+    todayStepsDate: today,
+    weights,
+    workouts
+  };
+}
+
+async function handleAppleHealthFileUpload(input) {
+  const file = input?.files?.[0];
+  if (!file) return;
+  const statusEl = document.getElementById('apple-health-import-status');
+  const setStatus = (msg, isErr = false) => {
+    if (!statusEl) return;
+    statusEl.classList.remove('hidden');
+    statusEl.className = `rounded-lg border px-3 py-2 text-[11px] font-bold ${isErr ? 'bg-rose-50 border-rose-200 text-rose-800' : 'bg-white/90 border-indigo-200 text-indigo-900'}`;
+    statusEl.textContent = msg;
+  };
+  try {
+    setStatus(`⏳ "${file.name}" 분석 중... (용량이 크면 5~15초 걸릴 수 있어요)`);
+    const isZip = file.name.toLowerCase().endsWith('.zip') || file.type.includes('zip');
+    const stream = isZip ? await extractXmlStreamFromZip(file) : file.stream();
+    const payload = await parseAppleHealthExportStream(stream);
+    const { addedWorkouts, updatedSteps, weightMsg } = applyHealthConnectPayload(payload);
+    const parts = [];
+    if (weightMsg) parts.push(weightMsg);
+    if (addedWorkouts > 0) parts.push(`운동 ${addedWorkouts}건 추가`);
+    if (updatedSteps) parts.push(`오늘 걸음 ${payload.todaySteps.toLocaleString()}보 반영`);
+    const summary = parts.length > 0 ? parts.join(' · ') : '새로 반영할 최근 데이터가 없거나 이미 모두 최신 상태입니다.';
+    setStatus(`✅ Apple 건강 가져오기 완료 — ${summary}`);
+    showToast(`🍎 Apple 건강: ${summary}`);
+    try { window.CloudSync?.trackEvent?.('apple_health_import'); } catch (_) {}
+  } catch (err) {
+    setStatus(`⚠️ ${err?.message || '파일 분석 중 오류가 발생했습니다.'}`, true);
+    showToast('Apple 건강 파일 분석 실패', 'error');
+  } finally {
+    input.value = '';
   }
 }
 
@@ -1147,10 +1358,21 @@ function updateHealthConnectCardUI(code, statusText) {
     mBody.classList.toggle('hidden', !shouldOpen);
     if (mToggle) mToggle.textContent = shouldOpen ? '접기 ▴' : '관리 ▾';
   }
+  const isIosClient = (typeof isIosDevice === 'function')
+    ? isIosDevice()
+    : (/iPad|iPhone|iPod/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+  const apkLink = document.getElementById('hc-apk-link');
+  const setupDesc = document.getElementById('hc-setup-desc');
+  const guideBtn = document.getElementById('hc-guide-open-btn');
+  if (isIosClient) {
+    if (apkLink) apkLink.classList.add('hidden');
+    if (setupDesc) setupDesc.textContent = 'Apple 건강 파일(export.xml)을 올리거나 iPhone 단축어 자동화로 체중·체지방·걸음 수·운동을 연동할 수 있습니다.';
+    if (guideBtn) guideBtn.textContent = '🍎 Apple 건강 연동하기';
+  }
   if (mStatus) {
     mStatus.textContent = statusText !== undefined
       ? statusText
-      : (last ? `최근 동기화: ${last}` : '안드로이드 브릿지 앱과 1회 연동하면 운동·걸음·체중·인바디(제공 시)를 가져옵니다.');
+      : (last ? `최근 동기화: ${last}` : (isIosClient ? 'Apple 건강 파일 가져오기 또는 단축어 자동화로 운동·걸음·체중·인바디를 연동합니다.' : '안드로이드 브릿지 앱과 1회 연동하면 운동·걸음·체중·인바디(제공 시)를 가져옵니다.'));
   }
 }
 
@@ -1218,6 +1440,11 @@ function applyHealthConnectPayload(data) {
   });
 
   // 1) 운동 세션 추가 (externalId 중복 제거)
+  const isAppleSource = data?.device === 'apple_health_export' || data?.device === 'ios_shortcuts';
+  const sourceMemoWorkout = isAppleSource ? 'Apple 건강 자동 연동' : '삼성 헬스(헬스 커넥트) 자동 연동';
+  const sourceMemoStepDup = isAppleSource ? 'Apple 건강 걸음 수 자동 반영 (별도 걷기·러닝 기록과 중복 방지)' : '삼성 헬스 걸음 수 자동 반영 (별도 걷기·러닝 기록과 중복 방지)';
+  const sourceMemoStepEst = isAppleSource ? 'Apple 건강 걸음 수 자동 반영 · [추정] 활동 칼로리' : '삼성 헬스 걸음 수 자동 반영 · [추정] 활동 칼로리';
+  const sourceMemoBody = isAppleSource ? 'Apple 건강 연동' : '삼성 헬스(헬스 커넥트) 연동';
   const workouts = Array.isArray(data?.workouts) ? data.workouts : [];
   workouts.forEach(w => {
     const extId = String(w?.externalId || '').trim();
@@ -1229,12 +1456,12 @@ function applyHealthConnectPayload(data) {
     if (minutes === 0 && calories === 0) return;
 
     if (!Array.isArray(map[date])) map[date] = [];
-    const workoutName = String(w?.name || '헬스 커넥트 운동').trim();
+    const workoutName = String(w?.name || (isAppleSource ? 'Apple 건강 운동' : '헬스 커넥트 운동')).trim();
     const isStrength = classifyHealthConnectWorkoutType(workoutName) === 'strength';
     map[date].push({
       id: 'w_hc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
       externalId: extId || undefined,
-      source: 'health_connect',
+      source: isAppleSource ? 'apple_health' : 'health_connect',
       date,
       name: workoutName,
       type: isStrength ? 'strength' : 'cardio',
@@ -1242,7 +1469,7 @@ function applyHealthConnectPayload(data) {
       calories,
       steps: 0,
       distanceKm: 0,
-      memo: '삼성 헬스(헬스 커넥트) 자동 연동'
+      memo: sourceMemoWorkout
     });
     if (extId) seenExternalIds.add(extId);
     addedWorkouts++;
@@ -1275,9 +1502,7 @@ function applyHealthConnectPayload(data) {
     if (!Array.isArray(map[stepsDate])) map[stepsDate] = [];
     const hasDupSession = hasSeparateStepSession(map[stepsDate], stepsExtId);
     const estKcal = hasDupSession ? 0 : estimateStepsActiveKcal(todaySteps);
-    const stepMemo = hasDupSession
-      ? '삼성 헬스 걸음 수 자동 반영 (별도 걷기·러닝 기록과 중복 방지)'
-      : '삼성 헬스 걸음 수 자동 반영 · [추정] 활동 칼로리';
+    const stepMemo = hasDupSession ? sourceMemoStepDup : sourceMemoStepEst;
     const existingStep = map[stepsDate].find(x => x && x.externalId === stepsExtId);
     if (existingStep) {
       if (existingStep.steps !== todaySteps || existingStep.calories !== estKcal || existingStep.memo !== stepMemo) {
@@ -1365,9 +1590,9 @@ function applyHealthConnectPayload(data) {
         id: 'body-hc-' + wDate,
         date: wDate,
         weight: roundedW,
-        source: 'health_connect',
+        source: isAppleSource ? 'apple_health' : 'health_connect',
         hcSynced: true,
-        memo: '삼성 헬스(헬스 커넥트) 연동'
+        memo: sourceMemoBody
       };
       if (fatKg !== undefined) entry.bodyFat = fatKg;
       if (estMuscle !== undefined) { entry.muscle = estMuscle; entry.muscleEstimated = true; }
