@@ -329,11 +329,11 @@
     <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
       <div id="admin-error-box" class="hidden rounded-2xl bg-rose-500/15 border border-rose-500/30 p-4 text-xs text-rose-200 space-y-1.5"></div>
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <nav id="admin-tab-nav" aria-label="관리자 탭" class="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs font-extrabold flex-1 min-w-0">
-          <button type="button" data-atab="stats" onclick="switchAdminTab('stats')" class="admin-tab-btn px-3.5 py-2 rounded-2xl bg-indigo-600 text-white whitespace-nowrap shadow-xs inline-flex items-center gap-1.5 transition-colors">📊 통계 · 방문</button>
-          <button type="button" data-atab="sync" onclick="switchAdminTab('sync')" class="admin-tab-btn px-3.5 py-2 rounded-2xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 whitespace-nowrap inline-flex items-center gap-1.5 transition-colors">🔄 동기화 · AI</button>
-          <button type="button" data-atab="content" onclick="switchAdminTab('content')" class="admin-tab-btn px-3.5 py-2 rounded-2xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 whitespace-nowrap inline-flex items-center gap-1.5 transition-colors">📢 공지 · 업데이트</button>
-          <button type="button" data-atab="inbox" onclick="switchAdminTab('inbox')" class="admin-tab-btn px-3.5 py-2 rounded-2xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 whitespace-nowrap inline-flex items-center gap-1.5 transition-colors">✉️ 문의 · 설정 <span id="fb-open-badge" class="hidden px-1.5 rounded-full bg-rose-600 text-white text-[10px]">0</span></button>
+        <nav id="admin-tab-nav" aria-label="관리자 탭" class="flex flex-wrap items-center gap-1.5 text-xs font-extrabold">
+          <button type="button" data-atab="stats" onclick="switchAdminTab('stats')" class="admin-tab-btn px-2.5 sm:px-3.5 py-2 rounded-2xl bg-indigo-600 text-white whitespace-nowrap shadow-xs inline-flex items-center gap-1.5 transition-colors">📊 통계 · 방문</button>
+          <button type="button" data-atab="sync" onclick="switchAdminTab('sync')" class="admin-tab-btn px-2.5 sm:px-3.5 py-2 rounded-2xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 whitespace-nowrap inline-flex items-center gap-1.5 transition-colors">🔄 동기화 · AI</button>
+          <button type="button" data-atab="content" onclick="switchAdminTab('content')" class="admin-tab-btn px-2.5 sm:px-3.5 py-2 rounded-2xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 whitespace-nowrap inline-flex items-center gap-1.5 transition-colors">📢 공지 · 업데이트</button>
+          <button type="button" data-atab="inbox" onclick="switchAdminTab('inbox')" class="admin-tab-btn px-2.5 sm:px-3.5 py-2 rounded-2xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 whitespace-nowrap inline-flex items-center gap-1.5 transition-colors">✉️ 문의 · 설정 <span id="fb-open-badge" class="hidden px-1.5 rounded-full bg-rose-600 text-white text-[10px]">0</span></button>
         </nav>
         <button type="button" onclick="openAdminLayoutModal()" class="shrink-0 px-3 py-2 rounded-2xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-extrabold shadow-xs transition-colors">⚙️ 탭·순서 편집</button>
       </div>
@@ -349,10 +349,11 @@
             <button type="button" data-range="90" onclick="setGlobalRange(90)" class="global-range-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-white">90일</button>
             <button type="button" data-range="all" onclick="setGlobalRange('all')" class="global-range-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-white">전체</button>
           </div>
-          <div class="inline-flex flex-wrap items-center gap-1.5 bg-slate-900 border border-slate-800 px-2.5 py-1 rounded-xl text-xs">
-            <input id="custom-range-start" type="date" aria-label="시작일" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[11px] font-bold text-slate-200" />
+          <div class="inline-flex flex-wrap items-center gap-1.5 bg-slate-900 border border-slate-800 px-2.5 py-1.5 rounded-xl text-xs">
+            <span class="text-[11px] font-bold text-slate-400">기간 지정</span>
+            <input id="custom-range-start" type="date" aria-label="시작일" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[11px] font-bold text-slate-200 tabular-nums" />
             <span class="text-slate-500 font-bold">~</span>
-            <input id="custom-range-end" type="date" aria-label="종료일" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[11px] font-bold text-slate-200" />
+            <input id="custom-range-end" type="date" aria-label="종료일" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[11px] font-bold text-slate-200 tabular-nums" />
             <button type="button" data-range="custom" onclick="applyCustomGlobalRange()" class="global-range-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-indigo-600 text-slate-200 hover:text-white font-bold">적용</button>
           </div>
         </div>
@@ -1530,14 +1531,33 @@
       const wauBadge = document.getElementById('insight-wau-badge');
       if (wauBadge) wauBadge.textContent = `7일 기록 활성 ${wauCount.toLocaleString()}명`;
 
+      const csEl = document.getElementById('custom-range-start');
+      const ceEl = document.getElementById('custom-range-end');
+      if (csEl && ceEl && globalRange !== 'custom') {
+        ceEl.value = getDateStrOffset(0);
+        csEl.value = globalRange === 'all' ? getDateStrOffset(-29) : getDateStrOffset(-(Math.max(1, globalRange) - 1));
+      }
+
       const demoCnt = Number(eventCounts.demo_enter || 0);
       const recordAddCnt = Number(eventCounts.injection_add || 0) + Number(eventCounts.body_add || 0) + Number(eventCounts.meal_add || 0) + Number(eventCounts.workout_add || 0);
-      const loggedInUsers = syncDocs.filter(u => u.provider && u.provider !== '익명').length;
+      let rangeStartMs = 0, rangeEndMs = Infinity;
+      if (globalRange === 'custom' && customStart && customEnd) {
+        rangeStartMs = new Date(`${customStart}T00:00:00`).getTime();
+        rangeEndMs = new Date(`${customEnd}T23:59:59`).getTime();
+      } else if (globalRange !== 'all') {
+        rangeStartMs = new Date(`${getDateStrOffset(-(Math.max(1, globalRange) - 1))}T00:00:00`).getTime();
+      }
+      const loggedInUsers = syncDocs.filter(u => {
+        if (!u.provider || u.provider === '익명') return false;
+        const ts = Number(u.lastSyncMs || 0);
+        return globalRange === 'all' ? true : (ts >= rangeStartMs && ts <= rangeEndMs);
+      }).length;
+      const loggedInLabel = globalRange === 'all' ? '로그인 연동 회원 (전체)' : '로그인 연동 (기간 활성)';
       const funnelSteps = [
         { label: '방문 (UV)', val: periodUv, color: 'bg-indigo-500' },
         { label: '체험 모드 진입', val: demoCnt, color: 'bg-sky-500' },
         { label: '기록 추가 (합계)', val: recordAddCnt, color: 'bg-emerald-500' },
-        { label: '로그인 연동 회원', val: loggedInUsers, color: 'bg-violet-500' },
+        { label: loggedInLabel, val: loggedInUsers, color: 'bg-violet-500' },
         { label: 'PWA 앱 실행 (UV)', val: devCounts.pwa, color: 'bg-amber-500' }
       ];
       const funnelBase = Math.max(1, periodUv);
@@ -2137,6 +2157,7 @@
     };
     const DEFAULT_SEC_CONFIG = [
       { id: 'sec-kpi', tab: 'stats', label: '핵심 KPI 6종' },
+      { id: 'sec-insights', tab: 'stats', label: '퍼널 · AI 오류 · 선호도' },
       { id: 'sec-trend', tab: 'stats', label: '일별 UV/PV 추이' },
       { id: 'sec-time', tab: 'stats', label: '시간대 · 요일별 방문 분포' },
       { id: 'sec-traffic', tab: 'stats', label: '유입 경로 · 인기 페이지' },
@@ -2158,7 +2179,15 @@
           DEFAULT_ADMIN_TABS.forEach(t => { if (!tabOrder.includes(t)) tabOrder.push(t); });
           const secMap = new Map(raw.sections.map(s => [s.id, s]));
           const sections = raw.sections.filter(s => DEFAULT_SEC_CONFIG.some(d => d.id === s.id));
-          DEFAULT_SEC_CONFIG.forEach(d => { if (!secMap.has(d.id)) sections.push({ ...d }); });
+          DEFAULT_SEC_CONFIG.forEach((d, idx) => {
+            if (!secMap.has(d.id)) {
+              if (d.id === 'sec-insights') {
+                const kpiIdx = sections.findIndex(s => s.id === 'sec-kpi');
+                if (kpiIdx >= 0) { sections.splice(kpiIdx + 1, 0, { ...d }); return; }
+              }
+              sections.push({ ...d });
+            }
+          });
           return { tabOrder, sections };
         }
       } catch (_) {}
