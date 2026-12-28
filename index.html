@@ -3647,7 +3647,7 @@
           <ol class="list-decimal list-inside space-y-1 text-[11px] text-slate-700">
             <li>아이폰 <strong>건강</strong> 앱 → 우측 상단 <strong>프로필 아이콘</strong> → 맨 아래 <strong>모든 건강 데이터 내보내기</strong> → <strong>파일에 저장</strong>.</li>
             <li><strong>파일</strong> 앱에서 저장된 <code>내보내기.zip</code>을 한 번 탭해 압축을 풀면 <code>apple_health_export</code> 폴더 안에 <code>export.xml</code>이 생깁니다.</li>
-            <li>아래 버튼으로 <code>export.xml</code> *(또는 <code>내보내기.zip</code>)* 파일을 선택하면 끝!</li>
+            <li>아래 버튼으로 <code>export.xml</code> <em>(또는 <code>내보내기.zip</code>)</em> 파일을 선택하면 끝!</li>
           </ol>
           <div class="flex flex-wrap items-center gap-2 pt-0.5">
             <label for="apple-health-file-input" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold cursor-pointer shadow-xs transition-colors">
@@ -3665,42 +3665,48 @@
             <span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-bold shrink-0">앱 설치 불필요</span>
           </div>
           <p class="text-[11px] text-slate-600">한 번만 만들어 두면 매일 밤 자동으로 걸음 수·체중·체지방·기초대사량(BMR)이 마즌자로에 전송됩니다.</p>
-          <div class="flex flex-wrap gap-1.5">
-            <button type="button" onclick="copyHealthSyncUrl()" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-800 text-[11px] font-bold">📋 1. 서버 URL 복사</button>
-            <button type="button" onclick="copyHealthSyncCode()" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-800 text-[11px] font-bold">🔑 2. 내 연동 코드 복사</button>
-            <button type="button" onclick="copyHealthIosJsonSample()" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-800 text-[11px] font-bold">{ } 3. 내 코드 반영 JSON 복사</button>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
+            <button type="button" onclick="copyHealthSyncUrl()" class="w-full px-2.5 py-2 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-800 text-[11px] font-bold text-center">📋 1. 서버 URL 복사</button>
+            <button type="button" id="hc-ios-copy-code-btn" onclick="handleIosGuideCodeButton()" class="w-full px-2.5 py-2 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-[11px] font-bold text-center">🔑 2. 내 연동 코드 발급하기</button>
+            <button type="button" onclick="copyHealthIosJsonSample()" class="w-full px-2.5 py-2 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-800 text-[11px] font-bold text-center">{ } 3. 내 코드 반영 JSON 복사</button>
           </div>
           <div class="rounded-xl bg-emerald-50/70 border border-emerald-200/80 p-3 space-y-2">
-            <div class="font-extrabold text-emerald-900">그대로 따라하기 (약 3분)</div>
+            <div class="font-extrabold text-emerald-900">그대로 따라하기 (iOS 26 실제 화면 기준 · 약 3~5분)</div>
             <ol class="list-decimal list-inside space-y-1.5 text-[11px] text-slate-700">
-              <li>먼저 위에서 <strong>[🔑 연동 코드 발급/보기]</strong>로 코드를 발급받고 <strong>서버 URL</strong>을 복사해 둡니다.</li>
-              <li>아이폰 <strong>단축어</strong> 앱 → 우측 상단 <strong>+</strong> → 이름: <code>마즌자로 동기화</code>.</li>
-              <li><strong>동작 추가 → [건강 샘플 찾기]</strong> → 유형: <strong>걸음</strong>, 필터 추가: <strong>시작일이 오늘</strong> → 아래에 <strong>[통계 계산]</strong> 추가(작업: <strong>합계</strong>).</li>
-              <li><strong>[건강 샘플 찾기]</strong> 추가 → 유형: <strong>체중</strong>, 정렬 기준: <strong>시작일(최신순)</strong>, <strong>제한 켜기 → 1개</strong> → 아래에 <strong>[날짜 포맷]</strong> 추가(포맷: 사용자 지정 → <button type="button" onclick="copyQuickText('yyyy-MM-dd', '날짜 포맷')" class="underline font-bold text-indigo-700"><code>yyyy-MM-dd</code> 복사</button>).</li>
-              <li><em>(선택)</em> <strong>체지방률</strong>, <strong>안정 시 에너지(BMR)</strong>도 동일하게 최신 1개씩 <strong>[건강 샘플 찾기]</strong>로 추가.</li>
-              <li><strong>[URL 내용 가져오기]</strong> 추가 → URL에 복사한 서버 주소 붙여넣기 → 펼치기(▸) → 방법: <strong>POST</strong> → 헤더 추가: <button type="button" onclick="copyQuickText('Content-Type', '헤더 키')" class="underline font-bold text-indigo-700"><code>Content-Type</code></button> = <button type="button" onclick="copyQuickText('application/json', '헤더 값')" class="underline font-bold text-indigo-700"><code>application/json</code></button>.</li>
-              <li>요청 본문: <strong>JSON</strong> 선택 → 아래 표의 <strong>키 이름</strong>대로 항목을 추가합니다.</li>
+              <li>먼저 위 <strong>[1. 서버 URL 복사]</strong>로 서버 주소를 복사하고, <strong>[2. 내 연동 코드 발급하기]</strong>(발급 후엔 <strong>복사</strong>)를 눌러 코드를 준비합니다.</li>
+              <li>아이폰 <strong>단축어</strong> 앱 → <strong>모든 단축어</strong> → <strong>+</strong> → 상단 제목을 눌러 이름 변경: <code>마즌자로 동기화</code>.</li>
+              <li><strong>동작 검색 → 건강 → [건강 샘플 찾기]</strong> 추가: 처음 추가하면 이미 <code>유형: Steps(걸음)</code> · <code>시작일: 다음 과거 기간 내에 있음 7 일</code>로 들어가 있어요. <code>다음 과거 기간 내에 있음</code>을 눌러 <strong>오늘임</strong>으로 바꿉니다.</li>
+              <li>하단 검색창에 <strong>한글로 <code>통계</code></strong> 검색 → <strong>[통계 계산]</strong> 추가 → 기본값 <code>평균</code>을 눌러 <strong>합계</strong>로 변경. <span class="text-slate-500">(영어 <code>Stat</code> 검색은 안 나옵니다)</span></li>
+              <li><strong>[건강 샘플 찾기]</strong> 추가 → 유형: <strong>체중</strong>, <code>다음으로 정렬</code>: <strong>시작일</strong>, <code>순서</code>: <strong>최신 항목 순으로</strong> (기본값이 오래된 순!), <strong>제한 켜기 → 1개</strong> (기본값 5개) → 아래에 <strong>[날짜 포맷 지정]</strong> 추가(날짜 포맷: <strong>사용자화</strong> → <code>문자열 포맷 지정</code>에 <button type="button" onclick="copyQuickText('yyyy-MM-dd', '날짜 포맷')" class="underline font-bold text-indigo-700"><code>yyyy-MM-dd</code> 복사</button>).</li>
+              <li><em>(인바디 선택)</em> <strong>체지방률</strong>, <strong>제지방 체중</strong>(골격근 추정용), <strong>휴식 에너지</strong>(BMR)도 동일하게 최신 1개씩 <strong>[건강 샘플 찾기]</strong>로 추가. <span class="text-amber-800 font-bold">※ 바로 위 건강 샘플이 자동 연결되어 <code>건강 샘플 필터링</code>이 뜨면 파란 <code>건강 샘플</code> → <code>변수 지우기</code>를 꼭 눌러주세요!</span></li>
+              <li><em>(운동·소모 칼로리 선택)</em> <strong>건강 → [운동 찾기]</strong>(시작일: 오늘임 또는 최근 7일) → <strong>[각 항목에 대해 반복]</strong> 안에 <strong>[사전]</strong>을 추가해 <code>date</code>, <code>name</code>, <code>durationMin</code>, <code>calories</code>를 넣어 <code>workouts</code> 배열로 연결.</li>
+              <li><strong>[URL 콘텐츠 가져오기]</strong> 추가 → URL에 복사한 서버 주소 붙여넣기 → 펼치기(▸) → 메소드: <strong>POST</strong> → <code>본문 요청</code>: <strong>JSON</strong> (자동 선택됨). <span class="text-slate-500">(필요시 헤더에 <button type="button" onclick="copyQuickText('Content-Type', '헤더 키')" class="underline font-bold text-indigo-700"><code>Content-Type</code></button> = <button type="button" onclick="copyQuickText('application/json', '헤더 값')" class="underline font-bold text-indigo-700"><code>application/json</code></button> 추가)</span></li>
+              <li><strong>[+ 새로운 필드 추가]</strong>를 눌러 아래 표의 <strong>키 이름</strong>과 유형대로 항목을 추가합니다.</li>
             </ol>
-            <div class="rounded-lg bg-white border border-emerald-200/80 p-2 overflow-x-auto">
-              <table class="w-full text-[10px] text-left border-collapse">
+            <div class="rounded-lg bg-white border border-emerald-200/80 p-2 overflow-x-auto -mx-0.5">
+              <table class="w-full min-w-[390px] text-[10px] text-left border-collapse">
                 <thead>
                   <tr class="border-b border-slate-200 text-slate-500">
-                    <th class="py-1 pr-2">JSON 키 (그대로 입력)</th>
-                    <th class="py-1 pr-2">유형</th>
-                    <th class="py-1">넣을 값</th>
+                    <th class="py-1.5 pr-2 whitespace-nowrap">JSON 키 (그대로 입력)</th>
+                    <th class="py-1.5 pr-2 whitespace-nowrap">유형</th>
+                    <th class="py-1.5 whitespace-nowrap">넣을 값</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 text-slate-700">
-                  <tr><td class="py-1 pr-2 font-mono font-bold">syncToken</td><td class="py-1 pr-2">텍스트</td><td class="py-1">내 연동 코드 (예: <code>MJ-XXXXXX</code>)</td></tr>
-                  <tr><td class="py-1 pr-2 font-mono font-bold">device</td><td class="py-1 pr-2">텍스트</td><td class="py-1"><button type="button" onclick="copyQuickText('ios_shortcuts', 'device 값')" class="underline font-bold text-indigo-700"><code>ios_shortcuts</code></button></td></tr>
-                  <tr><td class="py-1 pr-2 font-mono font-bold">todaySteps</td><td class="py-1 pr-2">숫자</td><td class="py-1">3번 <strong>통계 계산</strong> 결과</td></tr>
-                  <tr><td class="py-1 pr-2 font-mono font-bold">latestWeightKg</td><td class="py-1 pr-2">숫자</td><td class="py-1">4번 <strong>체중</strong> 샘플(값, kg)</td></tr>
-                  <tr><td class="py-1 pr-2 font-mono font-bold">latestWeightDate</td><td class="py-1 pr-2">텍스트</td><td class="py-1">4번 <strong>날짜 포맷</strong> 결과</td></tr>
-                  <tr><td class="py-1 pr-2 font-mono font-bold">latestBodyFatPct</td><td class="py-1 pr-2">숫자</td><td class="py-1"><em>(선택)</em> 체지방률(%)</td></tr>
-                  <tr><td class="py-1 pr-2 font-mono font-bold">latestBmrKcal</td><td class="py-1 pr-2">숫자</td><td class="py-1"><em>(선택)</em> 안정 시 에너지(kcal)</td></tr>
+                  <tr><td class="py-1.5 pr-2 font-mono font-bold whitespace-nowrap">syncToken</td><td class="py-1.5 pr-2 whitespace-nowrap">텍스트</td><td class="py-1.5">내 연동 코드 (예: <code>MJ-XXXXXX</code>)</td></tr>
+                  <tr><td class="py-1.5 pr-2 font-mono font-bold whitespace-nowrap">device</td><td class="py-1.5 pr-2 whitespace-nowrap">텍스트</td><td class="py-1.5"><button type="button" onclick="copyQuickText('ios_shortcuts', 'device 값')" class="underline font-bold text-indigo-700"><code>ios_shortcuts</code></button></td></tr>
+                  <tr><td class="py-1.5 pr-2 font-mono font-bold whitespace-nowrap">todaySteps</td><td class="py-1.5 pr-2 whitespace-nowrap">숫자</td><td class="py-1.5">4번 <strong>통계 계산(합계)</strong> 결과</td></tr>
+                  <tr><td class="py-1.5 pr-2 font-mono font-bold whitespace-nowrap">latestWeightKg</td><td class="py-1.5 pr-2 whitespace-nowrap">숫자</td><td class="py-1.5">5번 <strong>체중</strong> 샘플(값, kg)</td></tr>
+                  <tr><td class="py-1.5 pr-2 font-mono font-bold whitespace-nowrap">latestWeightDate</td><td class="py-1.5 pr-2 whitespace-nowrap">텍스트</td><td class="py-1.5">5번 <strong>날짜 포맷 지정</strong> 결과</td></tr>
+                  <tr><td class="py-1.5 pr-2 font-mono font-bold whitespace-nowrap">latestBodyFatPct</td><td class="py-1.5 pr-2 whitespace-nowrap">숫자</td><td class="py-1.5"><em>(선택)</em> 체지방률(%)</td></tr>
+                  <tr><td class="py-1.5 pr-2 font-mono font-bold whitespace-nowrap">latestLeanMassKg</td><td class="py-1.5 pr-2 whitespace-nowrap">숫자</td><td class="py-1.5"><em>(선택)</em> 제지방 체중(kg) → 추정 골격근량 계산</td></tr>
+                  <tr><td class="py-1.5 pr-2 font-mono font-bold whitespace-nowrap">latestBmrKcal</td><td class="py-1.5 pr-2 whitespace-nowrap">숫자</td><td class="py-1.5"><em>(선택)</em> 휴식 에너지(kcal)</td></tr>
+                  <tr><td class="py-1.5 pr-2 font-mono font-bold whitespace-nowrap">workouts</td><td class="py-1.5 pr-2 whitespace-nowrap">배열</td><td class="py-1.5"><em>(선택)</em> 7번 운동 반복 결과 (<code>date</code>, <code>name</code>, <code>durationMin</code>, <code>calories</code>)</td></tr>
                 </tbody>
               </table>
             </div>
+            <p class="text-[10px] text-slate-500">※ 모바일에서 표가 넘치면 표 영역을 좌우로 밀어 확인하세요.</p>
+            <p class="text-[10px] text-slate-500">※ Apple 건강에는 인바디 “골격근량” 항목이 기본으로 없어 <strong>제지방 체중</strong>으로 받아 마즌자로가 추정 골격근량을 자동 계산합니다.</p>
             <div class="rounded-lg bg-white/90 border border-emerald-200 px-2.5 py-2 text-[11px] text-slate-700 space-y-1">
               <div class="font-extrabold text-emerald-900">⏰ 매일 자동 실행 켜기</div>
               <p>단축어 앱 하단 <strong>자동화 → + → 특정 시간</strong>(예: 매일 밤 23:00) → <strong>즉시 실행</strong> 선택 → 방금 만든 <strong>마즌자로 동기화</strong> 연결하면 매일 손 안 대고 자동 전송됩니다.</p>

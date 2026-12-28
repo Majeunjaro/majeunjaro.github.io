@@ -982,6 +982,7 @@ function openHealthGuideModal(tab, step = 1) {
   const target = (tab === 'ios' || tab === 'android') ? tab : (platform === 'ios' ? 'ios' : 'android');
   switchHealthGuideTab(target);
   if (target === 'android') showHealthGuideStep(step);
+  if (typeof updateHealthConnectCardUI === 'function') updateHealthConnectCardUI();
   const modal = document.getElementById('hc-guide-modal');
   if (modal) modal.classList.remove('hidden');
 }
@@ -1019,8 +1020,16 @@ async function copyHealthIosJsonSample() {
     latestWeightKg: 0,
     latestWeightDate: getTodayStr(),
     latestBodyFatPct: null,
+    latestLeanMassKg: null,
     latestBmrKcal: null,
-    workouts: []
+    workouts: [
+      {
+        date: getTodayStr(),
+        name: '걷기',
+        durationMin: 30,
+        calories: 150
+      }
+    ]
   }, null, 2);
   try {
     await navigator.clipboard.writeText(sample);
@@ -1353,6 +1362,16 @@ function updateHealthConnectCardUI(code, statusText) {
     mCode.classList.toggle('hidden', !savedCode);
   }
   if (mCopy) mCopy.classList.toggle('hidden', !savedCode);
+  const iosGuideCodeBtn = document.getElementById('hc-ios-copy-code-btn');
+  if (iosGuideCodeBtn) {
+    if (savedCode) {
+      iosGuideCodeBtn.textContent = `🔑 2. 내 연동 코드 복사 (${savedCode})`;
+      iosGuideCodeBtn.className = 'w-full px-2.5 py-2 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-900 text-[11px] font-bold text-center';
+    } else {
+      iosGuideCodeBtn.textContent = '🔑 2. 내 연동 코드 발급하기';
+      iosGuideCodeBtn.className = 'w-full px-2.5 py-2 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-[11px] font-bold text-center';
+    }
+  }
   if (mBody) {
     const shouldOpen = hcModalForceOpen !== null ? hcModalForceOpen : !isLinked;
     mBody.classList.toggle('hidden', !shouldOpen);
@@ -1410,6 +1429,15 @@ async function issueHealthSyncCode() {
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = '🔑 연동 코드 발급/보기'; }
   }
+}
+
+async function handleIosGuideCodeButton() {
+  const code = localStorage.getItem(HC_CODE_CACHE_KEY) || '';
+  if (!code) {
+    await issueHealthSyncCode();
+    return;
+  }
+  await copyHealthSyncCode();
 }
 
 async function copyHealthSyncCode() {
