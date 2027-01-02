@@ -11,6 +11,7 @@ function setRegimenDose(d) {
   saveAll();
   renderHeader();
   renderInjections();
+  if (typeof renderUnifiedCalendars === 'function') renderUnifiedCalendars();
 }
 
 function setRegimenInterval(iv) {
@@ -18,6 +19,7 @@ function setRegimenInterval(iv) {
   saveAll();
   renderHeader();
   renderInjections();
+  if (typeof renderUnifiedCalendars === 'function') renderUnifiedCalendars();
 }
 
 // 주사 부위 선택 및 직전 부위 표시

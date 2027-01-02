@@ -493,6 +493,7 @@ function applyRoadmapStage(stageNum) {
   saveAll();
   if (typeof renderAll === 'function') renderAll();
   else renderStock();
+  if (typeof renderUnifiedCalendars === 'function') renderUnifiedCalendars();
   showToast(`${stageNum}단계 (${st.dose}mg · ${st.interval}일 주기)를 기본 주기로 적용했습니다.`);
 }
 
@@ -512,6 +513,7 @@ function setRoadmapPreset(preset) {
   saveAll();
   if (state.activeTab === 'simulator' && typeof renderSimulator === 'function') renderSimulator();
   else renderStock();
+  if (typeof renderUnifiedCalendars === 'function') renderUnifiedCalendars();
 }
 
 function openRoadmapInSimulator() {

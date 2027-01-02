@@ -69,7 +69,45 @@ function buildPlannedInjectionMap(year, month) {
     const source = (rmSrc === 'kwikpen' || rmSrc === 'both')
       ? rmSrc
       : (state.roadmapPreset === 'ai_custom' ? 'ai' : 'roadmap');
-    activeRm.schedule.forEach(item => {
+
+    // 사용자가 특정 로드맵 단계(예: 2단계 7일 주기)를 적용했다면 해당 단계부터 예정일 계산
+    let scheduleToUse = activeRm.schedule;
+    const rawActiveStage = state.activeRoadmapStage;
+    const parsedStageNum = typeof rawActiveStage === 'number'
+      ? rawActiveStage
+      : (typeof rawActiveStage === 'string' && /^kp:\d+$/.test(rawActiveStage)
+        ? Number(rawActiveStage.slice(3))
+        : Number(rawActiveStage) || 0);
+    if (parsedStageNum > 1 && Array.isArray(activeRm.stages) && activeRm.stages.length >= parsedStageNum) {
+      const startStages = activeRm.stages.slice(parsedStageNum - 1);
+      const firstRef = activeRm.schedule[0];
+      let cursorTs = firstRef?.ts || (lastDateStr
+        ? new Date(`${lastDateStr}T12:00:00`).getTime() + Number(state.regimen?.interval || startStages[0].interval || 7) * 86400000
+        : new Date(`${todayStr}T12:00:00`).getTime());
+      const rebuilt = [];
+      let shotIdx = 0;
+      startStages.forEach((st, idx) => {
+        const cnt = Math.max(1, Number(st.count || st.shots || 1));
+        const iv = Math.max(1, Number(st.interval || state.regimen?.interval || 7));
+        for (let i = 0; i < cnt; i++) {
+          if (shotIdx > 0) cursorTs += iv * 86400000;
+          shotIdx++;
+          rebuilt.push({
+            stage: parsedStageNum + idx,
+            stageTitle: st.title || '',
+            index: shotIdx,
+            ts: cursorTs,
+            interval: iv,
+            dose: st.dose,
+            penDose: st.penDose || null,
+            clicks: st.clicks || null
+          });
+        }
+      });
+      if (rebuilt.length > 0) scheduleToUse = rebuilt;
+    }
+
+    scheduleToUse.forEach(item => {
       const dt = new Date(item.ts);
       const dStr = typeof formatDateStr === 'function'
         ? formatDateStr(dt)
@@ -78,7 +116,7 @@ function buildPlannedInjectionMap(year, month) {
         dose: item.dose,
         interval: item.interval,
         index: item.index,
-        total: activeRm.totalPens || activeRm.schedule.length,
+        total: scheduleToUse.length,
         stageTitle: item.stageTitle || '',
         clicks: item.clicks || null,
         penDose: item.penDose || null,
